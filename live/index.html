@@ -14642,7 +14642,7 @@ body.v14-dark .v46f-g input[type=text],body.v14-dark .v46f-g input[type=date],bo
 body.v14-dark .v46-dz{background:#16233a;border-color:#3b4d68;color:#9fb1c7}body.v14-dark .v46-dz.on{color:#d6e0ee}body.v14-dark .v46-dz:hover{background:#1b2d47}
 
 `;const add=()=>document.head.appendChild(st);setTimeout(add,0);window.addEventListener('load',()=>{document.head.appendChild(st);});})();
-const APP_BUILD='1.0.910';
+const APP_BUILD='1.0.911';
 function v87Fill(){const root=document.getElementById('v87Root');if(!root)return;try{v87Dedupe();}catch(e){}const rows=v87Vis();document.getElementById('v87Count').textContent=rows.length+' record(s)';
  root.querySelectorAll('thead [data-k]').forEach(e=>{const on=e.dataset.k===V87.sort.k;e.classList.toggle('v87-on',on);e.classList.toggle('asc',on&&V87.sort.dir===1);e.classList.toggle('desc',on&&V87.sort.dir===-1);e.querySelectorAll('.v87-ar').forEach(x=>x.remove());if(false){const a=document.createElement('b');a.className='v87-ar';a.textContent=V87.sort.dir===1?'▲':'▼';const rz=e.querySelector('.v80-rz');e.insertBefore(a,rz||null);}});
  const v87b=document.getElementById('v87Body');v87b.innerHTML=rows.length?rows.map(v87Row).join(''):`<tr><td colspan="13" class="v80-empty">No drivers${V87.search?' match your search':''}. Click Add, or Import to load a driver list.</td></tr>`;{const seen=new Set();v87b.querySelectorAll('tr[data-id]').forEach(r=>{if(seen.has(r.dataset.id))r.remove();else seen.add(r.dataset.id);});}}
@@ -15944,6 +15944,32 @@ function v833DeleteUser(index){if(!v9IsMaster())return;const u=v9Accounts[index]
  window.TMSV9.userSave=v9UserSave;}
 /* the unsaved-changes check compares against the finished form (Window access is added last) */
 {const p2=v9UserEditor;v9UserEditor=function(){const r=p2.apply(this,arguments);try{const f=document.getElementById('v9UserForm');/* Contact email is not shown any more; the stored value stays (it defaults to the sign-in email) because the accounts list is matched by it */if(f){const em=f.querySelector('input[name=email]'),un=f.querySelector('input[name=username]');if(em){if(!em.value.trim()&&un)em.value=un.value.trim();const l=em.closest('label');if(l){l.hidden=true;l.style.display='none';}const nm=f.querySelector('input[name=name]'),nl=nm&&nm.closest('label');if(nl)nl.classList.add('wide');}}const w=mdiWindows.get('editor');if(w&&f)w.initial=mdiEditorSnapshot(w);}catch(e){}return r;};window.TMSV9.userEdit=v9UserEditor;}
+/* ===== Pride look: offered to one account only (Wade, Westmore). On by default for that account, with its own switch in Settings. ===== */
+(()=>{try{
+ const RB='#e40303,#ff8c00,#f2d600,#008026,#24408e,#732982',G='linear-gradient(90deg,'+RB+')',SH='linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22))';
+ const st=document.createElement('style');st.id='tmsPrideCss';st.textContent=
+  'html.tms-pride body::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;background:'+G+';z-index:2147483600;pointer-events:none}'+
+  'html.tms-pride .win-titlebar,html.tms-pride .mdi-child.active>.mdi-title,html.tms-pride .mdi-child.active .mdi-title{background:'+SH+','+G+'!important;background-image:'+SH+','+G+'!important;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.65)!important}'+
+  'html.tms-pride .win-titlebar *,html.tms-pride .mdi-child.active .mdi-title .mdi-title-text{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.65)}'+
+  'html.tms-pride .express-tab.active,html.tms-pride .express-tab.current{border-image:'+G+' 1!important;border-bottom:3px solid!important}'+
+  'html.tms-pride #expressRibbon{box-shadow:inset 0 -3px 0 0 transparent;border-bottom:3px solid transparent!important;border-image:'+G+' 1!important}'+
+  '#tmsPrideRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;padding:8px 10px;border-radius:9px;background:rgba(127,127,127,.12);font:600 12px system-ui,Segoe UI,Tahoma,sans-serif;cursor:pointer;user-select:none}'+
+  '#tmsPrideRow i{flex:none;width:34px;height:19px;border-radius:10px;background:rgba(127,127,127,.4);position:relative;transition:background .15s}#tmsPrideRow i::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s}'+
+  '#tmsPrideRow.on i{background:'+G+'}#tmsPrideRow.on i::after{left:17px}#tmsPrideRow span{display:flex;align-items:center;gap:8px}#tmsPrideRow b{width:22px;height:12px;border-radius:3px;background:'+G+';display:inline-block}';
+ document.head.appendChild(st);
+ const who=()=>{try{if(!signedIn||activeCompany!=='westmore')return '';const u=v9User();const names=[String(activeUser||''),String((u&&u.username)||''),String((u&&u.email)||''),String((cloud&&cloud.profile&&cloud.profile.email)||'')].map(x=>x.trim().toLowerCase());
+   if(names.some(x=>x==='wade'||x.split('@')[0]==='wade')||String((u&&u.name)||'').trim().toLowerCase()==='wade')return 'wade';}catch(e){}return '';};
+ const KEY='tms_pride_wade';
+ const isOn=()=>{try{return localStorage.getItem(KEY)!=='0';}catch(e){return true;}};
+ const sync=()=>{try{const ok=!!who();document.documentElement.classList.toggle('tms-pride',ok&&isOn());
+   const p=document.getElementById('v60Panel');let row=document.getElementById('tmsPrideRow');
+   if(!ok||!p){if(row)row.remove();return;}
+   if(!row||!p.contains(row)){if(row)row.remove();row=document.createElement('div');row.id='tmsPrideRow';row.setAttribute('role','switch');row.tabIndex=0;row.innerHTML='<span><b></b>Pride colors</span><i></i>';
+     const tog=e=>{e.stopPropagation();e.preventDefault();try{localStorage.setItem(KEY,isOn()?'0':'1');}catch(x){}sync();};row.addEventListener('click',tog);row.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')tog(e);});
+     const sec=p.querySelector('.v811-sec');if(sec)sec.appendChild(row);else p.insertBefore(row,p.firstChild);}
+   row.classList.toggle('on',isOn());row.setAttribute('aria-checked',String(isOn()));}catch(e){}};
+ setInterval(sync,700);document.addEventListener('click',()=>setTimeout(sync,60),true);
+}catch(e){}})();
 {const ps2=v9UserSave;v9UserSave=function(){try{const f=document.getElementById('v9UserForm'),em=f&&f.querySelector('input[name=email]'),un=f&&f.querySelector('input[name=username]');if(em&&un&&!em.value.trim())em.value=un.value.trim();}catch(e){}const r=ps2.apply(this,arguments);[300,1200,2500].forEach(t=>setTimeout(()=>{try{if(!signedIn)return;v99NameCache();const u=v9User(),nv=document.getElementById('navUser');if(u&&u.name&&nv)nv.textContent='User: '+u.name;v6RefreshStatus();}catch(e){}},t));return r;};window.TMSV9.userSave=v9UserSave;}
 
 /* refresh icon drops any selected rows first */
