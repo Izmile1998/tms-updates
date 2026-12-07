@@ -1,0 +1,127 @@
+[
+ {
+  "id": "M1",
+  "test": "Turning Modern Compact on changes only the look classes on the page",
+  "expected": "adds v967-mc and v811-compact; nothing removed; body classes unchanged",
+  "actual": {
+   "added": [
+    "v811-compact",
+    "v967-mc"
+   ],
+   "removed": [],
+   "body_before": [],
+   "body_after": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M2",
+  "test": "Saved theme settings: only \"look\" changes",
+  "expected": "look",
+  "actual": {
+   "changed_settings": [
+    "look"
+   ],
+   "compact_setting": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M3",
+  "test": "No effects or seasonal modes switched on (Atmosphere effect, canvases, running animations)",
+  "expected": "same as before",
+  "actual": {
+   "egg_before": "off",
+   "egg_after": "off",
+   "canvases": [
+    1,
+    1
+   ],
+   "animations": [
+    8,
+    8
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M4",
+  "test": "Back to Classic in the same session",
+  "expected": "page classes, the computed style of every element of the Trucks window, and its pixels exactly as before",
+  "actual": {
+   "classes_same": true,
+   "computed_styles_same": true,
+   "elements": 153,
+   "pixels_classic_classic_mc_classic": [
+    "437c871b5de3f9ad",
+    "437c871b5de3f9ad",
+    "a53c32fb4b9463a6",
+    "437c871b5de3f9ad"
+   ],
+   "pixels_before_repaint": "8b3fb77ed8f06c95",
+   "note": "Right after switching back, Chromium can keep its cached drawing of the two right-hand rounded corners (a few anti-aliased pixels, a few colour levels); the existing Compact density switch does the same. The next repaint (any redraw of the window) gives identical pixels."
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M5",
+  "test": "Minimal design with Look = Modern Compact saved",
+  "expected": "Minimal is not affected (no Modern Compact classes; Look control only shown for Classic)",
+  "actual": {
+   "html": [
+    "rib-off",
+    "v811",
+    "v811-in"
+   ],
+   "look": "classic",
+   "look_control_shown": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M6",
+  "test": "Back to the Classic design",
+  "expected": "Modern Compact comes back (the choice is kept)",
+  "actual": {
+   "look": "mc",
+   "mc": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M7",
+  "test": "A window reaching past the bottom of the desktop; 10 browser resize events",
+  "expected": "pulled inside the desktop once, then the same size every time",
+  "actual": {
+   "before": {
+    "w": 1302,
+    "h": 902,
+    "top": 300,
+    "bottom": 1202,
+    "desktop_h": 772
+   },
+   "after_1": {
+    "w": 1302,
+    "h": 766,
+    "top": 6,
+    "bottom": 772,
+    "desktop_h": 772
+   },
+   "after_10": {
+    "w": 1302,
+    "h": 766,
+    "top": 6,
+    "bottom": 772,
+    "desktop_h": 772
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "E",
+  "test": "Page errors",
+  "expected": "none",
+  "actual": [],
+  "result": "PASS"
+ }
+]

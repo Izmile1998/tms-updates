@@ -1,0 +1,206 @@
+[
+ {
+  "window": "workorders",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "4557aedbec281fe2"
+  ],
+  "modern_compact_hashes": [
+   "4557aedbec281fe2"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "trucks",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "b9c31741bd87266c"
+  ],
+  "modern_compact_hashes": [
+   "b9c31741bd87266c"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "leaseinv",
+  "print_button": "Print",
+  "kind": "print document",
+  "classic_hashes": [
+   "eda75a6af6965355"
+  ],
+  "modern_compact_hashes": [
+   "eda75a6af6965355"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "estimates",
+  "print_button": "Ctrl+P (window has no Print button)",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "e61d543da832381f"
+  ],
+  "modern_compact_hashes": [
+   "e61d543da832381f"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "aaarep",
+  "print_button": "Print preview",
+  "kind": "nothing printed",
+  "classic_hashes": [],
+  "modern_compact_hashes": [],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "Prints a PDF made from the data with jsPDF (no page styles, so the look cannot change it); jsPDF is not loaded in this offline test copy",
+  "result": "NOT TESTED"
+ },
+ {
+  "window": "maintreports",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "00560fba9a8e1246"
+  ],
+  "modern_compact_hashes": [
+   "00560fba9a8e1246"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "hr",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "4f2525d7538b03ab"
+  ],
+  "modern_compact_hashes": [
+   "4f2525d7538b03ab"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "chains",
+  "print_button": "Print",
+  "kind": "print document",
+  "classic_hashes": [
+   "d6c022c872caa86b"
+  ],
+  "modern_compact_hashes": [
+   "d6c022c872caa86b"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "fuelpurchases",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "6b6a6ea0a3d0e258"
+  ],
+  "modern_compact_hashes": [
+   "6b6a6ea0a3d0e258"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "safety",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "4c17a740dd8223b6"
+  ],
+  "modern_compact_hashes": [
+   "4c17a740dd8223b6"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "customerslist",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "03de883775aa2131"
+  ],
+  "modern_compact_hashes": [
+   "03de883775aa2131"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "accounting",
+  "print_button": "Print",
+  "kind": "in-page print",
+  "classic_hashes": [
+   "36404db8464af1c0"
+  ],
+  "modern_compact_hashes": [
+   "36404db8464af1c0"
+  ],
+  "classes_after_print": {
+   "classic": "",
+   "modern_compact": "v967-mc v811-compact"
+  },
+  "note": "",
+  "result": "PASS"
+ },
+ {
+  "window": "_errors",
+  "errors": []
+ }
+]

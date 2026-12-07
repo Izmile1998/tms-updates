@@ -1,0 +1,5 @@
+1.0.967 = 1.0.966 + p13_stageE.py (+ notes967.json). Rebuild from this folder (paths in the scripts point to C:/Users/USER/Desktop/PCS/up):
+  python3 upbuild.py 1.0.967 p1_inject p1_sync p2_life p3_ui p4_sync2 p5_hotfix p6_stageA p7_stageC p8_stageE p9_releaseA p10_releaseB p11_trucks965 p12_stageD p13_stageE
+Expected sha256: 7ea7f76d5efc447d4581f167097f80cf61914000f5c8fa51ddb733e8f747eaec
+Tests and screenshots: evidence/E_summary_967.md. Regression gate: evidence/gate_b967_summary.txt.
+Not published. Nothing goes live until the owner says "publish".

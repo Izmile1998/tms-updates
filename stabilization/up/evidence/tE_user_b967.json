@@ -1,0 +1,103 @@
+[
+ {
+  "id": "U1",
+  "test": "Wade signs in (never chose a look)",
+  "expected": "Classic (default)",
+  "actual": {
+   "look": "classic",
+   "mc": false,
+   "compact": false,
+   "user": "wade"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U2",
+  "test": "Wade picks Theme > Look > Modern Compact with the mouse",
+  "expected": "Modern Compact on at once; saved to the company data",
+  "actual": {
+   "look": "mc",
+   "mc": true,
+   "compact": true,
+   "user": "wade",
+   "saved": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U3",
+  "test": "Damon signs in on another computer",
+  "expected": "Classic (Wade's choice does not affect him)",
+  "actual": {
+   "look": "classic",
+   "mc": false,
+   "compact": false,
+   "user": "damon"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U4",
+  "test": "Wade signs in on a third computer (empty browser storage)",
+  "expected": "Modern Compact (follows him)",
+  "actual": {
+   "look": "mc",
+   "mc": true,
+   "compact": true,
+   "user": "wade"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U5",
+  "test": "On Wade's computer: sign out, Damon signs in",
+  "expected": "Classic",
+  "actual": {
+   "look": "classic",
+   "mc": false,
+   "compact": false,
+   "user": "damon"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U6",
+  "test": "Damon signs out, Wade signs back in on the same computer",
+  "expected": "Modern Compact",
+  "actual": {
+   "look": "mc",
+   "mc": true,
+   "compact": true,
+   "user": "wade"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "U7",
+  "test": "Wade presses Theme > Reset to defaults; then signs in on a fourth computer",
+  "expected": "Classic on both",
+  "actual": {
+   "after_reset": {
+    "look": "classic",
+    "mc": false,
+    "compact": false,
+    "user": "wade"
+   },
+   "saved": true,
+   "fourth_computer": {
+    "look": "classic",
+    "mc": false,
+    "compact": false,
+    "user": "wade"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "E",
+  "test": "Page errors on the four computers",
+  "expected": "none",
+  "actual": [],
+  "result": "PASS"
+ }
+]

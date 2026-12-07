@@ -1,0 +1,124 @@
+{
+ "workorders": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "trucks": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "leaseinv": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "estimates": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "aaarep": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "maintreports": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "hr": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [
+   "v87-hd2:DRIVER",
+   "TH:TYPE",
+   "TH:STATUS",
+   "TH:PHONE",
+   "TH:CDL #",
+   "TH:CDL ST",
+   "TH:CDL EXPIRES",
+   "TH:MED EXPIRES",
+   "TH:HIRED",
+   "TH:PAY",
+   "TH:DOB",
+   "TH:BIRTHDAY IN"
+  ],
+  "n_clipped": 13,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "chains": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "fuelpurchases": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "safety": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "customerslist": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "accounting": {
+  "open": true,
+  "w": 1452,
+  "h": 762,
+  "clipped": [],
+  "n_clipped": 0,
+  "controls_outside_window": 0,
+  "html_class": "rib-off v811 v811-compact v967-mc"
+ },
+ "_errors": []
+}

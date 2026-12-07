@@ -1,0 +1,38 @@
+[
+ {
+  "id": "M7",
+  "test": "A window reaching past the bottom of the desktop; 10 browser resize events",
+  "expected": "pulled inside the desktop once, then the same size every time",
+  "actual": {
+   "before": {
+    "w": 1302,
+    "h": 902,
+    "top": 300,
+    "bottom": 1202,
+    "desktop_h": 772
+   },
+   "after_1": {
+    "w": 1304,
+    "h": 768,
+    "top": 6,
+    "bottom": 774,
+    "desktop_h": 772
+   },
+   "after_10": {
+    "w": 1322,
+    "h": 768,
+    "top": 6,
+    "bottom": 774,
+    "desktop_h": 772
+   }
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "E",
+  "test": "Page errors",
+  "expected": "none",
+  "actual": [],
+  "result": "PASS"
+ }
+]
