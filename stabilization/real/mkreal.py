@@ -10,5 +10,5 @@ s = s.replace(old, "const CLOUD_URL='%s',CLOUD_KEY='%s';" % (E['url'], E['anon']
 s = s.replace('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', 'supabase.js')
 i = s.index('/* ---------- V927 / V937: Estimates window'); j = s.index('</script>', i); k = s.rindex('})();', i, j)
 s = s[:k] + 'window.__ev=c=>eval(c);\n' + s[k:]
-assert 'tmudehcxraseiciwsizp' not in s, 'production address still present'
+assert 'tmudehcx' + 'raseiciwsizp' not in s, 'production address still present'
 open(dst, 'w', encoding='utf-8').write(s); print('real test copy ->', dst)

@@ -32,7 +32,7 @@ for dp, _, fs in os.walk(ev):
 if os.path.exists(ROOT + '/up/RESULTS_964.md'): files['RESULTS_964.md'] = ROOT + '/up/RESULTS_964.md'
 # ---- secret / personal-data scan (sanitize.py and mkreal.py stay out: they contain the real values they replace) ----
 BAD = [r'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}', r'sb_publishable_[A-Za-z0-9_-]+', 'sb_'+'secret_', 'service'+'_role',
-       'tmudehcx'+'raseiciwsizp', r'"pw"\s*:\s*"[^"]+"', r'tms-gateway\.[a-z0-9-]+\.workers\.dev', '00345'+'31196', r'\b[A-Za-z0-9._%+-]+@gmail\.com\b', r'sb_secret_[A-Za-z0-9_-]+']
+       'tmudehcx'+'raseiciwsizp', r'"pw"\s*:\s*"[^"]+"', r'tms-gateway\.[a-z0-9-]+\.workers\.dev', '00345'+'31196', r'\b[A-Za-z0-9._%+-]+@gmail\.com\b', 'sb_' + r'secret_[A-Za-z0-9_-]+']
 # the test password itself, read from the (never committed) env.json so it is not written here
 if os.path.exists(ROOT + '/real/env.json'):
     _pw = json.load(open(ROOT + '/real/env.json')).get('pw', '')
