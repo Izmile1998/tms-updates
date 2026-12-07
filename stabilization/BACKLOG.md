@@ -16,5 +16,5 @@ Goal: a user listed in Westmore only can pick Straight2IT in the sign-in dropdow
 ## Found in stage F (1.0.967) — needs a decision
 - Delete vs. save of the same work order in the same second, when the saver does NOT have the work order open (so no
   lock): the delete wins and the saver's change is not kept; sometimes a "deleted" review item, sometimes none. Same on
-  1.0.963. In the normal path the lock prevents it (F5b). Options: always give the saver a review item with their
+  1.0.962 (production) and 1.0.963. In the normal path the lock prevents it (F5b). Options: always give the saver a review item with their
   values, or keep the deleted record when a newer change to it arrives. Evidence: up/evidence/F/F_summary.md (F5).

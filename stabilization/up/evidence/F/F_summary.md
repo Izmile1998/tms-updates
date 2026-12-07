@@ -37,16 +37,18 @@ file. They were tested in earlier stages (t950/tpk2) and 1.0.966/967 did not cha
 | F4 lock left by a computer that dropped off and closed | **PASS** — lock expired by itself after 59.6 s; Damon can edit |
 | F5b Damon has W3 open and saves; Wade presses Delete on W3 | **PASS** — Wade told it is open by Damon; nothing deleted; Damon's change kept |
 | F6 both offline, same field (odometer) different values | **PASS** — one value everywhere; the other value kept for review with both values |
-| F5 raw race: delete and save of the same work order in the same second, **without** the work order open | **FAIL — existing behaviour (963 the same, 3 runs each)**: the delete wins; Damon's change is not kept; sometimes he gets a "deleted" review item, sometimes nothing. Through the app this needs the work order to be edited without its window open (the lock in F5b prevents it in the normal path). Open item; not changed without your decision. |
-| `real/tF_mixed.py` 1.0.963 and 1.0.967 used at the same time (`tF_mixed_b963_967.json`) | **4/4 PASS** — different records; same record different fields; offline edit + reconnect; no page errors. Supports a pilot where only some computers run 967. |
+| F5 raw race: delete and save of the same work order in the same second, **without** the work order open | **FAIL — existing behaviour (same on 1.0.962 = production, 2 runs, and 1.0.963, 3 runs)**: the delete wins; Damon's change is not kept; sometimes he gets a "deleted" review item, sometimes nothing. Through the app this needs the work order to be edited without its window open (the lock in F5b prevents it in the normal path). Open item; not changed without your decision. |
+| `real/tF_mixed.py` **1.0.962 (production) and 1.0.967 used at the same time** (`tF_mixed_b962_967.json`) | **4/4 PASS** — different records; same record different fields; offline edit + reconnect; no page errors. Supports a pilot where only some computers run 967. (Also 4/4 with 963: `tF_mixed_b963_967.json`.) |
+| `real/tF_rb.py` (RB3/RB4 of Release B, re-run with 962 ↔ 967; `treal_b_F_962_967.json`) | **2/2 PASS** — a computer on 962 with a change waiting opens 967: data moved (4 moved, 4 verified, 0 failed), change saved, "All changes saved". Rollback: 967 with a change waiting goes back to 962: 962 sends it and shows it. |
 
 ## 3. Traffic
 * **Production, read-only** (`prod_query_stats_2026-12-07.json`, statistics since 28 Nov): the old full-resync
-  statement is still at **14,805 calls — it has not run since the baseline**. Production runs the published build, so
+  statement is still at **14,805 calls — it has not run since the baseline**. Production runs 1.0.962, so
   the after-publish comparison is a follow-up (same query, compare with this snapshot; in the pilot plan).
-* **Test branch, same scripted 6-minute two-computer session** (`traffic_test_branch.json`): 1.0.963 **69 queries
-  (~70 ms DB time)**, 1.0.967 **66 queries (~76 ms)**. Equal within run-to-run noise; neither build sends the old
-  full-resync query. 964–967 add no database traffic.
+* **Test branch, same scripted 6-minute two-computer session** (`traffic_test_branch.json`):
+  **1.0.962 (production) 77 queries (~87 ms DB time) → 1.0.967 66 queries (~76 ms)**, 11 fewer (−14%), mostly fewer
+  single-key reads (27 → 20) and fewer repeated saves (18 → 14). (1.0.963, a test build: 69.) No build here sends the
+  old full-resync query. Absolute numbers depend on how busy the session is; the comparison is like for like.
 
 ## 4. Windows exports (Excel/PDF on a real Windows PC)
 **Not Tested** — no computer use was granted. Covered by the pilot checklist.

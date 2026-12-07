@@ -2,12 +2,17 @@
  "database": "real isolated test branch (pg_stat_statements read before/after each session; scratch snapshot table removed afterwards)",
  "session": "tools: real/tF_traffic.py - 6 min, two computers (izzy, wade): sign in, Work Orders window, 4 saves each 30 s apart, 40 s network drop + reconnect on one, one page reload, idle rest",
  "builds": {
-  "963": "published build",
+  "962": "production (published) build",
+  "963": "test build, never published",
   "967": "this release"
  },
  "by_kind": [
   {
    "kind": "change check: keys + times, no values",
+   "962": {
+    "calls": 7,
+    "ms": 7.7
+   },
    "963": {
     "calls": 7,
     "ms": 7.7
@@ -19,6 +24,10 @@
   },
   {
    "kind": "list keys",
+   "962": {
+    "calls": 5,
+    "ms": -0.4
+   },
    "963": {
     "calls": 5,
     "ms": -0.4
@@ -30,6 +39,10 @@
   },
   {
    "kind": "profile (sign-in)",
+   "962": {
+    "calls": 2,
+    "ms": 0.1
+   },
    "963": {
     "calls": 2,
     "ms": 0.1
@@ -41,6 +54,10 @@
   },
   {
    "kind": "read one value",
+   "962": {
+    "calls": 1,
+    "ms": 0.5
+   },
    "963": {
     "calls": 1,
     "ms": 0.5
@@ -52,6 +69,10 @@
   },
   {
    "kind": "read one value + time",
+   "962": {
+    "calls": 27,
+    "ms": 16.2
+   },
    "963": {
     "calls": 23,
     "ms": 13.8
@@ -63,6 +84,10 @@
   },
   {
    "kind": "read values (several keys)",
+   "962": {
+    "calls": 4,
+    "ms": 2.9
+   },
    "963": {
     "calls": 4,
     "ms": 2.4
@@ -74,6 +99,10 @@
   },
   {
    "kind": "read values + times (one company)",
+   "962": {
+    "calls": 1,
+    "ms": 0.6
+   },
    "963": {
     "calls": 1,
     "ms": 0.6
@@ -85,6 +114,10 @@
   },
   {
    "kind": "read values + times (several keys)",
+   "962": {
+    "calls": 2,
+    "ms": 8.2
+   },
    "963": {
     "calls": 2,
     "ms": 7.6
@@ -96,6 +129,10 @@
   },
   {
    "kind": "save: insert",
+   "962": {
+    "calls": 10,
+    "ms": 16.5
+   },
    "963": {
     "calls": 10,
     "ms": 16.4
@@ -107,6 +144,10 @@
   },
   {
    "kind": "save: update",
+   "962": {
+    "calls": 18,
+    "ms": 34.4
+   },
    "963": {
     "calls": 14,
     "ms": 21.3
@@ -118,6 +159,10 @@
   }
  ],
  "totals": {
+  "962": {
+   "calls": 77,
+   "ms": 86.7
+  },
   "963": {
    "calls": 69,
    "ms": 70.0
@@ -131,7 +176,8 @@
   "963": 0,
   "967": 0,
   "production_total_since_2026-11-28": 14805,
-  "note": "not called by either build; the 14,805 on production were made before the current published build (unchanged since)"
+  "note": "not called by 962, 963 or 967; the 14,805 calls on production were made before 1.0.962 was published (unchanged since)",
+  "962": 0
  },
  "note": "Negative ms = rounding of an existing statement's running total. Timings of a few ms vary run to run."
 }

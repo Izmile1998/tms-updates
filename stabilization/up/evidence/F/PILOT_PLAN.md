@@ -5,7 +5,7 @@ Build: 1.0.967 (includes 964–966). Nothing below starts until you say "publish
 ## Before
 1. You choose how the pilot gets the new build:
    * **(a) Pilot copy:** 1.0.967 published at a separate address that only Wade and Damon use; everyone else stays on
-     the current build. 963 and 967 working on the same data at the same time was tested (`tF_mixed`, 4/4).
+     the current build (1.0.962). 962 and 967 working on the same data at the same time was tested (`tF_mixed`, 4/4).
    * **(b) Everyone at once:** publish over the current build; Wade and Damon are the first to check.
 2. Read-only snapshot of production query statistics just before publishing (same query as
    `prod_query_stats_2026-12-07.json`).
@@ -32,8 +32,8 @@ Build: 1.0.967 (includes 964–966). Nothing below starts until you say "publish
 
 ## Stop and roll back if
 - A save is lost or shows on the wrong record, totals differ from the old build, or the app does not open.
-- Roll back: point the computer(s) back to the current build. Going back from 964+ to 963 with a change waiting was
-  tested (RB4). Database changes C1 are already on production and are independent of the app build.
+- Roll back: point the computer(s) back to 1.0.962. Going back from 967 to 962 with a change waiting was tested
+  (RB4 re-run with 962/967: the waiting change is sent and shown). Database changes C1 are already on production and are independent of the app build.
 
 ## Done when
 - Five working days on both computers with no stop item; exports checked on Windows; statistics normal.

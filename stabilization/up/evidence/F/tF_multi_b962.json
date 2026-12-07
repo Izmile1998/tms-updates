@@ -1,0 +1,26 @@
+[
+ {
+  "id": "F5",
+  "test": "Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)",
+  "expected": "one agreed result on the server and both computers; W1 and W2 untouched; if Damon's edit lost, it is kept for review",
+  "actual": {
+   "server_ids": [
+    "W1",
+    "W2"
+   ],
+   "wade_ids": [
+    "W1",
+    "W2"
+   ],
+   "damon_ids": [
+    "W1",
+    "W2"
+   ],
+   "server_W3_notes": null,
+   "wade_items": [],
+   "damon_items": []
+  },
+  "result": "FAIL",
+  "database": "real isolated test branch"
+ }
+]

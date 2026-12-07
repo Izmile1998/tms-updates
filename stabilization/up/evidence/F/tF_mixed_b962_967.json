@@ -1,0 +1,71 @@
+[
+ {
+  "id": "X1",
+  "test": "962 and 967 at the same time: each edits a different work order",
+  "expected": "server has both; each computer shows the other's change",
+  "actual": {
+   "builds": [
+    "Westmore Test \u2014 TMS ",
+    "Westmore Test \u2014 TMS "
+   ],
+   "server": [
+    "from 962",
+    "from 967"
+   ],
+   "962_sees": "from 967",
+   "967_sees": "from 962"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "X2",
+  "test": "962 and 967: different fields of the same work order, seconds apart",
+  "expected": "both changes kept on the server and on both computers",
+  "actual": {
+   "server": [
+    "vendor 962",
+    "po 967"
+   ],
+   "962": [
+    "vendor 962",
+    "po 967"
+   ],
+   "967": [
+    "vendor 962",
+    "po 967"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "X3",
+  "test": "967 offline edits W1 (PO) while 962 saves W2 (PO); 967 reconnects",
+  "expected": "both kept; both computers agree",
+  "actual": {
+   "server": [
+    "111",
+    "222"
+   ],
+   "962": [
+    "111",
+    "222"
+   ],
+   "967": [
+    "111",
+    "222"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "E",
+  "test": "Page errors on both computers",
+  "expected": "none",
+  "actual": [],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

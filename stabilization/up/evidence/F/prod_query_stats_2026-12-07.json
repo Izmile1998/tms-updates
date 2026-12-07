@@ -10,4 +10,4 @@
   {"what": "read one value", "calls": 1500, "total_ms": 1215, "mean_ms": 0.81},
   {"what": "keys with update times (cheap change check)", "calls": 667, "total_ms": 755, "mean_ms": 1.13},
   {"what": "delete one key", "calls": 142, "total_ms": 65, "mean_ms": 0.46}],
- "note": "The old full-resync statement is at 14,805 calls, the same as the baseline: it has not run since then. Production still runs the published build, so the after-publish comparison is a follow-up (same query, compare with this snapshot). Before/after per session measured on the test branch: see traffic_test_branch.json."}
+ "note": "The old full-resync statement is at 14,805 calls, the same as the baseline: it has not run since then. Production runs 1.0.962, so the after-publish comparison is a follow-up (same query, compare with this snapshot). Before/after per session measured on the test branch: see traffic_test_branch.json."}

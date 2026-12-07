@@ -1,0 +1,41 @@
+[
+ {
+  "id": "RB3",
+  "test": "A computer used with 962 has a change waiting (made offline); 967 opens, moves the data and signs in",
+  "expected": "data moved and verified; the waiting change reaches the real database; status \"All changes saved\"",
+  "actual": {
+   "962_signed_in": true,
+   "queued_by_962": true,
+   "967_signed_in": true,
+   "mig": {
+    "moved": 4,
+    "verified": 4,
+    "kept": 0,
+    "failed": 0,
+    "late": 0
+   },
+   "big_keys_left_in_browser_storage": [],
+   "server_po": "PO-QUEUED-IN-962",
+   "status": "\u2601 All changes saved",
+   "alerts": []
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RB4",
+  "test": "Rollback: 967 has a change waiting (offline); the computer goes back to 962",
+  "expected": "962 finds the waiting change, sends it to the real database and shows it",
+  "actual": {
+   "967_signed_in": true,
+   "queue_in_browser_storage": true,
+   "962_signed_in": true,
+   "build": "1.0.962",
+   "server_po": "PO-QUEUED-IN-967",
+   "po_on_962_screen": "PO-QUEUED-IN-967",
+   "status": "\u2601 Synced"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]
