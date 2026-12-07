@@ -40,12 +40,15 @@ async def case(br, cid, name, company, user, pw, expect_ok):
     await pg.click('#loginUser'); await pg.keyboard.type(user, delay=30)
     await pg.click('#loginPassword'); await pg.keyboard.type(pw, delay=30)
     await pg.click('#loginForm button[type=submit]')
-    signed = False
+    signed = False; notice = ''
+    NOTICE = "()=>{const b=document.getElementById('v13Notice');return b&&!b.hidden?(document.getElementById('v13NoticeMessage')||{}).textContent||'':''}"
     for _ in range(80):
         try: signed = await pg.evaluate("()=>window.__ev('(()=>{try{return !!(cloud.on&&cloud.company&&signedIn)}catch(e){return false}})()')")
         except Exception: signed = False
-        if signed or alerts: break
+        notice = await pg.evaluate(NOTICE)
+        if signed or alerts or notice: break
         await pg.wait_for_timeout(500)
+    msg = notice or (alerts[0] if alerts else '')
     data = None
     if signed:
         for _ in range(40):
@@ -53,13 +56,17 @@ async def case(br, cid, name, company, user, pw, expect_ok):
             if data['live']: break
             await pg.wait_for_timeout(500)
     await pg.screenshot(path=SHOTS + f'{cid}_{LABEL}.png')
-    bad = [n for n in net if n['status'] >= 400]
-    act = {'page': page, 'signed_in': signed, 'after_sign_in': data, 'alerts': alerts, 'page_errors': errs[:3],
+    probe = lambda n: n['method'] == 'HEAD' and n['path'] == '/'   # the app's reachability check: the API root answers 404
+    wrong_pw = lambda n: n['method'] == 'POST' and n['path'] == '/auth/v1/token' and n['status'] == 400
+    bad = [n for n in net if n['status'] >= 400 and not probe(n) and not (not expect_ok and wrong_pw(n))]
+    anon_calls = sorted({n['method'] + ' ' + n['path'] + ' -> ' + str(n['status']) for n in net if not n['signed_in'] and not probe(n)})
+    act = {'page': page, 'signed_in': signed, 'after_sign_in': data, 'message': msg, 'browser_alerts': alerts, 'page_errors': errs[:3],
+           'requests_without_sign_in': anon_calls, 'reachability_checks': sum(1 for n in net if probe(n)),
            'db_requests': len(net), 'db_requests_failed': bad, 'secs': round(time.time() - t0, 1)}
     if expect_ok:
-        ok = page['form_visible'] and signed and data and data['live'] and data['workorders'] >= 0 and not alerts and not errs and not bad
+        ok = bool(page['form_visible'] and signed and data and data['live'] and data['workorders'] > 0 and not msg and not errs and not bad)
     else:
-        ok = page['form_visible'] and not signed and any('Sign in failed' in a for a in alerts) and not errs
+        ok = bool(page['form_visible'] and not signed and 'Sign in failed' in msg and not errs and not bad)
     rec(cid, name, 'signed in, data loaded, live updates on, no failed database request, no pop-up' if expect_ok else 'refused with the usual "Sign in failed" message, no page error',
         act, ok)
     await ctx.close()
