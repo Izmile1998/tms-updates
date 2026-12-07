@@ -1,0 +1,269 @@
+[
+ {
+  "id": "L1",
+  "test": "Wade opens a free work order",
+  "expected": "ok, mine, expiry about 60 s after server time",
+  "actual": {
+   "ok": true,
+   "mine": true,
+   "holder": {
+    "name": "Wade Test",
+    "session": "sess-wade-uyqpjy0b",
+    "user_id": "10000000-0000-0000-0000-000000000002"
+   },
+   "expires_at": "2026-12-07T19:18:56.800719+00:00",
+   "server_now": "2026-12-07T19:17:56.800719+00:00"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L2",
+  "test": "Damon opens the same work order",
+  "expected": "refused; holder is Wade (his session)",
+  "actual": {
+   "ok": false,
+   "mine": false,
+   "holder": {
+    "name": "Wade Test",
+    "session": "sess-wade-uyqpjy0b",
+    "user_id": "10000000-0000-0000-0000-000000000002"
+   },
+   "expires_at": "2026-12-07T19:18:56.800719+00:00",
+   "server_now": "2026-12-07T19:17:56.902186+00:00"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L4",
+  "test": "Wade opens it again in a second window (other session)",
+  "expected": "refused (the lock belongs to the first window)",
+  "actual": {
+   "ok": false,
+   "mine": false,
+   "holder": {
+    "name": "Wade Test",
+    "session": "sess-wade-uyqpjy0b",
+    "user_id": "10000000-0000-0000-0000-000000000002"
+   },
+   "expires_at": "2026-12-07T19:18:56.800719+00:00",
+   "server_now": "2026-12-07T19:17:56.977183+00:00"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L4b",
+  "test": "The same window asks again",
+  "expected": "ok (it already holds it), acquired time unchanged",
+  "actual": {
+   "ok": true,
+   "mine": true,
+   "holder": {
+    "name": "Wade Test",
+    "session": "sess-wade-uyqpjy0b",
+    "user_id": "10000000-0000-0000-0000-000000000002"
+   },
+   "expires_at": "2026-12-07T19:18:57.062204+00:00",
+   "server_now": "2026-12-07T19:17:57.062204+00:00"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L5",
+  "test": "Heartbeat from the holder, and from Damon",
+  "expected": "holder: ok, new expiry ~120 s later; Damon: not ok",
+  "actual": {
+   "holder": {
+    "ok": true,
+    "expires_at": "2026-12-07T19:19:58.663365+00:00",
+    "server_now": "2026-12-07T19:17:58.663365+00:00"
+   },
+   "other": {
+    "ok": false,
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-wade-uyqpjy0b",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "expires_at": "2026-12-07T19:19:58.663365+00:00",
+    "server_now": "2026-12-07T19:17:58.747913+00:00"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L7",
+  "test": "Damon tries to release Wade's lock; Wade releases; Damon opens it",
+  "expected": "Damon's release: no effect; after Wade's release Damon holds it",
+  "actual": {
+   "damon_release": {
+    "ok": false,
+    "server_now": "2026-12-07T19:17:58.82357+00:00"
+   },
+   "status_after_damon_release": {
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-wade-uyqpjy0b",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "locked": true,
+    "expires_at": "2026-12-07T19:19:58.663365+00:00",
+    "server_now": "2026-12-07T19:17:58.898038+00:00"
+   },
+   "wade_release": {
+    "ok": true,
+    "server_now": "2026-12-07T19:17:58.972973+00:00"
+   },
+   "damon_acquire": {
+    "ok": true,
+    "mine": true,
+    "holder": {
+     "name": "Damon Test",
+     "session": "sess-damon-0muhtdxf",
+     "user_id": "10000000-0000-0000-0000-000000000003"
+    },
+    "expires_at": "2026-12-07T19:18:14.038016+00:00",
+    "server_now": "2026-12-07T19:17:59.038016+00:00"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L6",
+  "test": "Damon's window stops renewing (15 s); after 16.5 s Wade opens it; Damon's late heartbeat",
+  "expected": "expired by server time; Wade gets it; Damon's heartbeat refused (lock lost)",
+  "actual": {
+   "status": {
+    "holder": null,
+    "locked": false,
+    "expires_at": "2026-12-07T19:18:14.038016+00:00",
+    "server_now": "2026-12-07T19:18:15.684362+00:00"
+   },
+   "wade_acquire": {
+    "ok": true,
+    "mine": true,
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-wade-uyqpjy0b",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "expires_at": "2026-12-07T19:19:15.759035+00:00",
+    "server_now": "2026-12-07T19:18:15.759035+00:00"
+   },
+   "damon_late_heartbeat": {
+    "ok": false,
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-wade-uyqpjy0b",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "expires_at": "2026-12-07T19:19:15.759035+00:00",
+    "server_now": "2026-12-07T19:18:15.886109+00:00"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L3",
+  "test": "20 windows (Wade and Damon) open the same free work order at the same moment",
+  "expected": "exactly one gets it; all 20 agree on the holder",
+  "actual": {
+   "winners": 1,
+   "distinct_holders_reported": 1,
+   "errors": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L8-10",
+  "test": "Stranger (not on the list); not signed in; Wade (Westmore only) for Straight2IT; Wade for an unknown company; master for Straight2IT",
+  "expected": "refused, refused, ok (dropdown), refused, ok",
+  "actual": {
+   "stranger": {
+    "error": "42501 not allowed for this company"
+   },
+   "anon": {
+    "error": "42501 permission denied for function wo_lock_acquire"
+   },
+   "wade_straight2it": {
+    "ok": true,
+    "mine": true,
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-w-7dq1lxp3",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "expires_at": "2026-12-07T19:19:16.547064+00:00",
+    "server_now": "2026-12-07T19:18:16.547064+00:00"
+   },
+   "wade_unknown_company": {
+    "error": "42501 not allowed for this company"
+   },
+   "master_straight2it": {
+    "ok": true,
+    "mine": true,
+    "holder": {
+     "name": "Izzy Test",
+     "session": "sess-i-s7n3i8zn",
+     "user_id": "10000000-0000-0000-0000-000000000001"
+    },
+    "expires_at": "2026-12-07T19:19:16.70184+00:00",
+    "server_now": "2026-12-07T19:18:16.70184+00:00"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L11",
+  "test": "Wade reads/writes the lock table directly, and calls the internal check",
+  "expected": "all refused",
+  "actual": {
+   "select": "42501",
+   "insert": "42501",
+   "internal": "42501"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L12",
+  "test": "Damon (Standard) tries to break Wade's lock; the master breaks it",
+  "expected": "Damon refused; master ok; work order free",
+  "actual": {
+   "damon": {
+    "error": "42501 only the master account or an Admin of this company can break a lock"
+   },
+   "master": {
+    "ok": true,
+    "server_now": "2026-12-07T19:18:17.022114+00:00"
+   },
+   "status": {
+    "holder": null,
+    "locked": false,
+    "expires_at": null,
+    "server_now": "2026-12-07T19:18:17.079561+00:00"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L13",
+  "test": "Session id too short; time-to-live of 100,000 s",
+  "expected": "refused; time-to-live capped at 600 s",
+  "actual": {
+   "short_session": {
+    "error": "22023 bad session id"
+   },
+   "ttl": {
+    "ok": true,
+    "mine": true,
+    "holder": {
+     "name": "Wade Test",
+     "session": "sess-t-np3jlxl4",
+     "user_id": "10000000-0000-0000-0000-000000000002"
+    },
+    "expires_at": "2026-12-07T19:28:17.194555+00:00",
+    "server_now": "2026-12-07T19:18:17.194555+00:00"
+   }
+  },
+  "result": "PASS"
+ }
+]

@@ -16,9 +16,12 @@
 begin;
 
 -- ---------- U2: what a valid user list looks like (null = valid, else the reason) ----------
-create or replace function public.kv_users_problem(v jsonb) returns text
+-- p_prev = the list as it was before this save. A user name or an email that appears more than once in a company is
+-- refused only if the save ADDS a copy (more copies than before); copies that already existed are allowed (owner's
+-- decision of Dec 7, 2026: same approach as the U5 hotfix), so lists that already contain them can still be saved.
+create or replace function public.kv_users_problem(v jsonb, p_prev jsonb default null) returns text
 language plpgsql immutable set search_path = public as $$
-declare e jsonb; i int := 0; seen_k text[] := '{}'; seen_m text[] := '{}'; k text; m text;
+declare e jsonb; i int := 0; d text; prev jsonb := case when jsonb_typeof(p_prev) = 'array' then p_prev else '[]'::jsonb end;
 begin
   if v is null or jsonb_typeof(v) <> 'array' then return 'the user list must be a list'; end if;
   for e in select x from jsonb_array_elements(v) x loop
@@ -32,16 +35,21 @@ begin
       return format('entry %s (%s) has an unknown role "%s" (Master, Admin or Standard)', i, e->>'username', coalesce(e->>'role', '')); end if;
     if e ? 'status' and coalesce(e->>'status', '') not in ('Active', 'Disabled') then
       return format('entry %s (%s) has an unknown status "%s" (Active or Disabled)', i, e->>'username', coalesce(e->>'status', '')); end if;
-    k := lower(btrim(e->>'company')) || '|' || lower(btrim(e->>'username'));
-    if k = any(seen_k) then return format('user "%s" appears twice in company %s', e->>'username', e->>'company'); end if;
-    m := lower(btrim(e->>'company')) || '|' || lower(btrim(e->>'email'));
-    if m = any(seen_m) then return format('email %s is used twice in company %s', e->>'email', e->>'company'); end if;
-    seen_k := seen_k || k; seen_m := seen_m || m;
   end loop;
+  -- a NEW second (or further) copy of a user name in a company
+  select a.k into d from (select lower(btrim(x->>'company')) || '|' || lower(btrim(x->>'username')) k, count(*) c from jsonb_array_elements(v) x group by 1) a
+   where a.c > greatest(1, (select count(*) from jsonb_array_elements(prev) p
+                             where jsonb_typeof(p) = 'object' and lower(btrim(p->>'company')) || '|' || lower(btrim(p->>'username')) = a.k)) limit 1;
+  if d is not null then return format('user "%s" would appear twice in company %s', split_part(d, '|', 2), split_part(d, '|', 1)); end if;
+  -- a NEW second (or further) copy of an email in a company
+  select a.k into d from (select lower(btrim(x->>'company')) || '|' || lower(btrim(x->>'email')) k, count(*) c from jsonb_array_elements(v) x group by 1) a
+   where a.c > greatest(1, (select count(*) from jsonb_array_elements(prev) p
+                             where jsonb_typeof(p) = 'object' and lower(btrim(p->>'company')) || '|' || lower(btrim(p->>'email')) = a.k)) limit 1;
+  if d is not null then return format('email %s would be used twice in company %s', split_part(d, '|', 2), split_part(d, '|', 1)); end if;
   return null;
 end $$;
-revoke all on function public.kv_users_problem(jsonb) from public, anon;
-grant execute on function public.kv_users_problem(jsonb) to authenticated, service_role;
+revoke all on function public.kv_users_problem(jsonb, jsonb) from public, anon;
+grant execute on function public.kv_users_problem(jsonb, jsonb) to authenticated, service_role;
 
 -- ---------- U1 / U2 / U5: kv_guard_global (same as before, plus the three marked checks) ----------
 create or replace function public.kv_guard_global() returns trigger
@@ -57,7 +65,7 @@ begin
   end if;
   -- [C1-U1/U2] every saved user list must be valid, whoever saves it (signed-in users, the master account included)
   if tg_op <> 'DELETE' and new.key = 'users' and uid is not null then
-    prob := public.kv_users_problem(new.value);
+    prob := public.kv_users_problem(new.value, case when tg_op = 'UPDATE' then old.value end);
     if prob is not null then raise exception 'User list not saved: %', prob using errcode = '22023'; end if;
   end if;
   if uid is null or public.is_master() then return coalesce(new, old); end if;
@@ -76,8 +84,9 @@ begin
         select lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) x from jsonb_array_elements(o) e
         union select lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) from jsonb_array_elements(n) e) s
     loop
-      -- [C1-U1] a key that appears more than once (only possible in an older, unchecked list) is never "unchanged"
-      if (select count(*) from jsonb_array_elements(n) e where lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) = k) > 1 then
+      -- [C1-U1] no NEW second entry with the same company + user name (existing copies are allowed, as in the U5 hotfix)
+      if (select count(*) from jsonb_array_elements(n) e where lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) = k)
+         > greatest(1, (select count(*) from jsonb_array_elements(o) e where lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) = k)) then
         raise exception 'User list not saved: user % appears twice', k using errcode = '22023';
       end if;
       select e into oe from jsonb_array_elements(o) e where lower(coalesce(e->>'company',''))||'|'||lower(coalesce(e->>'username','')) = k limit 1;
