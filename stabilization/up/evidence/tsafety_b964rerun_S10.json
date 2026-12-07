@@ -1,0 +1,40 @@
+[
+ {
+  "id": "S10",
+  "review_item": "S-10",
+  "test": "Two computers review different rows of the same unit on one Penske contract invoice",
+  "expected": "both 588295 rows survive with both reviews; total rows unchanged",
+  "actual": {
+   "function_level_result": [
+    {
+     "unit": "588295",
+     "a": 1,
+     "stOv": "OK"
+    },
+    {
+     "unit": "588295",
+     "a": 2,
+     "note": "x"
+    }
+   ],
+   "server_rows_588295": [
+    {
+     "unit": "588295",
+     "type": "Rental",
+     "total": 1000,
+     "desc": "row 1",
+     "stOv": "Issue"
+    },
+    {
+     "unit": "588295",
+     "type": "Rental",
+     "total": 832.93,
+     "desc": "row 2 (continuation)",
+     "stOv": "OK"
+    }
+   ],
+   "server_rows": 3
+  },
+  "result": "PASS"
+ }
+]

@@ -3,3 +3,4 @@ real/env.json
 **/env.json
 *.env
 .env*
+__pycache__/

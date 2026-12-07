@@ -1,0 +1,31 @@
+[
+ {
+  "id": "S09c",
+  "review_item": "S-09",
+  "test": "Computer storage full when a change is made",
+  "expected": "never lost silently: the change survives closing the app and reaches the server, or the user is told it is not kept",
+  "actual": {
+   "build": "1.0.964",
+   "fill": {
+    "fills": 9,
+    "full_before_trim": true
+   },
+   "edit": "ok",
+   "status": "\u2601 No internet connection \u2014 10 changes kept on this computer, will upload",
+   "reason": "",
+   "layer": {
+    "ok": true,
+    "full": false,
+    "over": [
+     "tms_cloud_outbox_v1"
+    ]
+   },
+   "server_po_after_restart": "FULL",
+   "status_after_restart": "\u2601 All changes saved",
+   "errs": [],
+   "kept_and_uploaded": true,
+   "user_warned": false
+  },
+  "result": "PASS"
+ }
+]

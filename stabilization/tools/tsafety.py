@@ -243,13 +243,36 @@ async def main():
             await close(A, B2)
 
         if want('S09c'):  # S-09 storage full
+            # Fill browser storage with the browser's own setItem, from a same-origin blank frame. 1.0.964 wraps
+            # localStorage.setItem and keeps a value that does not fit in its local database instead of throwing, so the
+            # old "write until it throws" loop never ended on 964 (renderer grew to 12 GB; gate TIMEOUT). Loops are capped.
+            FILL = """(()=>{const f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);const ls=f.contentWindow.localStorage;
+              let i=0,s=1<<20,guard=0;const big='x'.repeat(1<<20);while(i<20&&guard++<40){try{ls.setItem('__fill'+i,big);i++}catch(e){break}}
+              while(s>=512&&guard++<4000){try{ls.setItem('__fill'+i,'x'.repeat(s));i++}catch(e){s>>=1}}
+              let full=false;try{ls.setItem('__probe','x'.repeat(4096));ls.removeItem('__probe')}catch(e){full=true}
+              for(let k=0;k<6&&i>0;k++)ls.removeItem('__fill'+(--i));f.remove();return {fills:i,full_before_trim:full}})()"""
+            CLEAR = """(()=>{const f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);const ls=f.contentWindow.localStorage;
+              Object.keys(ls).filter(k=>k.indexOf('__fill')===0).forEach(k=>ls.removeItem(k));f.remove();return 1})()"""
             seed([wo('SAF-14')] + [wo('SAF-F%02d' % i, notes='x' * 400) for i in range(25)]); A, B = await pair()
+            build = await B.ev("APP_BUILD"); v964 = await B.ev("!!window.V964")
             await B.ctx.set_offline(True)
-            n = await B.ev("(()=>{let i=0;const big='x'.repeat(1<<20);try{for(;i<20;i++)localStorage.setItem('__fill'+i,big)}catch(e){}let s=1<<18;while(s>=512){try{localStorage.setItem('__fill'+(i++),'x'.repeat(s))}catch(e){s>>=1}}for(let k=0;k<6;k++)localStorage.removeItem('__fill'+(--i));return i})()")
-            r = await edit(B, 'SAF-14', "w.po='FULL'"); await B.pg.wait_for_timeout(1000)
+            fill = await B.pg.evaluate(FILL)
+            r = await edit(B, 'SAF-14', "w.po='FULL'"); await B.pg.wait_for_timeout(1500)
             st = await status(B); err = await B.ev("cloud.outboxErr||''")
-            await ev(B, "Object.keys(localStorage).filter(k=>k.indexOf('__fill')===0).forEach(k=>localStorage.removeItem(k));return 1"); await B.ctx.set_offline(False)
-            rec('S09c', 'S-09', 'Computer storage full when a change is made', 'the user is told the change is not kept on disk', {'edit': r, 'status': st, 'reason': err[:120]}, 'not kept' in st or bool(err))
+            layer = await B.ev("window.V964?{ok:V964.ok,full:V964.full,over:[...V964.over]}:null")
+            res = {'build': build, 'fill': fill, 'edit': r, 'status': st, 'reason': err[:120], 'layer': layer}
+            # Same check for every build: close the app while offline with storage still full, reopen it online.
+            # PASS = the change reaches the server (it was really kept on this computer) or the user was warned it was
+            # not kept. FAIL = lost without a warning.
+            await B.pg.close(); await B.ctx.set_offline(False)
+            B = await start(br, 'B', 'wade', 'uid-b', False, B.ctx); await settle(B, 20000); await B.pg.wait_for_timeout(2000)
+            res['server_po_after_restart'] = (swo('SAF-14') or {}).get('po'); res['status_after_restart'] = await status(B); res['errs'] = B.errs[:3]
+            await B.pg.evaluate(CLEAR)
+            warned = 'not kept' in st or bool(err); kept = res['server_po_after_restart'] == 'FULL'
+            res['kept_and_uploaded'] = kept; res['user_warned'] = warned
+            ok = fill['full_before_trim'] and r == 'ok' and (kept or warned) and not B.errs
+            exp = 'never lost silently: the change survives closing the app and reaches the server, or the user is told it is not kept'
+            rec('S09c', 'S-09', 'Computer storage full when a change is made', exp, res, ok)
             await close(A, B)
 
         if want('S10'):  # S-10
