@@ -1,7 +1,8 @@
 -- =====================================================================================================================
 -- Release C / C2 - atomic server-side work-order lock (session id, server expiry, heartbeat)
--- Target: the isolated test branch "stabilization-test" ONLY. Rollback: C2_rollback.sql. Idempotent. Needs C1
--- (public.can_company). The app does not call these functions yet (wiring the client is a later release).
+-- Target: the isolated test branch "stabilization-test" ONLY. Rollback: C2_rollback.sql. Idempotent. Needs the
+-- S1/P1 hotfix (public.tms_known_company; in production since Dec 7, 2026). Any active user may lock work orders of
+-- any known company (the owner's dropdown decision), as the records themselves allow. The app does not call these functions yet (wiring the client is a later release).
 --
 -- Model: one row per (company, work order). The holder is an editing SESSION (one window), not a user, so the same
 -- person in two windows does not get two locks. All times are the database server's clock (now()); clients never send
@@ -37,7 +38,7 @@ create or replace function public.wo_lock_check(p_company text, p_wo text, p_ses
 language plpgsql stable security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
-  if not public.can_company(p_company) then raise exception 'not allowed for this company' using errcode = '42501'; end if;
+  if not (public.is_active() and public.tms_known_company(p_company)) then raise exception 'not allowed for this company' using errcode = '42501'; end if;
   if p_wo is null or length(p_wo) not between 1 and 200 then raise exception 'bad work order id' using errcode = '22023'; end if;
   if p_session is not null and length(p_session) not between 8 and 100 then raise exception 'bad session id' using errcode = '22023'; end if;
 end $$;

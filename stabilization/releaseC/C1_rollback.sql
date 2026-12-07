@@ -1,8 +1,8 @@
 -- =====================================================================================================================
 -- Release C / C1 rollback
 -- The runnable rollback is kept outside this repository, together with the other production SQL (it contains the exact
--- production definition of kv_guard_global). It restores kv_guard_global to the version that has been in production
--- since Dec 7, 2026 (md5 36bbfa1779268a7dd2dbe47d8fee5441), never to an older one; storage policies, table privileges
--- and the bucket limit to their state before C1; and removes the helpers, the unique email index and the email-sync
--- trigger that C1 added.
+-- production definition of kv_guard_global). It restores kv_guard_global to the U5 hotfix version that has been in
+-- production since Dec 7, 2026 (md5 36bbfa1779268a7dd2dbe47d8fee5441), never an older one; it does not touch the S1/P1
+-- hotfix (file rules, unique profile email, email-sync trigger); it restores table privileges and the upload limit to
+-- their state before C1 and removes the user-list check function C1 added.
 -- =====================================================================================================================

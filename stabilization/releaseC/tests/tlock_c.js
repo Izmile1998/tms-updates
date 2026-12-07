@@ -70,14 +70,17 @@ async function main() {
   const winners = out.filter(o => o.ok === true), holders = new Set(out.map(o => o.holder && o.holder.session));
   rec('L3', '20 windows (Wade and Damon) open the same free work order at the same moment', 'exactly one gets it; all 20 agree on the holder',
       { winners: winners.length, distinct_holders_reported: holders.size, errors: out.filter(o => o.error).length }, winners.length === 1 && holders.size === 1 && !out.some(o => o.error));
-  // L8 / L9 / L10: who may use it
+  // L8 / L9 / L10: who may use it (owner's decision: any active user, any KNOWN company - the dropdown)
   const a8 = await call(stranger, 'wo_lock_acquire', { p_company: CO, p_wo: WO + '-x', p_session: sess('s'), p_ttl_s: 60 });
   const an = createClient(E.url, E.anon, { auth: { persistSession: false } });
   const a9 = await call(an, 'wo_lock_acquire', { p_company: CO, p_wo: WO + '-x', p_session: sess('anon'), p_ttl_s: 60 });
   const a10 = await call(wade, 'wo_lock_acquire', { p_company: 'straight2it', p_wo: WO + '-x', p_session: sess('w'), p_ttl_s: 60 });
-  const a10m = await call(izzy, 'wo_lock_acquire', { p_company: 'straight2it', p_wo: WO + '-x', p_session: sess('i'), p_ttl_s: 60 });
-  rec('L8-10', 'Stranger (not on the list); not signed in; Wade for another company; master for another company', 'refused, refused, refused; master ok',
-      { stranger: a8, anon: a9, wade_other_company: a10, master_other_company: a10m }, !!a8.error && !!a9.error && !!a10.error && a10m.ok === true);
+  const a10u = await call(wade, 'wo_lock_acquire', { p_company: 'notacompany', p_wo: WO + '-x', p_session: sess('w'), p_ttl_s: 60 });
+  const a10m = await call(izzy, 'wo_lock_acquire', { p_company: 'straight2it', p_wo: WO + '-y', p_session: sess('i'), p_ttl_s: 60 });
+  rec('L8-10', 'Stranger (not on the list); not signed in; Wade (Westmore only) for Straight2IT; Wade for an unknown company; master for Straight2IT',
+      'refused, refused, ok (dropdown), refused, ok',
+      { stranger: a8, anon: a9, wade_straight2it: a10, wade_unknown_company: a10u, master_straight2it: a10m },
+      !!a8.error && !!a9.error && a10.ok === true && !!a10u.error && a10m.ok === true);
   // L11: the table itself is not reachable directly
   const t1 = await wade.from('wo_locks').select('*').limit(1);
   const t2 = await wade.from('wo_locks').insert({ company: CO, wo_id: 'direct', session_id: 'directsession', user_id: wade.uid, expires_at: new Date(Date.now() + 1e9).toISOString() });
@@ -99,6 +102,7 @@ async function main() {
   // clean up
   for (const w of [WO, WO3, WO + '-x', WO + '-ttl']) await call(izzy, 'wo_lock_break', { p_company: CO, p_wo: w });
   await call(izzy, 'wo_lock_break', { p_company: 'straight2it', p_wo: WO + '-x' });
+  await call(izzy, 'wo_lock_break', { p_company: 'straight2it', p_wo: WO + '-y' });
   console.log('SUMMARY', RES.filter(r => r.result === 'PASS').length, '/', RES.length);
 }
 main().catch(e => { console.error('ERROR', e.message); process.exit(1); });

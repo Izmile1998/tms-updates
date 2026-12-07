@@ -2,35 +2,18 @@
 -- Release C / C1 - server security round 2 (review item S-11)
 -- Target: the isolated test branch "stabilization-test" ONLY until the owner says otherwise. Not for production as is:
 --         run PRECHECK_readonly.sql on production first (existing data that these rules would reject).
--- Rollback: C1_rollback.sql (restores every definition below exactly as it was on Dec 7, 2026).
+-- Rollback: C1_rollback.sql (restores the state before C1; never reverts the U5 or S1/P1 hotfixes).
 -- Idempotent: safe to run twice.
 --
--- Contents: stricter validation of the shared user list (U1/U2/U5), unique profile emails that follow the sign-in email
--- (P1), company-scoped file storage with a 50 MB upload limit (S1), reduced table privileges (G1: TRUNCATE, TRIGGER,
+-- Contents: stricter validation of the shared user list (U1/U2/U5), a 50 MB upload limit for tms-files (S1b), reduced
+-- table privileges (G1: TRUNCATE, TRIGGER,
 -- REFERENCES and MAINTAIN revoked from anon and authenticated; authenticated keeps select/insert/update/delete, which
 -- row-level security controls; anon loses all table privileges). Daily Expenses functions are not changed (D1).
 -- The analysis and the before/after tests are kept outside this repository.
 -- =====================================================================================================================
+-- Requires: the U5 hotfix and the S1/P1 hotfix (version 2) already applied (both in production since Dec 7, 2026).
+-- C1 no longer contains S1 or P1: profiles and file rules are the hotfix's (every active user, known company folders).
 begin;
-
--- ---------- helpers: the companies this signed-in user may use (master: all) ----------
-create or replace function public.my_companies() returns text[]
-language sql stable security definer set search_path = public as $$
-  select coalesce(array_agg(distinct lower(btrim(e->>'company'))), '{}')
-    from public.profiles p, public.kv_store g,
-         jsonb_array_elements(case when jsonb_typeof(g.value) = 'array' then g.value else '[]'::jsonb end) e
-   where p.id = auth.uid() and p.active and g.company = '_global' and g.key = 'users'
-     and jsonb_typeof(e) = 'object' and lower(e->>'email') = lower(p.email)
-     and coalesce(e->>'status', 'Active') <> 'Disabled'
-$$;
-create or replace function public.can_company(p_company text) returns boolean
-language sql stable security definer set search_path = public as $$
-  select public.is_master() or (public.is_active() and lower(btrim(coalesce(p_company, ''))) = any(public.my_companies()))
-$$;
-revoke all on function public.my_companies() from public, anon;
-revoke all on function public.can_company(text) from public, anon;
-grant execute on function public.my_companies() to authenticated, service_role;
-grant execute on function public.can_company(text) to authenticated, service_role;
 
 -- ---------- U2: what a valid user list looks like (null = valid, else the reason) ----------
 create or replace function public.kv_users_problem(v jsonb) returns text
@@ -103,7 +86,7 @@ begin
       if lower(coalesce(oe->>'company', ne->>'company')) = any(adm)
          and lower(coalesce(ne->>'company', oe->>'company')) = any(adm)
          and coalesce(oe->>'role','') <> 'Master' and coalesce(ne->>'role','') <> 'Master' then continue; end if;
-      if oe is not null and ne is not null and lower(coalesce(oe->>'email', ne->>'email', '')) = me then
+      if oe is not null and ne is not null and lower(coalesce(oe->>'email', '')) = me then
         for f in select x from (select jsonb_object_keys(oe) x union select jsonb_object_keys(ne)) z loop
           if (oe->f) is distinct from (ne->f) and not (f = any(self_ok)) then
             raise exception 'You can only change your own sign-in details on the user list (field %)', f using errcode = '42501';
@@ -129,33 +112,7 @@ begin
   raise exception 'Only the master account can change shared setting %', new.key using errcode = '42501';
 end $function$;
 
--- ---------- P1: one profile per email; the profile email follows the sign-in email ----------
-create unique index if not exists profiles_email_lower_uniq on public.profiles (lower(email)) where email is not null;
-create or replace function public.handle_user_email_change() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if new.email is distinct from old.email then update public.profiles set email = new.email where id = new.id; end if;
-  return new;
-end $$;
-revoke all on function public.handle_user_email_change() from public, anon, authenticated;
-drop trigger if exists on_auth_user_email_changed on auth.users;
-create trigger on_auth_user_email_changed after update of email on auth.users
-  for each row execute function public.handle_user_email_change();
-
--- ---------- S1: files only for the companies you are listed in (folder name = company) ----------
-drop policy if exists "tms files read" on storage.objects;
-drop policy if exists "tms files write" on storage.objects;
-drop policy if exists "tms files update" on storage.objects;
-drop policy if exists "tms files delete" on storage.objects;
-create policy "tms files read" on storage.objects for select to authenticated
-  using (bucket_id = 'tms-files' and public.can_company((storage.foldername(name))[1]));
-create policy "tms files write" on storage.objects for insert to authenticated
-  with check (bucket_id = 'tms-files' and public.can_company((storage.foldername(name))[1]));
-create policy "tms files update" on storage.objects for update to authenticated
-  using (bucket_id = 'tms-files' and public.can_company((storage.foldername(name))[1]))
-  with check (bucket_id = 'tms-files' and public.can_company((storage.foldername(name))[1]));
-create policy "tms files delete" on storage.objects for delete to authenticated
-  using (bucket_id = 'tms-files' and public.can_company((storage.foldername(name))[1]));
+-- ---------- S1b: upload size limit (the file rules themselves are the S1/P1 hotfix, in production since Dec 7) ----------
 update storage.buckets set file_size_limit = 52428800 where id = 'tms-files';
 
 -- ---------- G1: table privileges ----------
