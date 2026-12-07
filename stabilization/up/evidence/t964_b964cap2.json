@@ -1,0 +1,44 @@
+[
+ {
+  "id": "M14",
+  "test": "Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online",
+  "expected": "the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); after reopening online both reach the database without any user action; no pop-ups or errors",
+  "actual": {
+   "build": "1.0.964",
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242817
+   },
+   "est_created_on_server": true,
+   "cap_hit": {
+    "capped": true,
+    "refused": 13,
+    "overBytes": 4194215
+   },
+   "wo_save": {
+    "ok": true,
+    "ms": 1
+   },
+   "est_on_screen": true,
+   "draft_kept_on_this_computer": true,
+   "draft_refused_by_cap": false,
+   "wo_queued": true,
+   "status_offline": "\u2601 No internet connection \u2014 2 changes kept on this computer, will upload \u00b7 Computer storage is full \u2014 some settings were not kept on this computer; changes waiting to upload are kept",
+   "est_status_offline": "Could not save: offline. Your changes are kept on this computer; trying again\u2026",
+   "diag_after_reopen": {
+    "draft_key_visible": true,
+    "draft_still_stored": true,
+    "old_window": "gone",
+    "merged_drafts": 0,
+    "customer_on_screen": "",
+    "est_status": ""
+   },
+   "server_wo_po": "M14-WO-AFTER-CAP",
+   "server_est_customer": "",
+   "status_after": "\u2601 All changes saved",
+   "dialogs": [],
+   "errs": []
+  },
+  "result": "FAIL"
+ }
+]

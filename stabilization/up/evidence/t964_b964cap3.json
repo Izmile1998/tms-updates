@@ -1,0 +1,115 @@
+[
+ {
+  "id": "M13",
+  "test": "Browser storage full; a page keeps writing (write-until-error loop, and one value growing past 1 M characters)",
+  "expected": "both loops end because the write is refused; kept size within the limit of their class; page memory stays bounded (< 48 MB growth); status red \"Computer storage is full\" and Sync details explain it; values kept before are untouched; a change made afterwards (offline) is kept and reaches the database after a restart; no pop-ups",
+  "actual": {
+   "964": {
+    "build": "1.0.964",
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "keep_written": "KEEP-1",
+    "heap_before_mb": 5.9,
+    "loop_B": {
+     "last_accepted_len": 1048576,
+     "refused_len": 1114112,
+     "error": "QuotaExceededError",
+     "kept_len": 1048576,
+     "why": "item"
+    },
+    "loop_A": {
+     "writes": 25,
+     "threw": 13,
+     "ended_by_refusal": true,
+     "timed_out": false,
+     "ms": 4
+    },
+    "heap_after_mb": 8.4,
+    "heap_growth_mb": 2.5,
+    "layer": {
+     "overBytes": 4194175,
+     "overBy": {
+      "pending": 21,
+      "app": 271,
+      "other": 4193883
+     },
+     "overKeys": 20,
+     "cap": {
+      "key": 1048576,
+      "app": 8388608,
+      "other": 4194304
+     },
+     "capped": {
+      "n": 14,
+      "key": "__run24",
+      "why": "total-other",
+      "at": 1796664988804
+     },
+     "refused": 13
+    },
+    "status": "\u2601 All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+    "status_red": "rgb(204, 0, 0)",
+    "details": [
+     "All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+     "Local database",
+     "Computer storage is full: 14 setting value(s) could not be kept on this computer (limit 1 M characters per item; items that do not fit in browser storage: 8 M for the data of the app, 4 M for other settings). Nothing already kept was removed. Changes waiting to upload and unsaved estimates are always kept. To make room, clear other data saved by this browser for this site or other sites."
+    ],
+    "keep_after_loops": "KEEP-1",
+    "edit": {
+     "ok": true,
+     "ms": 2
+    },
+    "queued": true,
+    "server_po_after_restart": "M13-AFTER-CAP",
+    "keep_after_restart": "KEEP-1",
+    "dialogs": [],
+    "errs": []
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M14",
+  "test": "Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online",
+  "expected": "the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); after reopening online both reach the database without any user action; no pop-ups or errors",
+  "actual": {
+   "build": "1.0.964",
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242817
+   },
+   "est_created_on_server": true,
+   "cap_hit": {
+    "capped": true,
+    "refused": 13,
+    "overBytes": 4194215
+   },
+   "wo_save": {
+    "ok": true,
+    "ms": 1
+   },
+   "est_on_screen": true,
+   "draft_kept_on_this_computer": true,
+   "draft_refused_by_cap": false,
+   "wo_queued": true,
+   "status_offline": "\u2601 No internet connection \u2014 2 changes kept on this computer, will upload \u00b7 Computer storage is full \u2014 some settings were not kept on this computer; changes waiting to upload are kept",
+   "est_status_offline": "Could not save: offline. Your changes are kept on this computer; trying again\u2026",
+   "diag_after_reopen": {
+    "draft_key_visible": false,
+    "draft_still_stored": false,
+    "old_window": "gone",
+    "merged_drafts": 0,
+    "customer_on_screen": " M14-TYPED-EST",
+    "est_status": ""
+   },
+   "server_wo_po": "M14-WO-AFTER-CAP",
+   "server_est_customer": " M14-TYPED-EST",
+   "status_after": "\u2601 All changes saved",
+   "dialogs": [],
+   "errs": []
+  },
+  "result": "PASS"
+ }
+]

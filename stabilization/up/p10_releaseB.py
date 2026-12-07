@@ -32,11 +32,17 @@ browser storage is completely full of other data, even small settings cannot be 
 so any small key that does not fit is kept in the local database until it fits again (the upload queue included);
 (10) found by the S09c rerun (Dec 7): (9) had no limit, so a page that kept writing to a full browser storage grew
 without end (renderer 12 GB; with the previous build, 131,076 one-megabyte writes in 3 s and the page stopped answering).
-Values kept only because browser storage is full are now limited to 1 M characters each and 4 M in total, plus a
-1 M reserve for small values (<= 4 K characters) so that essential settings still fit. A write over the limit is
-refused like a full browser storage refuses it (QuotaExceededError) and the previous value is kept everywhere, so
-nothing is removed; the upload queue is never refused. The status turns red: "Computer storage is full", and Sync
-details explain it. Test M13.
+Values kept only because browser storage is full are now limited by class: data not yet in the database (upload queue,
+estimate drafts, local-only estimates) is never refused; the app's own data and settings (classic_tms_*, tms*) get
+1 M characters per item and 8 M in total; everything else (display preferences, foreign keys) 1 M per item and 4 M in
+total. Rewriting a kept value without making it larger is always allowed. A write over the limit is refused the way a
+full browser storage refuses it (QuotaExceededError) and the previous value is kept everywhere, so nothing is removed;
+every write of the 'other' class is inside a try block in the app. The status turns red, "Computer storage is full",
+and Sync details explain it. A first version with one shared budget let unrelated keys starve the app's user list at
+the next sign-in (found by test M14). The key walks for estimate drafts, local-only estimates and edit locks now also
+see keys kept in the local database. Tests M13, M14;
+(11) found by test M14 (also in 963): estimate changes recovered from a window that is gone (closed while offline,
+crash) were merged into the editor but only sent with the next edit; the save now starts as soon as the editor opens.
 """
 from p1_sync import rep
 
@@ -47,19 +53,27 @@ EARLY = r"""<script>/* ===== V964: local storage layer (IndexedDB for large data
  const isBig=k=>{k=String(k);return (k.indexOf(LSP)===0&&k.indexOf('_wo_edit_lock_')<0)||k.indexOf('tms_local_backup_')===0||k.indexOf('tms_sync_log_')===0||k.indexOf('tms_sync_review_v1_')===0;};
  const OUTBOX='tms_cloud_outbox_v1',META='__v964_meta';
  /* over: small keys that did not fit in browser storage (it is full) and are kept in the local database until they fit */
- /* cap (found by the S09c rerun: a page that kept writing to a full browser storage grew the app's memory without limit):
-    values kept here only because browser storage is full are limited per value and in total; a small reserve keeps
-    room for small settings; the upload queue is never refused (changes that have not reached the database are kept) */
- const CAP={key:1<<20,total:4<<20,reserve:1<<20,small:4096};
- const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),over:new Set(),overBytes:0,cap:CAP,capped:null,refused:new Set(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
+ /* cap (found by the S09c rerun: a page that kept writing to a full browser storage grew the app's memory without limit).
+    Values kept here only because browser storage is full are limited by class:
+    - pending: data that has not reached the database (upload queue, estimate drafts, local-only estimates): never refused;
+    - app: the app's own data and settings (classic_tms_*, tms*): 1 M characters each, 8 M in total;
+    - other: everything else (display preferences, foreign keys): 1 M characters each, 4 M in total.
+    Rewriting a kept value without making it larger is always allowed. (A single shared budget let unrelated keys
+    starve the app's own user list at the next sign-in: test M14.) */
+ const CAP={key:1<<20,app:8<<20,other:4<<20};
+ const isPending=k=>k===OUTBOX||k.indexOf('estmaker-draft-')===0||k.indexOf('tms937est:')===0;
+ const cls=k=>isPending(k)?'pending':(k.indexOf('classic_tms_')===0||k.indexOf('tms')===0)?'app':'other';
+ const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),over:new Set(),overBytes:0,overBy:{pending:0,app:0,other:0},cap:CAP,capped:null,refused:new Set(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
  Object.defineProperty(st,'outboxInIdb',{get:()=>st.over.has(OUTBOX),enumerable:true});
  const osz=k=>st.over.has(k)?k.length+(st.cache.get(k)||'').length:0;
- const overPut=(k,v)=>{st.overBytes+=k.length+v.length-osz(k);st.over.add(k);st.cache.set(k,v);};
- const overDrop=k=>{st.overBytes-=osz(k);st.over.delete(k);st.cache.delete(k);};
+ const overPut=(k,v)=>{const d=k.length+v.length-osz(k);st.overBytes+=d;st.overBy[cls(k)]+=d;st.over.add(k);st.cache.set(k,v);};
+ const overDrop=k=>{const d=osz(k);st.overBytes-=d;st.overBy[cls(k)]-=d;st.over.delete(k);st.cache.delete(k);};
  const unrefuse=k=>{if(st.refused.delete(k)&&!st.refused.size){st.capped=null;note();}};
  /* a value that does not fit in browser storage: may it be kept here? ('' = yes, else the reason it is refused) */
- const capWhy=(k,v)=>{if(k===OUTBOX)return '';if(v.length>CAP.key)return 'item';const nt=st.overBytes-osz(k)+k.length+v.length;
-  if(nt<=CAP.total)return '';if(v.length<=CAP.small&&nt<=CAP.total+CAP.reserve)return '';return 'total';};
+ const capWhy=(k,v)=>{const c=cls(k);if(c==='pending')return '';
+  if(st.over.has(k)&&v.length<=(st.cache.get(k)||'').length)return '';
+  if(v.length>CAP.key)return 'item';
+  return st.overBy[c]-osz(k)+k.length+v.length>CAP[c]?'total-'+c:'';};
  window.V964=st;
  const T0=(performance&&performance.now)?performance.now():0;
  const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36)+':'+t.length;};
@@ -149,7 +163,7 @@ EARLY = r"""<script>/* ===== V964: local storage layer (IndexedDB for large data
        browser storage now has the key (written later, e.g. by an older version after a rollback) */
     for(const k of [...all.keys()])if(!isBig(k)){if(oGet.call(localStorage,k)==null)st.over.add(k);else{all.delete(k);st.dirty.set(k,null);}}
     for(const [k,v] of all)st.cache.set(k,v);
-    st.overBytes=0;for(const k of st.over)st.overBytes+=k.length+(st.cache.get(k)||'').length;
+    st.overBytes=0;st.overBy={pending:0,app:0,other:0};for(const k of st.over){const d=k.length+(st.cache.get(k)||'').length;st.overBytes+=d;st.overBy[cls(k)]+=d;}
     try{await tx('readwrite',os=>os.put({v:JSON.stringify({at:new Date().toISOString(),mig:st.mig}),h:'',t:Date.now()},META));}catch(e){}
     st.ok=true;done();note();if(st.dirty.size)schedule();
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{st.persisted=p;note();}).catch(()=>{});}catch(e){}
@@ -174,6 +188,23 @@ def patch(s):
     s = rep(s, "Object.keys(localStorage).filter(k=>k.indexOf('classic_tms_demo_v2_')===0).forEach(k=>localStorage.removeItem(k));",
                "(window.v964Keys?v964Keys():Object.keys(localStorage)).filter(k=>k.indexOf('classic_tms_demo_v2_')===0).forEach(k=>localStorage.removeItem(k));")
     assert s.count('Object.keys(localStorage)') == 3, 'unexpected Object.keys(localStorage) left'  # the 3 fallbacks above
+    # key walks that must also see keys kept in the local database (estimate drafts, local estimates, edit locks): test M14
+    for a, b in (("lkeys(pre){const p=ESTB.lk(pre),o=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(p)===0)",
+                  "lkeys(pre){const p=ESTB.lk(pre),o=[];for(const k of v964Keys()){if(k&&k.indexOf(p)===0)"),
+                 ("const loc=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),p='tms937est:'+activeCompany+':est:';",
+                  "const loc=[];for(const k of v964Keys()){const p='tms937est:'+activeCompany+':est:';"),
+                 ("for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==mine&&(k===pre||k.indexOf(pre+'-')===0))keys.push(k);}",
+                  "for(const k of v964Keys()){if(k&&k!==mine&&(k===pre||k.indexOf(pre+'-')===0))keys.push(k);}"),
+                 ("for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(!k||k.indexOf('_wo_edit_lock_')<0)continue;",
+                  "for(const k of v964Keys()){if(!k||k.indexOf('_wo_edit_lock_')<0)continue;"),
+                 ("try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('_wo_edit_lock_')>=0){",
+                  "try{for(const k of v964Keys()){if(k&&k.indexOf('_wo_edit_lock_')>=0){")):
+        s = rep(s, a, b)
+    # estimates: changes recovered from a window that is gone (closed offline, crash) were merged into the editor but only
+    # sent with the next edit, so they could sit unsaved with nothing on screen saying so (also in 963): start the save
+    # right after the editor opens (test M14)
+    s = rep(s, "if (adapter.mergeDraft) { const r = adapter.mergeDraft(d, S); if (r && r.dirty) { S = r.state; dirty = true; } }",
+               "if (adapter.mergeDraft) { const r = adapter.mergeDraft(d, S); if (r && r.dirty) { S = r.state; dirty = true; setTimeout(() => { try { if (dirty) autosave(); } catch (e) { } }, 0); } }")
     # sign-in waits until local storage is loaded (normally ~0.1 s after the page opens)
     s = rep(s, "   const a=await sb.auth.signInWithPassword({email,password:pwd});",
                "   try{if(window.v964Ready)await v964Ready();}catch(e){}\n   const a=await sb.auth.signInWithPassword({email,password:pwd});")
@@ -185,7 +216,7 @@ def patch(s):
     # Sync details: one row on where local data is kept and how the move went
     s = rep(s, " const files=cloud.fileErr?row('Attachments',esc(cloud.fileErr),'Problem','w'):'';",
                " const V4=window.V964;let ldb='';if(V4&&V4.ready){const mg=V4.mig||{};const mv=mg.moved?' '+mg.moved+' item(s) moved from the older browser storage and verified.':'';"
-               "if(V4.capped)ldb=row('Local database','Computer storage is full: '+V4.capped.n+' setting value(s) could not be kept on this computer (limit '+Math.round(V4.cap.key/1048576)+' M characters per item, '+Math.round(V4.cap.total/1048576)+' M for items that do not fit in browser storage). Nothing already kept was removed, and changes waiting to upload are always kept. To make room, clear other data saved by this browser for this site or other sites.','Full','r');else if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');"
+               "if(V4.capped)ldb=row('Local database','Computer storage is full: '+V4.capped.n+' setting value(s) could not be kept on this computer (limit '+Math.round(V4.cap.key/1048576)+' M characters per item; items that do not fit in browser storage: '+Math.round(V4.cap.app/1048576)+' M for the data of the app, '+Math.round(V4.cap.other/1048576)+' M for other settings). Nothing already kept was removed. Changes waiting to upload and unsaved estimates are always kept. To make room, clear other data saved by this browser for this site or other sites.','Full','r');else if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');"
                "else if(!V4.ok)ldb=row('Local database','Not available ('+esc(V4.err)+'). The app uses the older, smaller browser storage instead.','Limited','w');"
                "else ldb=row('Local database','Large data (records, safety copy, sync log) is kept in the app\\'s local database'+(V4.persisted?', protected from automatic clean-up':'')+'.'+mv+(V4.over&&V4.over.size?' The older browser storage is full, so '+(V4.outboxInIdb?'changes waiting to upload and ':'')+V4.over.size+' small setting(s) are kept there too.':'')+(mg.failed?' '+mg.failed+' item(s) could not be moved and stay in the older storage.':''),'OK',mg.failed?'w':'g');}\n"
                " const files=cloud.fileErr?row('Attachments',esc(cloud.fileErr),'Problem','w'):'';")

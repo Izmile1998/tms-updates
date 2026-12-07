@@ -323,7 +323,7 @@ async def main():
                 r['loop_A'] = await pc.pg.evaluate(LOOP_A, lim)
                 await pc.pg.wait_for_timeout(800); r['heap_after_mb'] = await heap(cdp)
                 r['heap_growth_mb'] = round(r['heap_after_mb'] - r['heap_before_mb'], 1)
-                r['layer'] = await ev(pc, "const V=window.V964;return V?{overBytes:V.overBytes,overKeys:V.over?V.over.size:0,cap:V.cap||null,capped:V.capped||null,refused:V.refused?V.refused.size:null}:null")
+                r['layer'] = await ev(pc, "const V=window.V964;return V?{overBytes:V.overBytes,overBy:V.overBy||null,overKeys:V.over?V.over.size:0,cap:V.cap||null,capped:V.capped||null,refused:V.refused?V.refused.size:null}:null")
                 r['status'] = await status(pc); r['status_red'] = await ev(pc, "const e=document.getElementById('cloudStat');return e?getComputedStyle(e).color:''")
                 txt = await details(pc); r['details'] = [l for l in txt.split('\n') if 'Local database' in l or 'storage is full' in l][:3]
                 r['keep_after_loops'] = await ev(pc, "return localStorage.getItem('m13_keep')")
@@ -339,9 +339,9 @@ async def main():
                 await ctx.close(); return r
             a = await m13(U964, 60000)
             cap = (a['layer'] or {}).get('cap') or {}
-            hard = cap.get('total', 0) + cap.get('reserve', 0)
+            hard = cap.get('other', 0)  # the loops write keys of the 'other' class
             ok = (a['loop_A']['ended_by_refusal'] and not a['loop_A']['timed_out'] and a['loop_B']['error'] == 'QuotaExceededError' and a['loop_B']['why'] == 'item'
-                  and a['loop_B']['last_accepted_len'] == cap.get('key') and a['loop_B']['kept_len'] == a['loop_B']['last_accepted_len'] and a['layer']['overBytes'] <= hard
+                  and a['loop_B']['last_accepted_len'] == cap.get('key') and a['loop_B']['kept_len'] == a['loop_B']['last_accepted_len'] and (a['layer']['overBy'] or {}).get('other', 1 << 40) <= hard
                   and a['heap_growth_mb'] < 48 and 'Computer storage is full' in a['status'] and a['status_red'] == 'rgb(204, 0, 0)'
                   and any('Computer storage is full' in d for d in a['details']) and a['keep_after_loops'] == 'KEEP-1' and a['keep_after_restart'] == 'KEEP-1'
                   and a['queued'] and a['server_po_after_restart'] == 'M13-AFTER-CAP' and not a['dialogs'] and not a['errs'])
@@ -352,9 +352,44 @@ async def main():
                 except asyncio.TimeoutError: out['964_precap_reference'] = {'FAILED': 'page stopped answering within 120 s (the writes are never refused)'}
                 except Exception as e: out['964_precap_reference'] = {'FAILED': type(e).__name__ + ': ' + str(e).split('\n')[0][:300]}
             rec('M13', 'Browser storage full; a page keeps writing (write-until-error loop, and one value growing past 1 M characters)',
-                'both loops end because the write is refused; kept size within the limit (total + reserve); page memory stays bounded (< 48 MB growth); '
+                'both loops end because the write is refused; kept size within the limit of their class; page memory stays bounded (< 48 MB growth); '
                 'status red "Computer storage is full" and Sync details explain it; values kept before are untouched; a change made afterwards (offline) is kept and reaches the database after a restart; no pop-ups',
                 out, ok)
+        # ---------------- M14 after the cap has refused writes, nothing the user typed is lost ----------------
+        if want('M14'):
+            LOOPS = """()=>{let v='';for(let k=0;k<40;k++){v+='y'.repeat(65536);try{localStorage.setItem('__grow',v)}catch(e){break}}
+              let i=0,s=1<<20,g=0;while(s>=512&&g++<200000){try{localStorage.setItem('__run'+(i++),'x'.repeat(s))}catch(e){s>>=1}}
+              return {capped:!!(V964.capped),refused:V964.refused.size,overBytes:V964.overBytes}}"""
+            seed(n_wo=3); ctx = await newctx(br); junk = await fill_junk(ctx, leave=0)
+            pc = await start(br, ctx, U964); r = {'build': await ev(pc, "return APP_BUILD"), 'junk': junk}
+            est_id = await pc.use(); await pc.settle(); r['est_created_on_server'] = bool(T.rec(est_id))
+            r['cap_hit'] = await pc.pg.evaluate(LOOPS)
+            await ctx.set_offline(True)
+            r['wo_save'] = await edit_wo(pc, 'W1', "w.po='M14-WO-AFTER-CAP'")
+            await pc.type(' M14-TYPED-EST', delay=40); await pc.pg.wait_for_timeout(3000)  # real keystrokes in the estimate's customer field
+            dk = await ev(pc, "return estDraftPre()+'-'+EST.session"); old_session = await ev(pc, "return EST.session")
+            r['est_on_screen'] = 'M14-TYPED-EST' in json.dumps(await pc.cur())
+            r['draft_kept_on_this_computer'] = 'M14-TYPED-EST' in (await ev(pc, "return localStorage.getItem(" + json.dumps(dk) + ")||''"))
+            r['draft_refused_by_cap'] = await ev(pc, "return V964.refused.has(" + json.dumps(dk) + ")")
+            r['wo_queued'] = 'M14-WO-AFTER-CAP' in (await ev(pc, "return localStorage.getItem('tms_cloud_outbox_v1')||''"))
+            r['status_offline'] = await status(pc); r['est_status_offline'] = (await pc.info())['status']
+            await pc.pg.screenshot(path=SHOTS + 'M14_typed_after_cap_offline.png')
+            await pc.pg.close(); await ctx.set_offline(False)  # the app is closed while offline; then the computer is back online
+            pc2 = await start(br, ctx, U964); await settle(pc2, 20000); await pc2.settle(4000); await pc2.pg.wait_for_timeout(2000)
+            r['diag_after_reopen'] = await ev(pc2, "return {draft_key_visible:v964Keys().includes(" + json.dumps(dk) + "),draft_still_stored:!!localStorage.getItem(" + json.dumps(dk) + "),"
+                                              "old_window:estLocalState(" + json.dumps(old_session) + "),merged_drafts:(EST.dropDrafts||[]).length,"
+                                              "customer_on_screen:((EST.ed.getState().estimates.find(e=>e.id===" + json.dumps(est_id) + ")||{}).customer||'').slice(-40),est_status:(document.querySelector('.est-host .sbs')||{}).innerText||''}")
+            srv = T.rec(est_id) or {}
+            r['server_wo_po'] = (swo('W1') or {}).get('po'); r['server_est_customer'] = ((srv.get('e') or {}).get('customer') or '')[-40:]
+            r['status_after'] = await status(pc2); r['dialogs'] = pc.dialogs[:3] + pc2.dialogs[:3]; r['errs'] = (pc.errs + pc2.errs)[:3]
+            await pc2.pg.screenshot(path=SHOTS + 'M14_after_restart_online.png')
+            await ctx.close()
+            ok = (r['cap_hit']['capped'] and r['est_created_on_server'] and r['wo_save']['ok'] and r['est_on_screen']
+                  and r['draft_kept_on_this_computer'] and not r['draft_refused_by_cap'] and r['wo_queued']
+                  and r['server_wo_po'] == 'M14-WO-AFTER-CAP' and 'M14-TYPED-EST' in r['server_est_customer'] and not r['dialogs'] and not r['errs'])
+            rec('M14', 'Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online',
+                'the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); '
+                'after reopening online both reach the database without any user action; no pop-ups or errors', r, ok)
         if want('M12'):
             src = open('C:/Users/USER/Desktop/PCS/h/index.html', encoding='utf-8').read()
             head_pos = src.find('V964: local storage layer'); first_app_script = src.find('<script', src.find('V964: local storage layer') + 10)

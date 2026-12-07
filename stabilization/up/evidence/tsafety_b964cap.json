@@ -1,0 +1,133 @@
+[
+ {
+  "id": "G1",
+  "review_item": "S-01",
+  "test": "Seven other saves to the same list while one computer saves (6 compare failures and more)",
+  "expected": "new record saved and every competitor record kept; no overwrite without version check",
+  "actual": {
+   "competitor_saves": 7,
+   "missing_competitor_records": [],
+   "new_record_on_server": true,
+   "status_A": "\u2601 All changes saved"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2a",
+  "review_item": "S-02",
+  "test": "Offline edit (PO) + restart while another computer changed Notes",
+  "expected": "server: PO from B and Notes from A; B shows the same",
+  "actual": {
+   "status_while_offline": "\u2601 No internet connection \u2014 8 changes kept on this computer, will upload",
+   "server_po": "B-OFFLINE",
+   "server_notes": "A-NOTES",
+   "B_local": {
+    "id": "SAF-2",
+    "unit": "585512",
+    "truck": "585512",
+    "unitType": "Truck",
+    "status": "Open",
+    "opened": "2026-12-05",
+    "notes": "A-NOTES",
+    "vendor": "V0",
+    "po": "B-OFFLINE",
+    "odom": "",
+    "problem": "orig problem",
+    "lines": [
+     {
+      "code": "L1",
+      "description": "Audit line",
+      "qty": 1,
+      "rate": 100
+     }
+    ],
+    "services": [],
+    "files": [],
+    "_cid": "c-SAF-2"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2b",
+  "review_item": "S-06",
+  "test": "Change PO and change it back before the upload starts",
+  "expected": "server and screen both have the original (empty) PO",
+  "actual": {
+   "server_po": "",
+   "B_po": "",
+   "B_pending": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2c",
+  "review_item": "S-06",
+  "test": "Change PO, and change it back while the first upload is on its way",
+  "expected": "server ends with the original (empty) PO, same as the screen",
+  "actual": {
+   "server_po": "",
+   "B_po": ""
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3a",
+  "review_item": "S-03",
+  "test": "Edited offline on B while A deleted it",
+  "expected": "stays deleted on the server; B keeps its edit for review (not silently re-created)",
+  "actual": {
+   "server_has_SAF-4": false,
+   "B_review_entries": 1,
+   "B_kept_notes": "B-EDIT-AFTER-DELETE"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3b",
+  "review_item": "S-04",
+  "test": "Two users change their own theme at the same time (one offline)",
+  "expected": "both users' settings kept on the server",
+  "actual": {
+   "server_uiTheme": {
+    "old": {
+     "theme": "classic"
+    },
+    "izzy": {
+     "theme": "dark"
+    },
+    "wade": {
+     "theme": "light"
+    }
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3c",
+  "review_item": "S-05",
+  "test": "Same field changed on both computers",
+  "expected": "one value saved, the other kept with both values for review; 'Use my change' applies it",
+  "actual": {
+   "server_after_merge": "A-VALUE",
+   "B_review_has_both_values": true,
+   "B_status": "\u2601 All changes saved",
+   "server_after_use_mine": "B-VALUE"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3d",
+  "review_item": "S-07",
+  "test": "A changes Serviced by + Odometer while B has the form open; B changes only the problem text and saves",
+  "expected": "server keeps A's two fields and B's problem text; B is told the record changed",
+  "actual": {
+   "banner_on_B": "Changed on another computer: Serviced by, Odometer. Your typing is kept. When you save, fields you did not change take the new values; if you both changed the s",
+   "server_vendor": "V-FROM-A",
+   "server_odom": "123456",
+   "server_problem": "B-PROBLEM",
+   "server_po": ""
+  },
+  "result": "PASS"
+ }
+]
