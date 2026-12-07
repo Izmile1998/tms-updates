@@ -1,0 +1,3 @@
+S0 PASS Baseline: A creates 3 work orders; B receives them | ['["AUD-1","AUD-2","AUD-3"]', ['AUD-1', 'AUD-2', 'AUD-3']]
+S1 PASS A creates a record while B is viewing Work Orders | {'B_data_ms_after_A_save': 740, 'shown_in_B_window': True}
+S2 PASS A edits a record while B has it open (detail view) | {'B_po': 'PO-S2-EDITED-BY-A', 'detail_window_shows_it': False, 'changed_notice': 'Changed on another computer: PO. Your typing is kept. When you save, fields you did not change take the new values; if
