@@ -1,0 +1,72 @@
+[
+ {
+  "id": "M13",
+  "test": "Browser storage full; a page keeps writing (write-until-error loop, and one value growing past 1 M characters)",
+  "expected": "both loops end because the write is refused; kept size within the limit (total + reserve); page memory stays bounded (< 48 MB growth); status red \"Computer storage is full\" and Sync details explain it; values kept before are untouched; a change made afterwards (offline) is kept and reaches the database after a restart; no pop-ups",
+  "actual": {
+   "964": {
+    "build": "1.0.964",
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "keep_written": "KEEP-1",
+    "heap_before_mb": 5.9,
+    "loop_B": {
+     "last_accepted_len": 1048576,
+     "refused_len": 1114112,
+     "error": "QuotaExceededError",
+     "kept_len": 1048576,
+     "why": "item"
+    },
+    "loop_A": {
+     "writes": 278,
+     "threw": 13,
+     "ended_by_refusal": true,
+     "timed_out": false,
+     "ms": 18
+    },
+    "heap_after_mb": 9.5,
+    "heap_growth_mb": 3.6,
+    "layer": {
+     "overBytes": 5234968,
+     "overKeys": 273,
+     "cap": {
+      "key": 1048576,
+      "total": 4194304,
+      "reserve": 1048576,
+      "small": 4096
+     },
+     "capped": {
+      "n": 14,
+      "key": "__run277",
+      "why": "total",
+      "at": 1796663801474
+     },
+     "refused": 13
+    },
+    "status": "\u2601 All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+    "status_red": "rgb(204, 0, 0)",
+    "details": [
+     "All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+     "Local database",
+     "Computer storage is full: 14 setting value(s) could not be kept on this computer (limit 1 M characters per item, 4 M for items that do not fit in browser storage). Nothing already kept was removed, and changes waiting to upload are always kept. To make room, clear other data saved by this browser for this site or other sites."
+    ],
+    "keep_after_loops": "KEEP-1",
+    "edit": {
+     "ok": true,
+     "ms": 2
+    },
+    "queued": true,
+    "server_po_after_restart": "M13-AFTER-CAP",
+    "keep_after_restart": "KEEP-1",
+    "dialogs": [],
+    "errs": []
+   },
+   "964_precap_reference": {
+    "FAILED": ""
+   }
+  },
+  "result": "PASS"
+ }
+]

@@ -29,7 +29,14 @@ problem does not turn every save into an "Unable to save locally" pop-up; (8) fo
 could be cut off when the window closed or reloaded right after a save, so a save also writes a temporary copy to
 browser storage (when it fits) that is removed once the local database has it; (9) found by tests M3/M4: when
 browser storage is completely full of other data, even small settings cannot be written (963 then fails at sign-in),
-so any small key that does not fit is kept in the local database until it fits again (the upload queue included).
+so any small key that does not fit is kept in the local database until it fits again (the upload queue included);
+(10) found by the S09c rerun (Dec 7): (9) had no limit, so a page that kept writing to a full browser storage grew
+without end (renderer 12 GB; with the previous build, 131,076 one-megabyte writes in 3 s and the page stopped answering).
+Values kept only because browser storage is full are now limited to 1 M characters each and 4 M in total, plus a
+1 M reserve for small values (<= 4 K characters) so that essential settings still fit. A write over the limit is
+refused like a full browser storage refuses it (QuotaExceededError) and the previous value is kept everywhere, so
+nothing is removed; the upload queue is never refused. The status turns red: "Computer storage is full", and Sync
+details explain it. Test M13.
 """
 from p1_sync import rep
 
@@ -40,8 +47,19 @@ EARLY = r"""<script>/* ===== V964: local storage layer (IndexedDB for large data
  const isBig=k=>{k=String(k);return (k.indexOf(LSP)===0&&k.indexOf('_wo_edit_lock_')<0)||k.indexOf('tms_local_backup_')===0||k.indexOf('tms_sync_log_')===0||k.indexOf('tms_sync_review_v1_')===0;};
  const OUTBOX='tms_cloud_outbox_v1',META='__v964_meta';
  /* over: small keys that did not fit in browser storage (it is full) and are kept in the local database until they fit */
- const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),over:new Set(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
+ /* cap (found by the S09c rerun: a page that kept writing to a full browser storage grew the app's memory without limit):
+    values kept here only because browser storage is full are limited per value and in total; a small reserve keeps
+    room for small settings; the upload queue is never refused (changes that have not reached the database are kept) */
+ const CAP={key:1<<20,total:4<<20,reserve:1<<20,small:4096};
+ const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),over:new Set(),overBytes:0,cap:CAP,capped:null,refused:new Set(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
  Object.defineProperty(st,'outboxInIdb',{get:()=>st.over.has(OUTBOX),enumerable:true});
+ const osz=k=>st.over.has(k)?k.length+(st.cache.get(k)||'').length:0;
+ const overPut=(k,v)=>{st.overBytes+=k.length+v.length-osz(k);st.over.add(k);st.cache.set(k,v);};
+ const overDrop=k=>{st.overBytes-=osz(k);st.over.delete(k);st.cache.delete(k);};
+ const unrefuse=k=>{if(st.refused.delete(k)&&!st.refused.size){st.capped=null;note();}};
+ /* a value that does not fit in browser storage: may it be kept here? ('' = yes, else the reason it is refused) */
+ const capWhy=(k,v)=>{if(k===OUTBOX)return '';if(v.length>CAP.key)return 'item';const nt=st.overBytes-osz(k)+k.length+v.length;
+  if(nt<=CAP.total)return '';if(v.length<=CAP.small&&nt<=CAP.total+CAP.reserve)return '';return 'total';};
  window.V964=st;
  const T0=(performance&&performance.now)?performance.now():0;
  const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36)+':'+t.length;};
@@ -85,13 +103,18 @@ EARLY = r"""<script>/* ===== V964: local storage layer (IndexedDB for large data
    if(st.ok){v=String(v);
     /* small keys stay in browser storage; when it is full (e.g. the upload queue on a computer whose storage is
        full of other data) the key is kept in the local database instead, and moves back with the next write that fits */
-    try{oSet.call(this,s,v);if(st.over.has(s)){st.over.delete(s);st.cache.delete(s);st.dirty.set(s,null);schedule();note();}return;}
-    catch(e){try{oRem.call(this,s);}catch(x){}const nw=!st.over.has(s);st.over.add(s);st.cache.set(s,v);st.dirty.set(s,v);schedule();if(nw)note();return;}}
+    try{oSet.call(this,s,v);unrefuse(s);if(st.over.has(s)){overDrop(s);st.dirty.set(s,null);schedule();note();}return;}
+    catch(e){const why=capWhy(s,v);
+     /* over the limit: refuse like a full browser storage does (the error is thrown), and keep the previous value
+        everywhere - nothing is removed */
+     if(why){st.refused.add(s);st.capped={n:(st.capped?st.capped.n:0)+1,key:s.slice(0,60),why,at:Date.now()};note();throw e;}
+     try{oRem.call(this,s);}catch(x){}const nw=!st.over.has(s);overPut(s,v);unrefuse(s);st.dirty.set(s,v);schedule();if(nw)note();return;}}
    if(!st.ready&&isBig(s))st.preRemoved.delete(s);}
   return oSet.call(this,k,v);};
  SP.removeItem=function(k){
   if(this===localStorage){const s=String(k);
-   if(st.ok&&(isBig(s)||st.over.has(s))){st.cache.delete(s);st.dirty.set(s,null);schedule();st.over.delete(s);}
+   if(st.ok)unrefuse(s);
+   if(st.ok&&(isBig(s)||st.over.has(s))){if(st.over.has(s))overDrop(s);else st.cache.delete(s);st.dirty.set(s,null);schedule();}
    else if(!st.ready&&isBig(s))st.preRemoved.add(s);}
   return oRem.call(this,k);};
  /* open, load, migrate */
@@ -126,6 +149,7 @@ EARLY = r"""<script>/* ===== V964: local storage layer (IndexedDB for large data
        browser storage now has the key (written later, e.g. by an older version after a rollback) */
     for(const k of [...all.keys()])if(!isBig(k)){if(oGet.call(localStorage,k)==null)st.over.add(k);else{all.delete(k);st.dirty.set(k,null);}}
     for(const [k,v] of all)st.cache.set(k,v);
+    st.overBytes=0;for(const k of st.over)st.overBytes+=k.length+(st.cache.get(k)||'').length;
     try{await tx('readwrite',os=>os.put({v:JSON.stringify({at:new Date().toISOString(),mig:st.mig}),h:'',t:Date.now()},META));}catch(e){}
     st.ok=true;done();note();if(st.dirty.size)schedule();
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{st.persisted=p;note();}).catch(()=>{});}catch(e){}
@@ -155,13 +179,13 @@ def patch(s):
                "   try{if(window.v964Ready)await v964Ready();}catch(e){}\n   const a=await sb.auth.signInWithPassword({email,password:pwd});")
     # status: storage problems of the local database are shown next to the sync state
     s = rep(s, " if(C.saving.length)t+=' · saving '+C.saving.length+' choice'+(C.saving.length===1?'':'s');",
-               " {const V=window.V964;if(V&&V.ready){if(V.full){t+=' · computer storage is full, newest changes are only in this window'+(p?'':' (all saved in the database)');if(col==='#1a7f37'||col==='#1d5fa8')col='#a15c00';}"
+               " {const V=window.V964;if(V&&V.ready&&V.capped){t+=' · Computer storage is full — some settings were not kept on this computer'+(p?'; changes waiting to upload are kept':'');col='#c00';}else if(V&&V.ready){if(V.full){t+=' · computer storage is full, newest changes are only in this window'+(p?'':' (all saved in the database)');if(col==='#1a7f37'||col==='#1d5fa8')col='#a15c00';}"
                "else if(!V.ok&&V.err){t+=' · computer storage limited';if(col==='#1a7f37')col='#a15c00';}}}\n"
                " if(C.saving.length)t+=' · saving '+C.saving.length+' choice'+(C.saving.length===1?'':'s');")
     # Sync details: one row on where local data is kept and how the move went
     s = rep(s, " const files=cloud.fileErr?row('Attachments',esc(cloud.fileErr),'Problem','w'):'';",
                " const V4=window.V964;let ldb='';if(V4&&V4.ready){const mg=V4.mig||{};const mv=mg.moved?' '+mg.moved+' item(s) moved from the older browser storage and verified.':'';"
-               "if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');"
+               "if(V4.capped)ldb=row('Local database','Computer storage is full: '+V4.capped.n+' setting value(s) could not be kept on this computer (limit '+Math.round(V4.cap.key/1048576)+' M characters per item, '+Math.round(V4.cap.total/1048576)+' M for items that do not fit in browser storage). Nothing already kept was removed, and changes waiting to upload are always kept. To make room, clear other data saved by this browser for this site or other sites.','Full','r');else if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');"
                "else if(!V4.ok)ldb=row('Local database','Not available ('+esc(V4.err)+'). The app uses the older, smaller browser storage instead.','Limited','w');"
                "else ldb=row('Local database','Large data (records, safety copy, sync log) is kept in the app\\'s local database'+(V4.persisted?', protected from automatic clean-up':'')+'.'+mv+(V4.over&&V4.over.size?' The older browser storage is full, so '+(V4.outboxInIdb?'changes waiting to upload and ':'')+V4.over.size+' small setting(s) are kept there too.':'')+(mg.failed?' '+mg.failed+' item(s) could not be moved and stay in the older storage.':''),'OK',mg.failed?'w':'g');}\n"
                " const files=cloud.fileErr?row('Attachments',esc(cloud.fileErr),'Problem','w'):'';")

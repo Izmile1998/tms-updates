@@ -1,0 +1,12 @@
+# probe_precap.py http://localhost:8765/index.html 3000  -- 1.0.964 WITH the cap, captured output
+17:21:14 junk {'junkKeys': 29, 'totalChars': 5242817}
+17:21:19 signed in 1.0.964
+17:21:19 heap 7.9
+17:21:19 loop B {'accepted': 16, 'len': 1114112, 'err': 'QuotaExceededError', 'ms': 6}
+17:21:19 heap 8.0
+17:21:19 loop A {'writes': 2, 'threw': 1, 'ms': 2, 'overKeys': 8}
+17:21:19 heap 8.0
+17:21:24 after 5 s heap 11.0 ev ok 1
+17:21:29 after 10 s heap 11.2 ev ok 1
+17:21:34 after 15 s heap 11.4 ev ok 1
+17:21:39 after 20 s heap 11.5 ev ok 1

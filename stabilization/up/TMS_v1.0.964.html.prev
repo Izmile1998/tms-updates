@@ -7,7 +7,9 @@
  const SP=Storage.prototype,oGet=SP.getItem,oSet=SP.setItem,oRem=SP.removeItem,LSP='classic_tms_demo_v2_';
  const isBig=k=>{k=String(k);return (k.indexOf(LSP)===0&&k.indexOf('_wo_edit_lock_')<0)||k.indexOf('tms_local_backup_')===0||k.indexOf('tms_sync_log_')===0||k.indexOf('tms_sync_review_v1_')===0;};
  const OUTBOX='tms_cloud_outbox_v1',META='__v964_meta';
- const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,outboxInIdb:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
+ /* over: small keys that did not fit in browser storage (it is full) and are kept in the local database until they fit */
+ const st={ready:false,ok:false,err:'',cache:new Map(),dirty:new Map(),over:new Set(),db:null,mig:{moved:0,verified:0,kept:0,failed:0,late:0},waiters:[],lastWrite:0,writeErr:'',full:false,persisted:null,dbName:'pcs_tms_local_v1',preRemoved:new Set(),earlyMiss:[],loadMs:0};
+ Object.defineProperty(st,'outboxInIdb',{get:()=>st.over.has(OUTBOX),enumerable:true});
  window.V964=st;
  const T0=(performance&&performance.now)?performance.now():0;
  const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36)+':'+t.length;};
@@ -15,7 +17,7 @@
  const done=()=>{st.ready=true;try{st.loadMs=Math.round(performance.now()-T0);}catch(e){}const w=st.waiters.splice(0);w.forEach(f=>{try{f();}catch(e){}});};
  window.v964Ready=()=>st.ready?Promise.resolve():new Promise(r=>{st.waiters.push(r);setTimeout(r,8000);});
  /* every key, including those kept in IndexedDB */
- window.v964Keys=()=>{const s=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)s.add(k);}}catch(e){}for(const k of st.cache.keys())if(k!==OUTBOX)s.add(k);return [...s];};
+ window.v964Keys=()=>{const s=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)s.add(k);}}catch(e){}for(const k of st.cache.keys())s.add(k);return [...s];};
  const tx=(mode,fn)=>new Promise((res,rej)=>{try{const t=st.db.transaction('kv',mode);const os=t.objectStore('kv');const out=fn(os);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined);t.onerror=()=>rej(t.error||new Error('IndexedDB transaction failed'));t.onabort=()=>rej(t.error||new Error('IndexedDB transaction aborted'));}catch(e){rej(e);}});
  /* background writes: the newest value of each key, written together */
  let timer=null,busy=false;
@@ -24,11 +26,11 @@
   try{await tx('readwrite',os=>{for(const [k,v] of batch){if(v===null)os.delete(k);else os.put({v,h:fnv(v),t:Date.now()},k);}});st.lastWrite=Date.now();
    const was=st.writeErr||st.full;st.writeErr='';st.full=false;
    /* the local database has the value: drop the browser-storage copy of the same value (a different one is newer) */
-   for(const [k,v] of batch)if(v!==null&&k!==OUTBOX){try{if(oGet.call(localStorage,k)===v)oRem.call(localStorage,k);}catch(e){}}
+   for(const [k,v] of batch)if(v!==null&&isBig(k)){try{if(oGet.call(localStorage,k)===v)oRem.call(localStorage,k);}catch(e){}}
    if(was)note();}
   catch(e){st.writeErr=String((e&&e.name)||'')+': '+String((e&&e.message)||e);
    /* IndexedDB refused: keep the data in localStorage when it fits, otherwise in memory (and say so) */
-   for(const [k,v] of batch){if(st.dirty.has(k))continue;if(k===OUTBOX){st.dirty.set(k,v);st.full=true;continue;}
+   for(const [k,v] of batch){if(st.dirty.has(k))continue;if(st.over.has(k)){st.dirty.set(k,v);st.full=true;continue;}
     try{if(v===null)oRem.call(localStorage,k);else oSet.call(localStorage,k,v);}catch(x){st.dirty.set(k,v);st.full=true;}}
    note();setTimeout(schedule,5000);}
   finally{busy=false;if(st.dirty.size&&!st.writeErr)schedule();}}
@@ -37,7 +39,7 @@
  SP.getItem=function(k){
   if(this===localStorage){const s=String(k);
    if(st.ok&&isBig(s)&&st.cache.has(s))return st.cache.get(s);
-   if(st.ok&&s===OUTBOX&&st.outboxInIdb&&st.cache.has(OUTBOX))return st.cache.get(OUTBOX);
+   if(st.ok&&st.over.has(s))return st.cache.has(s)?st.cache.get(s):null;
    if(!st.ready&&isBig(s)){const v=oGet.call(this,k);if(v==null&&st.earlyMiss.length<20)st.earlyMiss.push(s);return v;}}
   return oGet.call(this,k);};
  SP.setItem=function(k,v){
@@ -48,13 +50,16 @@
        copy there is removed so that it can never be taken for newer. */
     try{oSet.call(this,s,v);}catch(e){try{oRem.call(this,s);}catch(x){}}
     st.cache.set(s,v);st.dirty.set(s,v);schedule();return;}
-   if(st.ok&&s===OUTBOX){v=String(v);try{oSet.call(this,s,v);if(st.outboxInIdb||st.cache.has(OUTBOX)){st.cache.delete(OUTBOX);st.dirty.set(OUTBOX,null);schedule();st.outboxInIdb=false;note();}return;}
-    catch(e){/* localStorage full: keep the queue in IndexedDB instead */st.cache.set(OUTBOX,v);st.dirty.set(OUTBOX,v);if(!st.outboxInIdb){st.outboxInIdb=true;note();}schedule();return;}}
+   if(st.ok){v=String(v);
+    /* small keys stay in browser storage; when it is full (e.g. the upload queue on a computer whose storage is
+       full of other data) the key is kept in the local database instead, and moves back with the next write that fits */
+    try{oSet.call(this,s,v);if(st.over.has(s)){st.over.delete(s);st.cache.delete(s);st.dirty.set(s,null);schedule();note();}return;}
+    catch(e){try{oRem.call(this,s);}catch(x){}const nw=!st.over.has(s);st.over.add(s);st.cache.set(s,v);st.dirty.set(s,v);schedule();if(nw)note();return;}}
    if(!st.ready&&isBig(s))st.preRemoved.delete(s);}
   return oSet.call(this,k,v);};
  SP.removeItem=function(k){
   if(this===localStorage){const s=String(k);
-   if(st.ok&&(isBig(s)||(s===OUTBOX&&st.cache.has(OUTBOX)))){st.cache.delete(s);st.dirty.set(s,null);schedule();if(s===OUTBOX)st.outboxInIdb=false;}
+   if(st.ok&&(isBig(s)||st.over.has(s))){st.cache.delete(s);st.dirty.set(s,null);schedule();st.over.delete(s);}
    else if(!st.ready&&isBig(s))st.preRemoved.add(s);}
   return oRem.call(this,k);};
  /* open, load, migrate */
@@ -85,7 +90,9 @@
     /* removals made while loading win over the loaded copy */
     for(const k of st.preRemoved)if(oGet.call(localStorage,k)==null&&all.has(k)){all.delete(k);st.dirty.set(k,null);}
     st.preRemoved.clear();
-    if(all.has(OUTBOX)){if(oGet.call(localStorage,OUTBOX)==null)st.outboxInIdb=true;else{all.delete(OUTBOX);st.dirty.set(OUTBOX,null);}}
+    /* small keys found in the local database were kept there because browser storage was full: still valid unless
+       browser storage now has the key (written later, e.g. by an older version after a rollback) */
+    for(const k of [...all.keys()])if(!isBig(k)){if(oGet.call(localStorage,k)==null)st.over.add(k);else{all.delete(k);st.dirty.set(k,null);}}
     for(const [k,v] of all)st.cache.set(k,v);
     try{await tx('readwrite',os=>os.put({v:JSON.stringify({at:new Date().toISOString(),mig:st.mig}),h:'',t:Date.now()},META));}catch(e){}
     st.ok=true;done();note();if(st.dirty.size)schedule();
@@ -29108,7 +29115,7 @@ function cloudReport(live){
  const bad=C.bad.length?row('Could not be saved',C.bad.map(k=>esc(v963Name(k))+((cloud.errBy&&cloud.errBy[k])?' — '+esc(String(cloud.errBy[k]).slice(0,140)):'')+view(k)).join('<br>')+'<br>Your change is '+(cloud.outboxErr?'<b>only in this window</b> (computer storage is full) — keep the app open':'kept on this computer')+' and is tried again automatically.<br><button type="button" data-v962retry="1">Try again now</button>','Not saved','r'):'';
  const cache=C.cache.length?row('Showing a saved copy',C.cache.map(k=>esc(v963Name(k))).join(', ')+' could not be loaded from the database just now, so the last copy received is shown. It is checked again automatically.','Reconnecting','w'):'';
  const disk=cloud.outboxErr?row('Computer storage',esc(cloud.outboxErr),'Full','r'):row('Computer storage','<span class="v963-est">checking…</span>','OK','g');
- const V4=window.V964;let ldb='';if(V4&&V4.ready){const mg=V4.mig||{};const mv=mg.moved?' '+mg.moved+' item(s) moved from the older browser storage and verified.':'';if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');else if(!V4.ok)ldb=row('Local database','Not available ('+esc(V4.err)+'). The app uses the older, smaller browser storage instead.','Limited','w');else ldb=row('Local database','Large data (records, safety copy, sync log) is kept in the app\'s local database'+(V4.persisted?', protected from automatic clean-up':'')+'.'+mv+(V4.outboxInIdb?' Changes waiting to upload are kept there too, because the older storage is full.':'')+(mg.failed?' '+mg.failed+' item(s) could not be moved and stay in the older storage.':''),'OK',mg.failed?'w':'g');}
+ const V4=window.V964;let ldb='';if(V4&&V4.ready){const mg=V4.mig||{};const mv=mg.moved?' '+mg.moved+' item(s) moved from the older browser storage and verified.':'';if(V4.full)ldb=row('Local database','Could not write to this computer ('+esc(V4.writeErr||'storage full')+'). The newest changes are only in this window'+(C.pend.length?' — keep the app open until they upload.':'; they are saved in the database.'),'Full','r');else if(!V4.ok)ldb=row('Local database','Not available ('+esc(V4.err)+'). The app uses the older, smaller browser storage instead.','Limited','w');else ldb=row('Local database','Large data (records, safety copy, sync log) is kept in the app\'s local database'+(V4.persisted?', protected from automatic clean-up':'')+'.'+mv+(V4.over&&V4.over.size?' The older browser storage is full, so '+(V4.outboxInIdb?'changes waiting to upload and ':'')+V4.over.size+' small setting(s) are kept there too.':'')+(mg.failed?' '+mg.failed+' item(s) could not be moved and stay in the older storage.':''),'OK',mg.failed?'w':'g');}
  const files=cloud.fileErr?row('Attachments',esc(cloud.fileErr),'Problem','w'):'';
  const held=cloud.heldOther?row('Another sign-in',cloud.heldOther+' unsent change(s) made on this computer by a different user are kept for that user.','Waiting','w'):'';
  const item=c=>{const when=new Date(c.at).toLocaleString(),nm=esc(v963Name(c.key));const sv=c.state==='pending';

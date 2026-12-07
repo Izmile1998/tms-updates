@@ -1,3 +1,8 @@
 S0 PASS Baseline: A creates 3 work orders; B receives them | ['["AUD-1","AUD-2","AUD-3"]', ['AUD-1', 'AUD-2', 'AUD-3']]
 S1 PASS A creates a record while B is viewing Work Orders | {'B_data_ms_after_A_save': 740, 'shown_in_B_window': True}
 S2 PASS A edits a record while B has it open (detail view) | {'B_po': 'PO-S2-EDITED-BY-A', 'detail_window_shows_it': False, 'changed_notice': 'Changed on another computer: PO. Your typing is kept. When you save, fields you did not change take the new values; if
+S3 PASS A deletes a record while B has it open | {'B_has_record': False, 'B_detail_window_still_open': True, 'deleted_notice': 'Work Order #AUD-2 was deleted on another computer. It will not be saved. Copy anything you still need, then close this w'
+S4 PASS Both users edit different records at the same moment | {'server': ['PO-A-S4', 'PO-B-S4'], 'A': '["PO-A-S4","PO-B-S4"]', 'B': '["PO-A-S4","PO-B-S4"]'}
+S5 PASS Both users edit different fields of the same record | {'server_vendor': 'VENDOR-A-S5', 'server_status': 'Closed-B-S5', 'A': '{"id":"AUD-3","unit":"585512","truck":"585512","status":"Closed-B-S5","date":"2026-12-05","notes":"","po":"PO-B-S4","vendor":"VEN
+S6 PASS Both users edit the same field of the same record | {'server': 'A-S6', 'A_sees': 'A-S6', 'B_sees': 'A-S6', 'conflict_rows': [], 'local_conflict_log': '[]'}
+S7 PASS B has an editor open (unsaved) while A changes the same record | {'B_data_has_change': 'A-S7 while B edits', 'B_full_rerenders_while_editor_open': 0, 'editor_closed': True, 'B_rerenders_after_editor_closed': 2}

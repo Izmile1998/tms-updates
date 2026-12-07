@@ -1,0 +1,12 @@
+# probe_precap.py http://localhost:8768/index.html 3000  -- 1.0.964 BEFORE the cap (test copy of the previous build), captured output
+17:19:07 junk {'junkKeys': 29, 'totalChars': 5242817}
+17:19:11 signed in 1.0.964
+17:19:11 heap 7.8
+17:19:14 loop B {'accepted': 400, 'len': 26214400, 'err': '', 'ms': 2961}
+17:19:15 heap 8.7
+17:19:19 loop A {'writes': 131076, 'threw': 0, 'ms': 3036, 'overKeys': 131073}
+17:19:19 heap 58.1
+17:19:44 page not answering TimeoutError
+17:20:09 page not answering TimeoutError
+17:20:34 page not answering TimeoutError
+17:20:59 page not answering TimeoutError

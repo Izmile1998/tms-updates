@@ -301,6 +301,60 @@ async def main():
                 'PO-QUEUED-IN-964' in q964 and r963['server_po'] == 'PO-QUEUED-IN-964' and r963['po_on_screen'] == 'PO-QUEUED-IN-964' and r964['w1_notes'] == 'edited in 963 after rollback')
             await ctx.close()
         # ---------------- M12 sign-in waits / static checks ----------------
+        # ---------------- M13 memory stays bounded under a write loop when browser storage is full ----------------
+        if want('M13'):
+            LOOP_A = """lim=>{const t0=performance.now();let i=0,threw=0,s=1<<20,guard=0;const big='x'.repeat(1<<20);
+              for(;i<200;i++){if(performance.now()-t0>lim)break;try{localStorage.setItem('__run'+i,big)}catch(e){threw++;break}}
+              while(s>=512&&guard++<200000&&performance.now()-t0<lim){try{localStorage.setItem('__run'+(i++),'x'.repeat(s))}catch(e){threw++;s>>=1}}
+              return {writes:i,threw,ended_by_refusal:s<512,timed_out:performance.now()-t0>=lim,ms:Math.round(performance.now()-t0)}}"""
+            LOOP_B = """lim=>{const t0=performance.now();let v='',prev=null,err='';for(let k=0;k<400&&performance.now()-t0<lim;k++){v+='y'.repeat(65536);
+              try{localStorage.setItem('__grow',v);prev=v.length}catch(e){err=e.name;break}}
+              const kept=(localStorage.getItem('__grow')||'').length;return {last_accepted_len:prev,refused_len:err?v.length:null,error:err,kept_len:kept}}"""
+            async def heap(cdp):
+                await cdp.send('HeapProfiler.collectGarbage'); await asyncio.sleep(0.3); h = await cdp.send('Runtime.getHeapUsage'); return round(h['usedSize'] / 1048576, 1)
+            async def m13(url, lim, full=True):
+                seed(n_wo=3); ctx = await newctx(br); junk = await fill_junk(ctx, leave=0)
+                pc = await start(br, ctx, url); cdp = await ctx.new_cdp_session(pc.pg); await cdp.send('HeapProfiler.enable')
+                r = {'build': await ev(pc, "return APP_BUILD"), 'junk': junk}
+                r['keep_written'] = await ev(pc, "try{localStorage.setItem('m13_keep','KEEP-1');return localStorage.getItem('m13_keep')}catch(e){return 'ERR '+e.name}")
+                r['heap_before_mb'] = await heap(cdp)
+                # B first (one value growing past the per-item limit, on an empty budget), then A (write until refused)
+                r['loop_B'] = await pc.pg.evaluate(LOOP_B, lim); r['loop_B']['why'] = await ev(pc, "return window.V964&&V964.capped?V964.capped.why:null")
+                r['loop_A'] = await pc.pg.evaluate(LOOP_A, lim)
+                await pc.pg.wait_for_timeout(800); r['heap_after_mb'] = await heap(cdp)
+                r['heap_growth_mb'] = round(r['heap_after_mb'] - r['heap_before_mb'], 1)
+                r['layer'] = await ev(pc, "const V=window.V964;return V?{overBytes:V.overBytes,overKeys:V.over?V.over.size:0,cap:V.cap||null,capped:V.capped||null,refused:V.refused?V.refused.size:null}:null")
+                r['status'] = await status(pc); r['status_red'] = await ev(pc, "const e=document.getElementById('cloudStat');return e?getComputedStyle(e).color:''")
+                txt = await details(pc); r['details'] = [l for l in txt.split('\n') if 'Local database' in l or 'storage is full' in l][:3]
+                r['keep_after_loops'] = await ev(pc, "return localStorage.getItem('m13_keep')")
+                await pc.pg.screenshot(path=SHOTS + f"M13_write_loop_{r['build'].replace('.', '_')}{'' if url == U964 else '_precap'}.png")
+                if not full: await ctx.close(); return r
+                # a change made now (offline, so it must wait in the upload queue) is kept and reaches the database after a restart
+                await ctx.set_offline(True); r['edit'] = await edit_wo(pc, 'W1', "w.po='M13-AFTER-CAP'"); await pc.pg.wait_for_timeout(1500)
+                r['queued'] = 'M13-AFTER-CAP' in (await ev(pc, "return localStorage.getItem('tms_cloud_outbox_v1')||''"))
+                await pc.pg.close(); await ctx.set_offline(False)
+                pc2 = await start(br, ctx, url); await settle(pc2, 20000); await pc2.pg.wait_for_timeout(1500)
+                r['server_po_after_restart'] = (swo('W1') or {}).get('po'); r['keep_after_restart'] = await ev(pc2, "return localStorage.getItem('m13_keep')")
+                r['dialogs'] = pc.dialogs[:3] + pc2.dialogs[:3]; r['errs'] = (pc.errs + pc2.errs)[:3]
+                await ctx.close(); return r
+            a = await m13(U964, 60000)
+            cap = (a['layer'] or {}).get('cap') or {}
+            hard = cap.get('total', 0) + cap.get('reserve', 0)
+            ok = (a['loop_A']['ended_by_refusal'] and not a['loop_A']['timed_out'] and a['loop_B']['error'] == 'QuotaExceededError' and a['loop_B']['why'] == 'item'
+                  and a['loop_B']['last_accepted_len'] == cap.get('key') and a['loop_B']['kept_len'] == a['loop_B']['last_accepted_len'] and a['layer']['overBytes'] <= hard
+                  and a['heap_growth_mb'] < 48 and 'Computer storage is full' in a['status'] and a['status_red'] == 'rgb(204, 0, 0)'
+                  and any('Computer storage is full' in d for d in a['details']) and a['keep_after_loops'] == 'KEEP-1' and a['keep_after_restart'] == 'KEEP-1'
+                  and a['queued'] and a['server_po_after_restart'] == 'M13-AFTER-CAP' and not a['dialogs'] and not a['errs'])
+            out = {'964': a}
+            pre = os.environ.get('U964PRE')  # optional reference: the same loops on the build without the cap (time-boxed)
+            if pre:
+                try: out['964_precap_reference'] = await asyncio.wait_for(m13(pre, 3000, full=False), 120)
+                except asyncio.TimeoutError: out['964_precap_reference'] = {'FAILED': 'page stopped answering within 120 s (the writes are never refused)'}
+                except Exception as e: out['964_precap_reference'] = {'FAILED': type(e).__name__ + ': ' + str(e).split('\n')[0][:300]}
+            rec('M13', 'Browser storage full; a page keeps writing (write-until-error loop, and one value growing past 1 M characters)',
+                'both loops end because the write is refused; kept size within the limit (total + reserve); page memory stays bounded (< 48 MB growth); '
+                'status red "Computer storage is full" and Sync details explain it; values kept before are untouched; a change made afterwards (offline) is kept and reaches the database after a restart; no pop-ups',
+                out, ok)
         if want('M12'):
             src = open('C:/Users/USER/Desktop/PCS/h/index.html', encoding='utf-8').read()
             head_pos = src.find('V964: local storage layer'); first_app_script = src.find('<script', src.find('V964: local storage layer') + 10)
