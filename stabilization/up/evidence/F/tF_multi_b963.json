@@ -1,0 +1,54 @@
+[
+ {
+  "id": "F5",
+  "test": "Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)",
+  "expected": "one agreed result on the server and both computers; W1 and W2 untouched; if Damon's edit lost, it is kept for review",
+  "actual": {
+   "server_ids": [
+    "W1",
+    "W2"
+   ],
+   "wade_ids": [
+    "W1",
+    "W2"
+   ],
+   "damon_ids": [
+    "W1",
+    "W2"
+   ],
+   "server_W3_notes": null,
+   "wade_items": [],
+   "damon_items": [
+    {
+     "n": "mxdvmmz2i3v6",
+     "key": "db:workorders",
+     "id": "W3",
+     "kind": "deleted",
+     "open": true,
+     "ref": false,
+     "need": true,
+     "state": "",
+     "done": "",
+     "fields": [],
+     "mine": null,
+     "theirs": null
+    }
+   ]
+  },
+  "result": "FAIL",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F5b",
+  "test": "Damon has work order W3 open and saves a change; Wade presses Delete on W3 in the app",
+  "expected": "Wade is told W3 is open by Damon and nothing is deleted; Damon's change stays",
+  "actual": {
+   "lock_reached_wade_s": 0.0,
+   "wade_notice": "Work Order #W3 is open by damon@pcs.test. You can view it, but cannot edit until they close it.",
+   "delete_confirm_shown": false,
+   "server_W3_notes": "damon edit"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

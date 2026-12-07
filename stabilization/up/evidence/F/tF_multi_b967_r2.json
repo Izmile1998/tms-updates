@@ -1,0 +1,33 @@
+[
+ {
+  "id": "F3",
+  "test": "Wade opens work order W1; Damon (another computer) opens W1; Wade closes it",
+  "expected": "Damon is told it is open by Wade and gets it read-only (cannot change); after Wade closes, Damon can edit",
+  "actual": {
+   "lock_reached_damon_s": 0.0,
+   "damon_notice": [
+    "Work Order In Use: Work Order #W1 is open by wade@pcs.test. It will open in Read-Only mode."
+   ],
+   "damon_read_only_note": true,
+   "damon_can_change_while_open": false,
+   "released_reached_damon_s": 0.5,
+   "damon_can_change_after": true,
+   "wade_after_damon_claimed": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F5b",
+  "test": "Damon has work order W3 open and saves a change; Wade presses Delete on W3 in the app",
+  "expected": "Wade is told W3 is open by Damon and nothing is deleted; Damon's change stays",
+  "actual": {
+   "lock_reached_wade_s": 0.0,
+   "wade_notice": "Work Order #W3 is open by damon@pcs.test. You can view it, but cannot edit until they close it.",
+   "delete_confirm_shown": false,
+   "server_W3_notes": "damon edit"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

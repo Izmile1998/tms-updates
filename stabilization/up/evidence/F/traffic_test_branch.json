@@ -1,0 +1,137 @@
+{
+ "database": "real isolated test branch (pg_stat_statements read before/after each session; scratch snapshot table removed afterwards)",
+ "session": "tools: real/tF_traffic.py - 6 min, two computers (izzy, wade): sign in, Work Orders window, 4 saves each 30 s apart, 40 s network drop + reconnect on one, one page reload, idle rest",
+ "builds": {
+  "963": "published build",
+  "967": "this release"
+ },
+ "by_kind": [
+  {
+   "kind": "change check: keys + times, no values",
+   "963": {
+    "calls": 7,
+    "ms": 7.7
+   },
+   "967": {
+    "calls": 7,
+    "ms": 7.2
+   }
+  },
+  {
+   "kind": "list keys",
+   "963": {
+    "calls": 5,
+    "ms": -0.4
+   },
+   "967": {
+    "calls": 5,
+    "ms": -0.4
+   }
+  },
+  {
+   "kind": "profile (sign-in)",
+   "963": {
+    "calls": 2,
+    "ms": 0.1
+   },
+   "967": {
+    "calls": 2,
+    "ms": 0.1
+   }
+  },
+  {
+   "kind": "read one value",
+   "963": {
+    "calls": 1,
+    "ms": 0.5
+   },
+   "967": {
+    "calls": 1,
+    "ms": 0.5
+   }
+  },
+  {
+   "kind": "read one value + time",
+   "963": {
+    "calls": 23,
+    "ms": 13.8
+   },
+   "967": {
+    "calls": 20,
+    "ms": 11.9
+   }
+  },
+  {
+   "kind": "read values (several keys)",
+   "963": {
+    "calls": 4,
+    "ms": 2.4
+   },
+   "967": {
+    "calls": 4,
+    "ms": 2.5
+   }
+  },
+  {
+   "kind": "read values + times (one company)",
+   "963": {
+    "calls": 1,
+    "ms": 0.6
+   },
+   "967": {
+    "calls": 1,
+    "ms": 0.6
+   }
+  },
+  {
+   "kind": "read values + times (several keys)",
+   "963": {
+    "calls": 2,
+    "ms": 7.6
+   },
+   "967": {
+    "calls": 2,
+    "ms": 7.9
+   }
+  },
+  {
+   "kind": "save: insert",
+   "963": {
+    "calls": 10,
+    "ms": 16.4
+   },
+   "967": {
+    "calls": 10,
+    "ms": 14.3
+   }
+  },
+  {
+   "kind": "save: update",
+   "963": {
+    "calls": 14,
+    "ms": 21.3
+   },
+   "967": {
+    "calls": 14,
+    "ms": 31.4
+   }
+  }
+ ],
+ "totals": {
+  "963": {
+   "calls": 69,
+   "ms": 70.0
+  },
+  "967": {
+   "calls": 66,
+   "ms": 76.0
+  }
+ },
+ "old_full_resync_statement": {
+  "963": 0,
+  "967": 0,
+  "production_total_since_2026-11-28": 14805,
+  "note": "not called by either build; the 14,805 on production were made before the current published build (unchanged since)"
+ },
+ "note": "Negative ms = rounding of an existing statement's running total. Timings of a few ms vary run to run."
+}
