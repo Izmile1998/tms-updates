@@ -1,155 +1,75 @@
 [
  {
-  "id": "M6",
-  "test": "Both the local database (300 KB quota) and browser storage are full; edit a work order",
-  "expected": "no pop-up; status says computer storage is full and that everything is saved in the database; Sync details explains; the edit reaches the database",
+  "id": "M1",
+  "test": "First start of 964 on a computer with ~4.6 MB of 963 data (6,000 work orders, 86 trucks, 1 MB safety copy, sync log, review list)",
+  "expected": "all 6 large items moved and verified (checksum) to the local database and removed from browser storage; locks, small settings and the upload queue stay; every value reads back identical; the app loads 6,000 WOs / 86 trucks",
   "actual": {
-   "save": {
+   "storage_layer": {
     "ok": true,
-    "ms": 72
+    "err": "",
+    "mig": {
+     "moved": 6,
+     "verified": 6,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 589,
+    "earlyMiss": []
    },
-   "layer": {
-    "full": true,
-    "writeErr": "QuotaExceededError: QuotaExceededError"
+   "left_in_localStorage": {
+    "tms_login_names_v1": 39,
+    "classic_tms_demo_v2_westmore_wo_edit_lock_W1": 39,
+    "tms_cloud_outbox_v1": 119,
+    "tms937-alive:08f27a33-5780-447a-b1ee-75fd886252e4": 13,
+    "tms_fresh_start_v1": 1
    },
-   "status": "\u2601 All changes saved \u00b7 computer storage is full, newest changes are only in this window (all saved in the database)",
-   "dialogs": [],
-   "details_local_db": [
-    "Local database",
-    "Could not write to this computer (QuotaExceededError: QuotaExceededError). The newest changes are only in this window; they are saved in the database."
-   ],
-   "server_has_edit": "nowhere to store"
+   "in_indexeddb": {
+    "__v964_meta": 93,
+    "classic_tms_demo_v2_westmore": 2773720,
+    "classic_tms_demo_v2_westmore_listdata": 26,
+    "classic_tms_demo_v2_westmore_trucks": 4559,
+    "tms_local_backup_westmore": 1000008,
+    "tms_sync_log_westmore": 105891,
+    "tms_sync_review_v1_westmore": 74
+   },
+   "values_identical": true,
+   "app": {
+    "wos": 6000,
+    "trucks": 86
+   },
+   "open_ms": 656,
+   "errors": []
   },
   "result": "PASS"
  },
  {
-  "id": "M14",
-  "test": "Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online",
-  "expected": "the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); after reopening online both reach the database without any user action; no pop-ups or errors",
+  "id": "M2",
+  "test": "Restart after migration; an edit saved and the window closed at once; an edit followed by reload",
+  "expected": "second start moves nothing and loads from the local database; both edits are there after reopening",
   "actual": {
-   "build": "1.0.964",
-   "junk": {
-    "junkKeys": 29,
-    "totalChars": 5242817
-   },
-   "est_created_on_server": true,
-   "cap_hit": {
-    "capped": true,
-    "refused": 13,
-    "overBytes": 4194215
-   },
-   "wo_save": {
+   "second_start": {
     "ok": true,
-    "ms": 1
+    "mig": {
+     "moved": 0,
+     "verified": 0,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 431
    },
-   "est_on_screen": true,
-   "draft_kept_on_this_computer": true,
-   "draft_refused_by_cap": false,
-   "wo_queued": true,
-   "status_offline": "\u2601 No internet connection \u2014 2 changes kept on this computer, will upload \u00b7 Computer storage is full \u2014 some settings were not kept on this computer; changes waiting to upload are kept",
-   "est_status_offline": "Could not save: offline. Your changes are kept on this computer; trying again\u2026",
-   "diag_after_reopen": {
-    "draft_key_visible": false,
-    "draft_still_stored": false,
-    "old_window": "gone",
-    "merged_drafts": 0,
-    "customer_on_screen": " M14-TYPED-EST",
-    "est_status": ""
+   "values_same_as_before": true,
+   "save_6000_wos": {
+    "ok": true,
+    "ms": 19
    },
-   "server_wo_po": "M14-WO-AFTER-CAP",
-   "server_est_customer": " M14-TYPED-EST",
-   "status_after": "\u2601 All changes saved",
-   "dialogs": [],
-   "errs": []
+   "after_close": "edited right before closing",
+   "after_reload": [
+    "edited then reload",
+    6000
+   ]
   },
   "result": "PASS"
- },
- {
-  "id": "M15",
-  "test": "Browser storage full, so locks and small settings are kept only in the local database; two users in two windows of one computer: lock seen by the other window, released by close / sign-out / closing the window, expired lock cleaned up, notification history, old estimate-window heartbeat, local-only estimate",
-  "expected": "each key is really only in the local database; every listing sees it; the other window sees each lock and each release at once; after a release no copy is left in the local database and a new window can edit; the old heartbeat is removed; the local-only estimate is listed and uploaded when Estimates opens; no pop-ups or errors",
-  "actual": {
-   "junk": {
-    "junkKeys": 29,
-    "totalChars": 5242817
-   },
-   "1_lock_W1_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "1_lock_W1_in_idb": true,
-   "2_wade_sees_owner": "izzy",
-   "2_wade_read_only": true,
-   "3_after_close": {
-    "wade_sees_owner": null,
-    "key_listed_A": false,
-    "key_listed_B": false,
-    "in_idb": false
-   },
-   "4_lock_W2_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "4_signout": "logoutFinish",
-   "4_after_signout": {
-    "wade_sees_owner": null,
-    "key_listed_B": false,
-    "in_idb": false
-   },
-   "5_lock_W3_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "5_after_window_closed": {
-    "wade_sees_owner": null,
-    "in_idb": false
-   },
-   "5_new_window_wade_W3": {
-    "owner": "izzy",
-    "read_only": true
-   },
-   "6_expired_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "6_after_cleanup": {
-    "listed_B": false,
-    "listed_C": false,
-    "in_idb": false
-   },
-   "7_note_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "7_izzy_history": {
-    "keys": [
-     "v65_hist_m15_izzy"
-    ],
-    "has": true
-   },
-   "8_alive_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "9_local_est_where": {
-    "browser_storage": false,
-    "local_db_only": true
-   },
-   "9_listed_by_ESTB": [
-    "est:M15LOCAL"
-   ],
-   "8_9_in_idb_before": {
-    "alive": true,
-    "local_est": true
-   },
-   "8_after_new_window": {
-    "listed": false,
-    "in_idb": false
-   },
-   "9_local_est_on_server": "M15-LOCAL-ONLY",
-   "dialogs": [],
-   "errs": []
-  },
-  "result": "FAIL"
  }
 ]
