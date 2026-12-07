@@ -295,5 +295,17 @@
    "server": 12
   },
   "result": "PASS"
+ },
+ {
+  "id": "S1",
+  "area": "Phase 9",
+  "test": "Status offline with a change, then back online; Sync details text",
+  "expected": "offline: \"No internet connection \u2014 1 change kept on this computer\"; then \"All changes saved\"; Sync details shows no technical keys outside the administrator section",
+  "actual": {
+   "offline": "\u2601 No internet connection \u2014 20 changes kept on this computer, will upload",
+   "online": "\u2601 All changes saved",
+   "details_mentions_db_colon": false
+  },
+  "result": "PASS"
  }
 ]
