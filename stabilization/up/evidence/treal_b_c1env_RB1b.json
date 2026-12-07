@@ -1,0 +1,35 @@
+[
+ {
+  "id": "RB1b",
+  "test": "964, browser storage full and the storage cap already refusing writes; a work-order change made offline; the app is closed and reopened (real sign-in)",
+  "expected": "the change waits in the upload queue, survives closing the app and is in the real database after the next sign-in; no pop-ups",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242836
+   },
+   "signed_in": true,
+   "start_error": "",
+   "cap": {
+    "capped": true,
+    "refused": 13,
+    "overBy": {
+     "pending": 21,
+     "app": 2088,
+     "other": 4193883
+    }
+   },
+   "status_capped": "\u2601 All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+   "save_ok": true,
+   "queued": true,
+   "signed_in_again": true,
+   "settled": true,
+   "status_after": "\u2601 All changes saved",
+   "server_notes": "RB1b offline after cap",
+   "alerts": [],
+   "errs": []
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]

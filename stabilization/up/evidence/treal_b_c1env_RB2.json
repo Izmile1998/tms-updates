@@ -1,0 +1,19 @@
+[
+ {
+  "id": "RB2",
+  "test": "963 (before), same full storage: sign in to the real test database and edit a work order",
+  "expected": "reference only: 963 is expected to fail here (this is the problem 964 fixes)",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242836
+   },
+   "signed_in": false,
+   "sign_in_secs": 51.8,
+   "alerts": [],
+   "start_error": ""
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]

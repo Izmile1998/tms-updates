@@ -1,0 +1,25 @@
+[
+ {
+  "id": "RB3",
+  "test": "A computer used with 963 has a change waiting (made offline); 964 opens, moves the data and signs in",
+  "expected": "data moved and verified; the waiting change reaches the real database; status \"All changes saved\"",
+  "actual": {
+   "963_signed_in": true,
+   "queued_by_963": true,
+   "964_signed_in": true,
+   "mig": {
+    "moved": 5,
+    "verified": 5,
+    "kept": 0,
+    "failed": 0,
+    "late": 0
+   },
+   "big_keys_left_in_browser_storage": [],
+   "server_po": "PO-QUEUED-IN-963",
+   "status": "\u2601 All changes saved",
+   "alerts": []
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]

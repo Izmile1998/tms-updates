@@ -1,0 +1,18 @@
+[
+ {
+  "id": "RB4",
+  "test": "Rollback: 964 has a change waiting (offline); the computer goes back to 963",
+  "expected": "963 finds the waiting change, sends it to the real database and shows it",
+  "actual": {
+   "964_signed_in": true,
+   "queue_in_browser_storage": true,
+   "963_signed_in": true,
+   "build": "1.0.963",
+   "server_po": "PO-QUEUED-IN-964",
+   "po_on_963_screen": "PO-QUEUED-IN-964",
+   "status": "\u2601 All changes saved"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]
