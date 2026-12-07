@@ -21,8 +21,11 @@ USERS = [{'company': 'westmore', 'username': 'izzy', 'email': 'izzy@test.local',
 def wo(i, **k):
     w = {'id': i, 'unit': '585512', 'truck': '585512', 'unitType': 'Truck', 'status': 'Open', 'opened': '2026-12-05', 'notes': 'orig ' + 'n' * 300, 'vendor': 'V0', 'po': '', 'problem': 'p', 'lines': [], 'services': [], 'files': [], '_cid': 'c-' + i}
     w.update(k); return w
-def seed(n_wo=3):
-    rows = [{'company': 'westmore', 'key': 'db:workorders', 'value': [wo('W%d' % i) for i in range(1, n_wo + 1)]},
+import random
+def rnd(n): return ''.join(random.choice('abcdefghijklmnopqrstuvwxyz0123456789') for _ in range(n))
+def seed(n_wo=3, random_notes=False):
+    # random_notes: text that does not compress, so a quota on the local database is really reached (Chromium stores it compressed)
+    rows = [{'company': 'westmore', 'key': 'db:workorders', 'value': [wo('W%d' % i, **({'notes': 'orig ' + rnd(600)} if random_notes else {})) for i in range(1, n_wo + 1)]},
             {'company': 'westmore', 'key': 'trucks', 'value': [{'truck': '585512', 'status': 'Active', 'odom': '271,934'}]},
             {'company': '_global', 'key': 'users', 'value': USERS}]
     for r in rows: r.setdefault('updated_by', 'seed'); r.setdefault('updated_at', TS)
@@ -61,8 +64,8 @@ async def openraw(ctx, url=U964, init=None):
     t = time.time(); await pg.goto(url, wait_until='domcontentloaded')
     if url == U964: await pg.evaluate("()=>v964Ready()")
     await pg.evaluate(HJS); pg._errs = errs; pg._open_ms = round((time.time() - t) * 1000); return pg
-async def start(br, ctx, url=U964):
-    T.URL = url; pc = T.PC('A', 'izzy', 'uid-a', admin=True)
+async def start(br, ctx, url=U964, user='izzy', uid='uid-a', admin=True):
+    T.URL = url; pc = T.PC('A', user, uid, admin=admin)
     dialogs = []
     def ondlg(d):
         dialogs.append(d.message[:200]); asyncio.ensure_future(d.dismiss())
@@ -206,7 +209,7 @@ async def main():
             seed(); ctx = await newctx(br); sp = await seedpage(ctx); cdp = await ctx.new_cdp_session(sp)
             await cdp.send('Storage.overrideQuotaForOrigin', {'origin': 'http://localhost:8765', 'quotaSize': 300000})
             await fill_junk(ctx, leave=0)
-            seed(n_wo=1500); pc = await start(br, ctx)
+            seed(n_wo=1500, random_notes=True); pc = await start(br, ctx)
             r = await edit_wo(pc, 'W1', "w.notes='nowhere to store'"); await settle(pc, 20000); await pc.pg.wait_for_timeout(1500)
             V = await ev(pc, "return {full:V964.full,writeErr:V964.writeErr}"); st = await status(pc); txt = await details(pc)
             await pc.pg.screenshot(path=SHOTS + 'M6_nowhere_to_store.png')
@@ -390,6 +393,98 @@ async def main():
             rec('M14', 'Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online',
                 'the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); '
                 'after reopening online both reach the database without any user action; no pop-ups or errors', r, ok)
+        # ---------------- M15 every key walk sees keys kept in the local database; other windows see them too ----------------
+        if want('M15'):
+            seed(n_wo=3); ctx = await newctx(br); junk = await fill_junk(ctx, leave=0); r = {'junk': junk}
+            K = lambda w: ST + '_wo_edit_lock_' + w
+            async def raw_ls(pc, k): return await pc.pg.evaluate("k=>{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i)===k)return true;return false}", k)
+            async def in_idb(pc, k): await pc.pg.wait_for_timeout(600); d = await pc.pg.evaluate(IDBDUMP); return bool(d and k in d)
+            async def where(pc, k): return {'browser_storage': await raw_ls(pc, k), 'local_db_only': await ev(pc, "return V964.over.has(" + json.dumps(k) + ")")}
+            async def owner(pc, w): return await ev(pc, "const o=v16LockOwner(" + json.dumps(w) + ");return o?o.user:null")
+            A = await start(br, ctx, user='izzy', uid='uid-a'); B = await start(br, ctx, user='wade', uid='uid-b', admin=False)
+            wins = [A, B]
+            # 1) izzy opens W1: the edit lock can only be kept in the local database (browser storage full)
+            await ev(A, "v9OpenWO('W1');return 1"); await A.pg.wait_for_timeout(900)
+            r['1_lock_W1_where'] = await where(A, K('W1')); r['1_lock_W1_in_idb'] = await in_idb(A, K('W1'))
+            # 2) wade, in another window of the same computer, opens W1: read-only, held by izzy
+            r['2_wade_sees_owner'] = await owner(B, 'W1')
+            await ev(B, "v9OpenWO('W1');return 1"); await B.pg.wait_for_timeout(700)
+            r['2_wade_read_only'] = await ev(B, "return v16WOReadOnly.has('W1')")
+            await ev(B, "mdiTryClose('wo-detail:W1',true);return 1")
+            # 3) izzy closes W1 (real close): the lock is released everywhere
+            await ev(A, "mdiTryClose('wo-detail:W1',true);return 1"); await A.pg.wait_for_timeout(900)
+            r['3_after_close'] = {'wade_sees_owner': await owner(B, 'W1'), 'key_listed_A': await ev(A, "return v964Keys().includes(" + json.dumps(K('W1')) + ")"),
+                                  'key_listed_B': await ev(B, "return v964Keys().includes(" + json.dumps(K('W1')) + ")"), 'in_idb': await in_idb(A, K('W1'))}
+            # 4) izzy opens W2, then signs out (real sign-out path: v70ReleaseAllLocks)
+            await ev(A, "v9OpenWO('W2');return 1"); await A.pg.wait_for_timeout(900)
+            r['4_lock_W2_where'] = await where(A, K('W2'))
+            r['4_signout'] = await ev(A, "try{logoutFinish();return 'logoutFinish'}catch(e){v70ReleaseAllLocks();return 'v70ReleaseAllLocks after: '+String(e&&e.message||e).slice(0,80)}")
+            await B.pg.wait_for_timeout(900)
+            r['4_after_signout'] = {'wade_sees_owner': await owner(B, 'W2'), 'key_listed_B': await ev(B, "return v964Keys().includes(" + json.dumps(K('W2')) + ")"), 'in_idb': await in_idb(B, K('W2'))}
+            # 5) izzy (new window) opens W3 and closes the window without signing out (pagehide release)
+            A2 = await start(br, ctx, user='izzy', uid='uid-a'); wins.append(A2)
+            await ev(A2, "v9OpenWO('W3');return 1"); await A2.pg.wait_for_timeout(900)
+            r['5_lock_W3_where'] = await where(A2, K('W3'))
+            await A2.pg.close(); await B.pg.wait_for_timeout(1200)
+            r['5_after_window_closed'] = {'wade_sees_owner': await owner(B, 'W3'), 'in_idb': await in_idb(B, K('W3'))}
+            # the lock is also shared with other computers through the database (key lock:W3). Closing the whole app with a
+            # work order open does not delete that copy (the same in 963, measured: dbg d15d); it runs out after 60 s.
+            cl = [x['value'] for x in T.http('/dump')['rows'] if x['key'] == 'lock:W3' and x['value']]
+            r['5_database_copy_after_app_closed'] = {'present': bool(cl), 'expires_in_s': round((cl[0]['expires'] / 1000 - time.time()), 1) if cl else None}
+            C = await start(br, ctx, user='wade', uid='uid-b', admin=False); wins.append(C)
+            await ev(C, "v9OpenWO('W3');return 1"); await C.pg.wait_for_timeout(700)
+            r['5_new_window_wade_W3_at_once'] = {'owner': await owner(C, 'W3'), 'read_only': await ev(C, "return v16WOReadOnly.has('W3')")}
+            await ev(C, "mdiTryClose('wo-detail:W3',true);return 1")
+            if cl:  # wait until the database copy has run out, then wade opens it again
+                await C.pg.wait_for_timeout(int(max(0, cl[0]['expires'] / 1000 - time.time()) * 1000) + 4000)
+            await ev(C, "v9OpenWO('W3');return 1"); await C.pg.wait_for_timeout(700)
+            r['5_new_window_wade_W3_after_expiry'] = {'owner': await owner(C, 'W3'), 'read_only': await ev(C, "return v16WOReadOnly.has('W3')")}
+            await ev(C, "mdiTryClose('wo-detail:W3',true);return 1")
+            # 6) an expired lock kept only in the local database is removed by the 3-second clean-up
+            await ev(B, "localStorage.setItem(" + json.dumps(K('W9')) + ",JSON.stringify({user:'ghost',token:'t',expires:Date.now()-1000}));return 1")
+            r['6_expired_where'] = await where(B, K('W9')); await B.pg.wait_for_timeout(4000)
+            r['6_after_cleanup'] = {'listed_B': await ev(B, "return v964Keys().includes(" + json.dumps(K('W9')) + ")"), 'listed_C': await ev(C, "return v964Keys().includes(" + json.dumps(K('W9')) + ")"), 'in_idb': await in_idb(B, K('W9'))}
+            # 7) notification history kept only in the local database is listed (in another window too)
+            NK = 'v65_hist_m15_izzy'
+            await ev(B, "localStorage.setItem('" + NK + "',JSON.stringify([{t:'M15-NOTE',at:Date.now()}]));return 1"); await B.pg.wait_for_timeout(500)
+            r['7_note_where'] = await where(B, NK)
+            Dn = await start(br, ctx, user='izzy', uid='uid-a'); wins.append(Dn)
+            r['7_izzy_history'] = await ev(Dn, "return {keys:v65Keys('hist'),has:JSON.stringify(v65Rd('hist',[])).includes('M15-NOTE')}")
+            # 8) an old estimate-window heartbeat and 9) a local-only estimate, both kept only in the local database, then a new window opens
+            AK = 'tms937-alive:m15old'; LK = 'tms937est:westmore:est:M15LOCAL'
+            rec_local = {'v': 937, 'm': {'id': 'M15LOCAL', 'owner': 'local:izzy', 'ownerName': 'Izzy', 'created': '2026-12-07T10:00:00.000Z', 'createdBy': 'local:izzy', 'modBy': '', 'modByName': '', 'modAt': '2026-12-07T10:00:00.000Z', 'rev': 1, 'session': 'oldsess1', 'tpl': ''},
+                         'e': {'id': 'M15LOCAL', 'number': 'M15', 'customer': 'M15-LOCAL-ONLY', 'date': '2026-12-07', 'items': []}, 'w': None}
+            await ev(B, "localStorage.setItem('" + AK + "',String(Date.now()-2*86400000));localStorage.setItem('" + LK + "'," + json.dumps(json.dumps(rec_local)) + ");return 1")
+            r['8_alive_where'] = await where(B, AK); r['9_local_est_where'] = await where(B, LK)
+            r['9_listed_by_ESTB'] = await ev(Dn, "return ESTB.lkeys('est:')")
+            r['8_9_in_idb_before'] = {'alive': await in_idb(B, AK), 'local_est': await in_idb(B, LK)}
+            D = await start(br, ctx, user='izzy', uid='uid-a'); wins.append(D); await D.pg.wait_for_timeout(2500)
+            r['8_after_new_window'] = {'listed': await ev(D, "return v964Keys().includes('" + AK + "')"), 'in_idb': await in_idb(D, AK)}
+            srv = T.rec('M15LOCAL') or {}
+            r['9_local_est_on_server'] = ((srv.get('e') or {}).get('customer'))
+            r['dialogs'] = sum([w.dialogs for w in wins], [])[:3]; r['errs'] = sum([w.errs for w in wins], [])[:3]
+            await D.pg.screenshot(path=SHOTS + 'M15_new_window.png')
+            await ctx.close()
+            ok = (r['1_lock_W1_where'] == {'browser_storage': False, 'local_db_only': True} and r['1_lock_W1_in_idb']
+                  and r['2_wade_sees_owner'] == 'izzy' and r['2_wade_read_only']
+                  and r['3_after_close'] == {'wade_sees_owner': None, 'key_listed_A': False, 'key_listed_B': False, 'in_idb': False}
+                  and r['4_lock_W2_where']['local_db_only'] and r['4_after_signout'] == {'wade_sees_owner': None, 'key_listed_B': False, 'in_idb': False}
+                  and r['5_lock_W3_where']['local_db_only'] and r['5_after_window_closed'] == {'wade_sees_owner': None, 'in_idb': False}
+                  and (r['5_new_window_wade_W3_at_once'] == {'owner': None, 'read_only': False} or (r['5_database_copy_after_app_closed']['present'] and r['5_new_window_wade_W3_at_once']['owner'] == 'izzy'))
+                  and r['5_new_window_wade_W3_after_expiry'] == {'owner': None, 'read_only': False}
+                  and r['6_expired_where']['local_db_only'] and r['6_after_cleanup'] == {'listed_B': False, 'listed_C': False, 'in_idb': False}
+                  and r['7_note_where']['local_db_only'] and NK in r['7_izzy_history']['keys'] and r['7_izzy_history']['has']
+                  and r['8_alive_where']['local_db_only'] and r['9_local_est_where']['local_db_only'] and 'est:M15LOCAL' in (r['9_listed_by_ESTB'] or [])
+                  and r['8_9_in_idb_before'] == {'alive': True, 'local_est': True}
+                  and r['8_after_new_window'] == {'listed': False, 'in_idb': False} and r['9_local_est_on_server'] == 'M15-LOCAL-ONLY'
+                  and not r['dialogs'] and not r['errs'])
+            rec('M15', 'Browser storage full, so locks and small settings are kept only in the local database; two users in two windows of one computer: '
+                'lock seen by the other window, released by close / sign-out / closing the window, expired lock cleaned up, notification history, '
+                'old estimate-window heartbeat, local-only estimate',
+                'each key is really only in the local database; every listing sees it; the other window sees each lock and each release at once; '
+                'after a release no copy is left in the local database; a new window can edit at once, or - when the app was closed with the work order open and its '
+                'database copy (shared with other computers, unchanged since 963) is still there - as soon as that copy runs out (60 s); the old heartbeat is removed; the local-only estimate is listed '
+                'and uploaded when Estimates opens; no pop-ups or errors', r, ok)
         if want('M12'):
             src = open('C:/Users/USER/Desktop/PCS/h/index.html', encoding='utf-8').read()
             head_pos = src.find('V964: local storage layer'); first_app_script = src.find('<script', src.find('V964: local storage layer') + 10)

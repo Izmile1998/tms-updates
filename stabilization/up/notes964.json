@@ -8,6 +8,7 @@
 {"t": "improved", "x": "Changes waiting to upload stay where older versions can read them, so going back to an earlier version never loses them."},
 {"t": "improved", "x": "If this computer cannot store data, the status bar and Sync details say so, and your changes still go to the database."},
 {"t": "improved", "x": "If this computer's storage is completely full, the app keeps a limited amount of extra settings in its local database instead of growing without limit, says \"Computer storage is full\" in red, and still keeps every change that has not reached the database yet."},
-{"t": "fix", "x": "Estimate changes made while offline (or left in a window that closed) are now sent to the database as soon as Estimates opens again, instead of waiting for the next edit."}
+{"t": "fix", "x": "Estimate changes made while offline (or left in a window that closed) are now sent to the database as soon as Estimates opens again, instead of waiting for the next edit."},
+{"t": "fix", "x": "When this computer's storage is full, work-order locks, notifications and unsaved estimate changes keep working across all open windows of the app, and changes left in an Estimates window that was just closed are picked up straight away."}
 ]
 }

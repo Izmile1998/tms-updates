@@ -159,35 +159,9 @@ create policy "tms files delete" on storage.objects for delete to authenticated
 update storage.buckets set file_size_limit = 52428800 where id = 'tms-files';
 
 -- ---------- G1: table privileges ----------
-revoke truncate, trigger, references, maintain on all tables in schema public from anon, authenticated;
+-- authenticated: only these four (select/insert/update/delete stay; row-level security controls them)
+revoke truncate, trigger, references, maintain on all tables in schema public from authenticated;
+-- anon: nothing is used before sign-in
 revoke all on all tables in schema public from anon;
-
--- ---------- D1: Daily Expenses, compatible input limits ----------
-create or replace function public.daily_expenses_get(p_id text) returns json
-language sql security definer set search_path = public as $function$
-  select row_to_json(n) from (select text, rate, ts from daily_expenses_note
-   where id = p_id and length(p_id) between 16 and 256) n;
-$function$;
-create or replace function public.daily_expenses_save(p_id text, p_text text, p_rate numeric, p_ts bigint, p_base bigint) returns json
-language plpgsql security definer set search_path = public as $function$
-declare cur bigint;
-begin
-  if length(p_id) < 16 then raise exception 'sync code too short'; end if;
-  if length(p_id) > 256 then raise exception 'sync code too long'; end if;
-  if length(coalesce(p_text, '')) > 2000000 then raise exception 'note too long'; end if;
-  if p_rate is null or p_rate < 0 or p_rate > 1000000000 then raise exception 'rate out of range'; end if;
-  select ts into cur from daily_expenses_note where id = p_id for update;
-  if not found then
-    insert into daily_expenses_note (id, text, rate, ts) values (p_id, p_text, p_rate, p_ts);
-    return json_build_object('ok', true, 'ts', p_ts);
-  end if;
-  if cur <> p_base then
-    return json_build_object('ok', false, 'note',
-      (select row_to_json(n) from (select text, rate, ts from daily_expenses_note where id = p_id) n));
-  end if;
-  update daily_expenses_note set text = p_text, rate = p_rate, ts = p_ts, updated_at = now() where id = p_id;
-  return json_build_object('ok', true, 'ts', p_ts);
-end;
-$function$;
 
 commit;

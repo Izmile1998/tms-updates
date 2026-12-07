@@ -1,6 +1,6 @@
 -- =====================================================================================================================
 -- Release C / C1 rollback - restores the state of Dec 7, 2026 (read from the test branch before C1 was applied):
--- original kv_guard_global, storage policies, table privileges, bucket limit and Daily Expenses functions; removes the
+-- original kv_guard_global, storage policies, table privileges and bucket limit (C1 does not touch Daily Expenses); removes the
 -- helpers, the unique email index and the email-sync trigger that C1 added. Idempotent.
 -- =====================================================================================================================
 begin;
@@ -86,32 +86,6 @@ grant select, insert, update, delete, truncate, references, trigger, maintain
   on public.kv_store, public.kv_backups, public.locks, public.profiles, public.wo_counters, public.wo_status_autofix_log, public.work_orders
   to anon, authenticated;
 grant truncate, references, trigger, maintain on public.daily_expenses_note to anon, authenticated;
-
--- Daily Expenses as they were
-create or replace function public.daily_expenses_get(p_id text) returns json
-language sql security definer set search_path = public as $function$
-  select row_to_json(n) from (select text, rate, ts from daily_expenses_note where id = p_id) n;
-$function$;
-create or replace function public.daily_expenses_save(p_id text, p_text text, p_rate numeric, p_ts bigint, p_base bigint) returns json
-language plpgsql security definer set search_path = public as $function$
-declare cur bigint;
-begin
-  if length(p_id) < 16 then
-    raise exception 'sync code too short';
-  end if;
-  select ts into cur from daily_expenses_note where id = p_id for update;
-  if not found then
-    insert into daily_expenses_note (id, text, rate, ts) values (p_id, p_text, p_rate, p_ts);
-    return json_build_object('ok', true, 'ts', p_ts);
-  end if;
-  if cur <> p_base then
-    return json_build_object('ok', false, 'note',
-      (select row_to_json(n) from (select text, rate, ts from daily_expenses_note where id = p_id) n));
-  end if;
-  update daily_expenses_note set text = p_text, rate = p_rate, ts = p_ts, updated_at = now() where id = p_id;
-  return json_build_object('ok', true, 'ts', p_ts);
-end;
-$function$;
 
 -- helpers removed
 drop function if exists public.kv_users_problem(jsonb);

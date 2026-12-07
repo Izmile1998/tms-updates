@@ -1,0 +1,98 @@
+[
+ {
+  "id": "M15",
+  "test": "Browser storage full, so locks and small settings are kept only in the local database; two users in two windows of one computer: lock seen by the other window, released by close / sign-out / closing the window, expired lock cleaned up, notification history, old estimate-window heartbeat, local-only estimate",
+  "expected": "each key is really only in the local database; every listing sees it; the other window sees each lock and each release at once; after a release no copy is left in the local database; a new window can edit at once, or - when the app was closed with the work order open and its database copy (shared with other computers, unchanged since 963) is still there - as soon as that copy runs out (60 s); the old heartbeat is removed; the local-only estimate is listed and uploaded when Estimates opens; no pop-ups or errors",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242817
+   },
+   "1_lock_W1_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "1_lock_W1_in_idb": true,
+   "2_wade_sees_owner": "izzy",
+   "2_wade_read_only": true,
+   "3_after_close": {
+    "wade_sees_owner": null,
+    "key_listed_A": false,
+    "key_listed_B": false,
+    "in_idb": false
+   },
+   "4_lock_W2_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "4_signout": "logoutFinish",
+   "4_after_signout": {
+    "wade_sees_owner": null,
+    "key_listed_B": false,
+    "in_idb": false
+   },
+   "5_lock_W3_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "5_after_window_closed": {
+    "wade_sees_owner": null,
+    "in_idb": false
+   },
+   "5_database_copy_after_app_closed": {
+    "present": true,
+    "expires_in_s": 57.2
+   },
+   "5_new_window_wade_W3_at_once": {
+    "owner": "izzy",
+    "read_only": true
+   },
+   "5_new_window_wade_W3_after_expiry": {
+    "owner": null,
+    "read_only": false
+   },
+   "6_expired_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "6_after_cleanup": {
+    "listed_B": false,
+    "listed_C": false,
+    "in_idb": false
+   },
+   "7_note_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "7_izzy_history": {
+    "keys": [
+     "v65_hist_m15_izzy"
+    ],
+    "has": true
+   },
+   "8_alive_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "9_local_est_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "9_listed_by_ESTB": [
+    "est:M15LOCAL"
+   ],
+   "8_9_in_idb_before": {
+    "alive": true,
+    "local_est": true
+   },
+   "8_after_new_window": {
+    "listed": false,
+    "in_idb": false
+   },
+   "9_local_est_on_server": "M15-LOCAL-ONLY",
+   "dialogs": [],
+   "errs": []
+  },
+  "result": "PASS"
+ }
+]
