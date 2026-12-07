@@ -198,8 +198,15 @@ def patch(s):
                  ("for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(!k||k.indexOf('_wo_edit_lock_')<0)continue;",
                   "for(const k of v964Keys()){if(!k||k.indexOf('_wo_edit_lock_')<0)continue;"),
                  ("try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('_wo_edit_lock_')>=0){",
-                  "try{for(const k of v964Keys()){if(k&&k.indexOf('_wo_edit_lock_')>=0){")):
+                  "try{for(const k of v964Keys()){if(k&&k.indexOf('_wo_edit_lock_')>=0){"),
+                 # notification history / dismissals (per user) and old estimate-window heartbeats: test M15
+                 ("try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.toLowerCase().indexOf(pre)===0&&k.toLowerCase().endsWith('_'+(u||'u')))out.push(k);}}",
+                  "try{for(const k of v964Keys()){if(k&&k.toLowerCase().indexOf(pre)===0&&k.toLowerCase().endsWith('_'+(u||'u')))out.push(k);}}"),
+                 ("for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('tms937-alive:')===0&&",
+                  "for(const k of v964Keys()){if(k&&k.indexOf('tms937-alive:')===0&&")):
         s = rep(s, a, b)
+    # every remaining walk over localStorage.key() must be the storage layer's own (it walks the real localStorage on purpose)
+    assert s.count('localStorage.key(') == EARLY.count('localStorage.key('), 'a key walk still misses keys kept in the local database'
     # estimates: changes recovered from a window that is gone (closed offline, crash) were merged into the editor but only
     # sent with the next edit, so they could sit unsaved with nothing on screen saying so (also in 963): start the save
     # right after the editor opens (test M14)
