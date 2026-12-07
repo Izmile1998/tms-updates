@@ -1,0 +1,37 @@
+PASS 0. Existing estimates moved into their own records, nothing lost — ['old0', 'old1', 'old2']
+PASS    …each keeps its own page layout
+PASS    …the old shared list is kept untouched as a backup
+PASS    …and it is done once (marked) — {'at': '2026-12-07T18:18:12.203Z', 'by': 'izzy', 'n': 3}
+PASS 1. Same invoice type at the same time: two separate estimates with their own UUIDs — ('1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', 'd1d83713-479a-4165-8e8a-a02a9809d076')
+PASS    …each owned by its user, own working copy of the layout, template untouched
+PASS    …different estimate numbers — ('44', '43')
+PASS    …and each only sees their own
+PASS    …no conflict popups — ([], [])
+PASS 7/8. Typing with autosave, slow server, own saves echoed back late: no popup — []
+PASS     …nothing typed was lost or reverted, and the cloud has the final text — e server answers late and more
+PASS     …the revision went up with each save (no duplicate records) — 3
+PASS     …"Saved" shown only when stored — Saved
+PASS 3. Same visible number, different estimates: saved separately, no popups
+PASS 2. Five users editing different estimates at once: all saved, no mixing, no popups — []
+PASS    …numbers handed out at the same moment are all different — ['45', '46', '47']
+PASS 10. Deleting one estimate does not touch anyone else’s — (True,)
+PASS 4. Same user, two windows, two estimates: both saved, no popups — ('1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', '4f3459ca-00e3-45fe-94bd-a3a5aa4c7e8c', 'gain-wade while B deletes win1', ' win2', [], [], {'mode': 'edit', 'ro': False, 'bar': '', 'status': 'Saved', 'n': 5, 'ids': ['old0', 'old1', 'old2', '1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', '4f3459ca-00e3-45fe-94bd-a3a5aa4c7e8c']}, {'mode': 'edit', 'ro': False, 'bar': '', 'status': 'Saved', 'n': 5, 'ids': ['old0', 'old1', 'old2', '1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', '4f3459ca-00e3-45fe-94bd-a3a5aa4c7e8c']})
+PASS 5. Same account on another computer: opens read-only with a notice — ({'mode': 'edit', 'ro': True, 'bar': 'Open for editing in another window or on another computer\nSince 6:19 PM. It opens here as read-only so nobody’s changes are overwritten. It frees up by itself if that computer is closed or loses its connection.\nCreate My Own Copy\nEdit here instead', 'status': 'Read only', 'n': 5, 'ids': ['old0', 'old1', 'old2', '1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', '4f3459ca-00e3-45fe-94bd-a3a5aa4c7e8c']}, '[["1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a",{"st":"held","v":{"s":"da9040f1-4b8e-4bb0-a1f2-a226c5436987","u":"uid-wade","n":"Wade","b":7,"at":"2026-12-07T18:19:26.683Z"}}]]', '[["1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a",{"st":"mine","v":{"s":"da9040f1-4b8e-4bb0-a1f2-a226c5436987","u":"uid-wade","n":"Wade","b":7,"at":"2026-12-07T18:19:26.683Z"}}]] open=1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a cur=1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a mode=edit', [{'s': 'da9040f1-4b8e-4bb0-a1f2-a226c5436987', 'u': 'uid-wade', 'n': 'Wade', 'b': 7, 'at': '2026-12-07T18:19:26.683Z'}])
+PASS    …"Edit here instead" moves editing there; the first one becomes read-only — Editing moved to another window or computer
+This estimate wa
+PASS    …the read-only side cannot overwrite it
+PASS    …a crashed or closed computer frees it by itself (about 40 s)
+PASS 11. Admin sees everyone's estimates — 9
+PASS     …another user's estimate opens read-only (Saved by …) with Create My Own Copy — Saved by Damon
+You can look at it and download the PDF. To change it, create you
+PASS     …looking at it changes nothing
+PASS     …Create My Own Copy: a new estimate owned by the Admin; the original unchanged — 4cc163d2-668a-4a23-86bd-39e1315a5650
+PASS 6. Two people on the same estimate: the second gets read-only "Being edited by …" — Being edited by Damon
+Since 6:19 PM. It opens here as read-only so nob
+PASS     …no silent overwrite, no popups — ('x edit-by-damon again-damon B is editing', [], [], {'mode': 'edit', 'ro': False, 'bar': '', 'status': 'Saved', 'n': 4, 'ids': ['old0', 'old1', 'old2', 'd1d83713-479a-4165-8e8a-a02a9809d076']})
+PASS 9. Offline: changes kept on this computer, not shown as saved — Could not save: offline. Your changes are kept on this computer; trying again…
+PASS     …back online: saved, no popup — ({'mode': 'edit', 'ro': False, 'bar': '', 'status': 'Saved', 'n': 6, 'ids': ['old0', 'old1', 'old2', '1b0da0d1-9c7b-405f-bdc4-ec9d97bb6f9a', '4f3459ca-00e3-45fe-94bd-a3a5aa4c7e8c', '71557133-bc3b-4f04-a20d-cde06b75d2e9']}, '[["71557133-bc3b-4f04-a20d-cde06b75d2e9",{"st":"mine","v":{"s":"da9040f1-4b8e-4bb0-a1f2-a226c5436987","u":"uid-wade","n":"Wade","b":2,"at":"2026-12-07T18:20:02.683Z"}}]] open=71557133-bc3b-4f04-a20d-cde06b75d2e9', [{'s': 'da9040f1-4b8e-4bb0-a1f2-a226c5436987', 'u': 'uid-wade', 'n': 'Wade', 'b': 2, 'at': '2026-12-07T18:20:02.683Z'}], ' new one typed offline')
+PASS 12. Closed during a save: on reopening nothing is lost and it is saved — ('e last words before crash', 'e last words before crash')
+PASS     …and the lost answer is not mistaken for someone else’s change (no popup)
+PASS Genuine conflict (same estimate changed by another session) still asks which to keep — ['Estimate #51 was also changed on another computer (by Wade) while you were editing it here. Which version should be kept?']
+SUMMARY 33 / 33

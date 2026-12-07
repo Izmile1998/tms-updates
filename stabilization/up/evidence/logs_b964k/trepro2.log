@@ -1,0 +1,5 @@
+A after save: ['cls:one', 'cls:two'] server: [['cls:one', 'cls:two']]
+A later: ['cls:one', 'cls:two'] server: [['cls:one', 'cls:two']]
+PASS A decision survives another tab of the same computer saving — (['cls:one', 'cls:two'], [['cls:one', 'cls:two']])
+PASS An outdated copy saved later does not remove the decision (server keeps it, the computer gets it back) — ([['cls:one', 'cls:two']], ['cls:one', 'cls:two'])
+PASS Undo (a removal) still reaches the server and the other tab — ([['cls:two']], ['cls:two'])

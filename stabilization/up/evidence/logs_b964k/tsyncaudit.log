@@ -1,0 +1,17 @@
+S0 PASS Baseline: A creates 3 work orders; B receives them | ['["AUD-1","AUD-2","AUD-3"]', ['AUD-1', 'AUD-2', 'AUD-3']]
+S1 PASS A creates a record while B is viewing Work Orders | {'B_data_ms_after_A_save': 699, 'shown_in_B_window': True}
+S2 PASS A edits a record while B has it open (detail view) | {'B_po': 'PO-S2-EDITED-BY-A', 'detail_window_shows_it': False, 'changed_notice': 'Changed on another computer: PO. Your typing is kept. When you save, fields you did not change take the new values; if
+S3 PASS A deletes a record while B has it open | {'B_has_record': False, 'B_detail_window_still_open': True, 'deleted_notice': 'Work Order #AUD-2 was deleted on another computer. It will not be saved. Copy anything you still need, then close this w'
+S4 PASS Both users edit different records at the same moment | {'server': ['PO-A-S4', 'PO-B-S4'], 'A': '["PO-A-S4","PO-B-S4"]', 'B': '["PO-A-S4","PO-B-S4"]'}
+S5 PASS Both users edit different fields of the same record | {'server_vendor': 'VENDOR-A-S5', 'server_status': 'Closed-B-S5', 'A': '{"id":"AUD-3","unit":"585512","truck":"585512","status":"Closed-B-S5","date":"2026-12-05","notes":"","po":"PO-B-S4","vendor":"VEN
+S6 PASS Both users edit the same field of the same record | {'server': 'B-S6', 'A_sees': 'B-S6', 'B_sees': 'B-S6', 'conflict_rows': [], 'local_conflict_log': '[]'}
+S7 PASS B has an editor open (unsaved) while A changes the same record | {'B_data_has_change': 'A-S7 while B edits', 'B_full_rerenders_while_editor_open': 0, 'editor_closed': True, 'B_rerenders_after_editor_closed': 2}
+S8 PASS B restarts the app while A's save is still in flight (600 ms server delay) | {'B_after_restart_has_AUD8': True, 'server_has': True}
+S9 PASS B loses the connection and keeps editing | {'status_text': '☁ No internet connection — 1 change kept on this computer, will upload', 'pending_writes': 1, 'outbox_keys': ['westmore/db:workorders']}
+S10 PASS B reconnects after A changed records while B was offline | {'server_AUD3_po': 'PO-B-offline', 'server_AUD3_notes': 'A-S10 while B offline', 'server_AUD1_po': 'PO-A-while-B-offline', 'B_AUD1_po': 'PO-A-while-B-offline', 'B_status': '☁ All changes saved'}
+S11 PASS Server refuses writes (error) | {'status_during': '☁ Cannot reach the database — 1 change kept on this computer, will upload', 'status_after_recovery': '☁ All changes saved', 'server_value': 'S11 write that the server refuses'}
+S12 PASS Server stores a new record but the answer is lost (client sees an error) — retry must not duplicate | {'copies': 1, 'ids': ['AUD-1', 'AUD-12']}
+S13 PASS A switches to dark mode | {'A_dark': True, 'B_dark': False, 'uiTheme_keys_on_server': ['izzy']}
+S14 OBS A resizes a Truck Database column | {'B_dbCols': '{"c1":222}'}
+S15 PASS Open and close Invoices 12 times on one computer | {'jsEventListeners_after_each_cycle': [561, 561, 561, 561, 561, 561, 561, 561, 561, 561, 561, 561], 'live_channels': 'function'}
+15 / 15

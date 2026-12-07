@@ -1,0 +1,18 @@
+G1 PASS S-01 Seven other saves to the same list while one computer saves (6 compare failures and more) | {"competitor_saves": 7, "missing_competitor_records": [], "new_record_on_server": true, "status_A": "\u2601 All changes saved"}
+G2a PASS S-02 Offline edit (PO) + restart while another computer changed Notes | {"status_while_offline": "\u2601 No internet connection \u2014 10 changes kept on this computer, will upload", "server_po": "B-OFFLINE", "server_notes": "A-NOTES", "B_local": {"id": "SAF-2", "unit": "585512", "truck": "585512", "unitType": "Truck", "status": "
+G2b PASS S-06 Change PO and change it back before the upload starts | {"server_po": "", "B_po": "", "B_pending": 0}
+G2c PASS S-06 Change PO, and change it back while the first upload is on its way | {"server_po": "", "B_po": ""}
+G3a PASS S-03 Edited offline on B while A deleted it | {"server_has_SAF-4": false, "B_review_entries": 1, "B_kept_notes": "B-EDIT-AFTER-DELETE"}
+G3b PASS S-04 Two users change their own theme at the same time (one offline) | {"server_uiTheme": {"old": {"theme": "classic"}, "izzy": {"theme": "dark"}, "wade": {"theme": "light"}}}
+G3c PASS S-05 Same field changed on both computers | {"server_after_merge": "A-VALUE", "B_review_has_both_values": true, "B_status": "\u2601 All changes saved", "server_after_use_mine": "B-VALUE"}
+G3d PASS S-07 A changes Serviced by + Odometer while B has the form open; B changes only the problem text and saves | {"banner_on_B": "Changed on another computer: Serviced by, Odometer. Your typing is kept. When you save, fields you did not change take the new values; if you both changed the s", "server_vendor": "V-FROM-A", "server_odom": "123456", "server_problem": "B-PROBL
+G3d2 PASS S-07 Both changed the problem text; B saves | {"asked": true, "server_before_answer": "A-PROBLEM", "server_after_save_mine": "B-PROBLEM"}
+G3e PASS S-03 B has the form open when A deletes the work order; B then saves | {"deleted_notice_on_B": "Work Order #SAF-8 was deleted on another computer. It will not be saved. Copy anything you still need, then close this window.", "server_has_SAF-8_after_B_save": false}
+G3f PASS lock A and B open the same work order at the same moment (before either sees the other) | {"A_editable": false, "B_editable": true}
+G5 PASS S-12 Slow full re-check started just before a save | {"B_po_after": "R1", "server_po": "R1"}
+S08 PASS S-08 Status while changes are waiting and the file list fails to load | {"status_offline": "\u2601 No internet connection \u2014 8 changes kept on this computer, will upload", "status_after_file_load_attempt": "\u2601 No internet connection \u2014 8 changes kept on this computer, will upload", "waiting_changes": 8}
+S09a PASS S-09 File entry removed offline, app restarted before it was sent | {"server_still_has_row": false}
+S09b PASS S-09 Wade's unsent change on a shared computer; Carl signs in there; later Wade signs in again | {"server_po_after_carl_signin": "", "kept_on_disk_for_wade": true, "server_po_after_wade_signin": "WADE-UNSENT"}
+S09c PASS S-09 Computer storage full when a change is made | {"build": "1.0.964", "fill": {"fills": 9, "full_before_trim": true}, "edit": "ok", "status": "\u2601 No internet connection \u2014 8 changes kept on this computer, will upload", "reason": "", "layer": {"ok": true, "full": false, "over": ["tms_cloud_outbox_v1"]
+S10 PASS S-10 Two computers review different rows of the same unit on one Penske contract invoice | {"function_level_result": [{"unit": "588295", "a": 1, "stOv": "OK"}, {"unit": "588295", "a": 2, "note": "x"}], "server_rows_588295": [{"unit": "588295", "type": "Rental", "total": 1000, "desc": "row 1", "stOv": "Issue"}, {"unit": "588295", "type": "Rental", "t
+done 17 / 17
