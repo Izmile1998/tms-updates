@@ -1,0 +1,38 @@
+[
+ {
+  "id": "L1",
+  "test": "Wade opens a free work order",
+  "expected": "ok, mine, expiry about 60 s after server time",
+  "actual": {
+   "error": "PGRST202 Could not find the function public.wo_lock_acquire(p_company, p_session, p_ttl_s, p_wo) in the schema cache"
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "L2",
+  "test": "Damon opens the same work order",
+  "expected": "refused; holder is Wade (his session)",
+  "actual": {
+   "error": "PGRST202 Could not find the function public.wo_lock_acquire(p_company, p_session, p_ttl_s, p_wo) in the schema cache"
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "L4",
+  "test": "Wade opens it again in a second window (other session)",
+  "expected": "refused (the lock belongs to the first window)",
+  "actual": {
+   "error": "PGRST202 Could not find the function public.wo_lock_acquire(p_company, p_session, p_ttl_s, p_wo) in the schema cache"
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "L4b",
+  "test": "The same window asks again",
+  "expected": "ok (it already holds it), acquired time unchanged",
+  "actual": {
+   "error": "PGRST202 Could not find the function public.wo_lock_acquire(p_company, p_session, p_ttl_s, p_wo) in the schema cache"
+  },
+  "result": "FAIL"
+ }
+]
