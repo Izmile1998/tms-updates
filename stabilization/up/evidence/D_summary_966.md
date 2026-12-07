@@ -59,4 +59,4 @@ alternately under the same conditions). Sign-in cycles: the real isolated test b
   ~100 ms and redraws in ~300 ms.
 * Browser Find (Ctrl+F) only finds Work Orders rows that are in view; the list's own search box searches all of them.
 * Ctrl+click does not add a line to an invoice selection (965 and 966 alike; not changed).
-* Penske invoice PDF (0034531196) is not on this machine; needed for stage F's financial check.
+* Penske November invoice PDF is not on this machine; needed for stage F's financial check.
