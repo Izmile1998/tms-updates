@@ -1,0 +1,9 @@
+{
+"b": "1.0.961",
+"d": "Dec 7",
+"h": "Large invoices and work order lists open faster",
+"noimg": 1,
+"i": [
+{"t": "improved", "x": "Invoices with hundreds or thousands of lines, and long Work Orders lists, now show the first rows right away and add the rest a moment later. Totals, filters, sorting, selection and exports still use every row."}
+]
+}

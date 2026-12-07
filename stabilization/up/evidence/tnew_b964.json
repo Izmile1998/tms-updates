@@ -1,0 +1,389 @@
+[
+ {
+  "id": "N1a",
+  "area": "NEW-01",
+  "test": "A reviews the first charge, B reverses the order of the two 588295 charges",
+  "expected": "review stays on the $1,627.55 charge",
+  "actual": [
+   {
+    "desc": "first charge",
+    "total": 1627.55,
+    "stOv": "ok"
+   },
+   {
+    "desc": "continuation",
+    "total": 832.93,
+    "stOv": null
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N1b",
+  "area": "NEW-01",
+  "test": "Two computers review different charges of the same unit while the order changes",
+  "expected": "first charge ok, continuation bad, 3 rows",
+  "actual": [
+   {
+    "desc": "first charge",
+    "stOv": "ok"
+   },
+   {
+    "desc": "continuation",
+    "stOv": "bad"
+   },
+   {
+    "desc": "rental",
+    "stOv": null
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N1c",
+  "area": "NEW-01",
+  "test": "Two identical legitimate charges (same toll twice); one is reviewed while the list is reordered",
+  "expected": "2 toll charges kept, exactly 1 reviewed",
+  "actual": [
+   {
+    "desc": "Toll I-80",
+    "stOv": null
+   },
+   {
+    "desc": "Toll I-80",
+    "stOv": "ok"
+   },
+   {
+    "desc": "rental",
+    "stOv": null
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N1d",
+  "area": "NEW-01",
+  "test": "Stored ids: A reviews a charge while B corrects its amount and reorders",
+  "expected": "one row with review ok and amount 1600; 2 rows",
+  "actual": [
+   {
+    "desc": "first charge",
+    "total": 1600,
+    "stOv": "ok"
+   },
+   {
+    "desc": "continuation",
+    "total": 832.93,
+    "stOv": null
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N1e",
+  "area": "NEW-01",
+  "test": "One computer has stored ids (and reviews), the other has none (older copy, reordered + reviews)",
+  "expected": "3 rows, no duplicates, both reviews on the right rows",
+  "actual": [
+   {
+    "desc": "first charge",
+    "stOv": null,
+    "lid": true
+   },
+   {
+    "desc": "continuation",
+    "stOv": "bad",
+    "lid": true
+   },
+   {
+    "desc": "rental",
+    "stOv": "ok",
+    "lid": true
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N1f",
+  "area": "NEW-01",
+  "test": "Computed id: same in any order; review, dispute, substitute and type label do not change it",
+  "expected": "equal ids",
+  "actual": {
+   "m1": {
+    "first charge": "cripx25.588295.1",
+    "continuation": "cyhr6ip.588295.1",
+    "rental": "c12pvdlj.585512.1"
+   },
+   "m2": {
+    "rental": "c12pvdlj.585512.1",
+    "continuation": "cyhr6ip.588295.1",
+    "first charge": "cripx25.588295.1"
+   },
+   "reviewed_same": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2a",
+  "area": "NEW-02",
+  "test": "B deleted the continuation charge; A (saving now) reviewed it",
+  "expected": "stays deleted; A's reviewed copy kept for review",
+  "actual": {
+   "rows": [
+    "first charge",
+    "rental"
+   ],
+   "review_items": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2b",
+  "area": "NEW-02",
+  "test": "A (saving now) deleted the charge; B reviewed it meanwhile",
+  "expected": "stays deleted; B's reviewed copy kept for review (not silently lost)",
+  "actual": {
+   "rows": [
+    "first charge",
+    "rental"
+   ],
+   "review_items": [
+    "bad"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2c",
+  "area": "NEW-02",
+  "test": "Deleted on one computer, amount changed on the other",
+  "expected": "stays deleted; changed copy kept for review",
+  "actual": {
+   "rows": [
+    "continuation",
+    "rental"
+   ],
+   "review_items": [
+    1500
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2d",
+  "area": "NEW-02",
+  "test": "Deleted on one computer, description edited on the other",
+  "expected": "stays deleted; edited copy kept for review",
+  "actual": {
+   "rows": [
+    "first charge",
+    "continuation"
+   ],
+   "review_items": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2e",
+  "area": "NEW-02",
+  "test": "Deleted on one computer, rows reordered on the other",
+  "expected": "stays deleted, no review item, other 2 rows kept",
+  "actual": {
+   "rows": [
+    "first charge",
+    "continuation"
+   ],
+   "review_items": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N2f",
+  "area": "NEW-02",
+  "test": "Historical rows (no stored ids): remote delete vs local review",
+  "expected": "stays deleted; copy kept for review",
+  "actual": {
+   "rows": [
+    "first charge",
+    "rental"
+   ],
+   "review_items": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3a",
+  "area": "NEW-03",
+  "test": "Record deleted on the server while this computer missed the live DELETE; full check",
+  "expected": "removed here (and logged)",
+  "actual": {
+   "removed": [
+    "db:oldlist"
+   ],
+   "still_in_base": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3b",
+  "area": "NEW-03",
+  "test": "Same, quick check only (no values, no row count)",
+  "expected": "nothing removed until the full check",
+  "actual": {
+   "removed": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3c",
+  "area": "NEW-03",
+  "test": "Full check fails (network error)",
+  "expected": "nothing removed; failure logged",
+  "actual": {
+   "removed": 0,
+   "log": [
+    "background re-check failed: TypeError: Failed to fetch (1 so far)"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3d",
+  "area": "NEW-03",
+  "test": "Full check answered with a server error",
+  "expected": "nothing removed; failure logged",
+  "actual": {
+   "removed": 0,
+   "log": [
+    "background re-check failed: server error (1 so far)"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3e",
+  "area": "NEW-03",
+  "test": "Full check answer cut off by the server row limit (5 of 9 rows)",
+  "expected": "nothing removed; logged as incomplete",
+  "actual": {
+   "removed": [],
+   "log": [
+    "full check incomplete (5 of 9 rows); nothing removed"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3f",
+  "area": "NEW-03",
+  "test": "The missing record has an unsent change on this computer",
+  "expected": "kept (the save decides)",
+  "actual": {
+   "removed": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3g",
+  "area": "NEW-03",
+  "test": "Account lost access (server returns no rows at all)",
+  "expected": "nothing removed",
+  "actual": {
+   "removed": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3h",
+  "area": "NEW-03",
+  "test": "Seven of ten records missing at once",
+  "expected": "nothing removed; logged",
+  "actual": {
+   "removed": 0,
+   "log": [
+    "the server no longer has 7 of 10 records this computer has; too many to remove automatically, nothing removed"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3i",
+  "area": "NEW-03",
+  "test": "Keys the check leaves out on purpose (locks, files, estimates, sync logs) and another company",
+  "expected": "only db:oldlist removed",
+  "actual": {
+   "removed": [
+    "westmore/db:oldlist"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N3j",
+  "area": "NEW-03",
+  "test": "User switches company while the full check is running",
+  "expected": "nothing applied or removed",
+  "actual": {
+   "applied": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N4a",
+  "area": "NEW-04",
+  "test": "Two server versions in the same millisecond stay different",
+  "expected": "different tokens",
+  "actual": [
+   "1796428800.123456",
+   "1796428800.123999"
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N4b",
+  "area": "NEW-04",
+  "test": "Own save echo: written as ...542Z, read back as ...542+00:00 / ...542000+00:00",
+  "expected": "same token",
+  "actual": [
+   "1796646006.542000",
+   "1796646006.542000",
+   "1796646006.542000",
+   "1796646006.542000"
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N4c",
+  "area": "NEW-04",
+  "test": "Other time zone offset, same instant",
+  "expected": "same token",
+  "actual": [
+   "1796646006.542000",
+   "1796646006.542000"
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "N4d",
+  "area": "NEW-04",
+  "test": "Quick check: a newer version saved in the same millisecond as the one this computer has",
+  "expected": "fetched and applied",
+  "actual": {
+   "applied": [
+    "db:workorders"
+   ],
+   "requests": 2
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "N4e",
+  "area": "NEW-04",
+  "test": "Quick check right after own saves (times recorded in the ...Z form)",
+  "expected": "nothing downloaded (1 request)",
+  "actual": {
+   "requests": 1
+  },
+  "result": "PASS"
+ }
+]

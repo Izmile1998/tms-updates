@@ -1,0 +1,11 @@
+{
+"b": "1.0.958",
+"d": "Dec 5",
+"h": "Sync downloads only what changed",
+"noimg": 1,
+"i": [
+{"t": "improved", "x": "Every 90 seconds, and whenever you come back to the app, it used to download all of the company's records again (about 2.9 MB for Westmore). It now checks which records changed and downloads only those. A full check still runs every 15 minutes."},
+{"t": "improved", "x": "Other computers' sync logs are no longer downloaded at sign-in or with every live update. Management → Logs still shows them when you open it."},
+{"t": "fix", "x": "Two re-checks can no longer run at the same time (for example when the window gets focus and becomes visible together)."}
+]
+}

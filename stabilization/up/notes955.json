@@ -1,0 +1,52 @@
+{
+"b": "1.0.955",
+"d": "Dec 5",
+"h": "Safer saving when several computers change the same thing",
+"noimg": 1,
+"i": [
+{
+"t": "fix",
+"x": "When many computers save the same list at the same moment, your change now waits and tries again instead of being written over theirs."
+},
+{
+"t": "fix",
+"x": "Changes made while offline are combined with what others saved meanwhile after the app restarts, instead of putting back their old values."
+},
+{
+"t": "fix",
+"x": "A work order deleted on another computer is no longer brought back by an edit made here; your edit is kept under Sync details so you can restore it if needed."
+},
+{
+"t": "fix",
+"x": "Two people changing their own settings (theme, card choices, column widths) at the same time no longer undo each other."
+},
+{
+"t": "improved",
+"x": "When the same field was changed on two computers, your version is kept under Sync details (click the cloud status) with both values, and you can choose which one to keep."
+},
+{
+"t": "fix",
+"x": "Changing something and changing it straight back no longer uploads the first change anyway."
+},
+{
+"t": "fix",
+"x": "An open work order now says when it was changed or deleted on another computer. Saving it keeps their changes to fields you did not touch, and asks when you both changed the same field."
+},
+{
+"t": "fix",
+"x": "Two people opening the same work order at the same moment: one of them now gets it read-only a few seconds later instead of both editing it."
+},
+{
+"t": "improved",
+"x": "The cloud status says what is really happening: waiting, busy, offline, files not loaded, or changes to review. It never says Synced while something is still waiting."
+},
+{
+"t": "fix",
+"x": "Changes waiting to upload are kept for the person who made them; another person signing in on the same computer does not send them. Removals are kept too, and a full computer storage is reported."
+},
+{
+"t": "fix",
+"x": "Penske contract invoices: two rows for the same unit are no longer merged into one when two computers review the invoice at the same time."
+}
+]
+}

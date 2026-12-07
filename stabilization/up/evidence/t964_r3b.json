@@ -1,0 +1,143 @@
+[
+ {
+  "id": "M8",
+  "test": "Migration interrupted by leaving the page 5\u2013250 ms after opening (6 items, 4.4 M characters), then reopened",
+  "expected": "every item identical after the next start, whatever the moment of interruption; nothing left behind in browser storage",
+  "actual": [
+   {
+    "abort_after_ms": 5,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 25,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 60,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 120,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 1,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 250,
+    "in_localStorage_at_abort": 0,
+    "in_idb_at_abort": 6,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "M9",
+  "test": "Moving the trucks list fails (local database refuses), next start it works",
+  "expected": "the failed item stays in browser storage and the app still reads it; next start moves it; both identical",
+  "actual": {
+   "first": {
+    "ok": true,
+    "mig": {
+     "moved": 1,
+     "verified": 1,
+     "kept": 1,
+     "failed": 1,
+     "late": 1
+    }
+   },
+   "left_first": [
+    "classic_tms_demo_v2_westmore_trucks"
+   ],
+   "app_first": [
+    6000,
+    86
+   ],
+   "second": {
+    "ok": true,
+    "mig": {
+     "moved": 1,
+     "verified": 1,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    }
+   },
+   "left_second": [],
+   "identical": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M10",
+  "test": "A save and a removal happen while the local database is still loading (load delayed 1.5 s)",
+  "expected": "the save made during loading wins over the older stored copy; the removed item stays removed; untouched items unchanged; same after another restart; v964Ready() waits for the load",
+  "actual": {
+   "ready_when_written": false,
+   "v964Ready_waited_ms": 736,
+   "right_after": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ],
+   "after_restart": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ]
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "M11",
+  "test": "Rollback: 964 queues a change it cannot send, the computer goes back to 963, then forward to 964 again",
+  "expected": "963 finds the queued change and sends it; 963 shows the data (from the database); back on 964 the 963 edit is there",
+  "actual": {
+   "queue_kept_in_browser_storage_by_964": true,
+   "on_963": {
+    "build": "1.0.963",
+    "server_po": "PO-QUEUED-IN-964",
+    "wos_on_screen": 3,
+    "po_on_screen": "PO-QUEUED-IN-964",
+    "status": "\u2601 All changes saved",
+    "errors": []
+   },
+   "back_on_964": {
+    "build": "1.0.964",
+    "w1_notes": "edited in 963 after rollback",
+    "mig": {
+     "moved": 6,
+     "verified": 6,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "status": "\u2601 All changes saved"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M12",
+  "test": "Build checks: the storage layer is the first script of the page; sign-in waits for it; key listings include the local database",
+  "expected": "storage layer inside the document <head> before any other script; await v964Ready() before signInWithPassword; 3 key listings use v964Keys()",
+  "actual": {
+   "layer_offset": 57,
+   "first_script_is_layer": true,
+   "signin_waits": true,
+   "v964Keys_uses": 3
+  },
+  "result": "PASS"
+ }
+]

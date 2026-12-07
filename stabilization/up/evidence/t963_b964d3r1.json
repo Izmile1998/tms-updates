@@ -1,0 +1,29 @@
+[
+ {
+  "id": "D3",
+  "area": "Phase 2.2",
+  "test": "An older version left \"delete the whole invoice list\" waiting; the app restarts",
+  "expected": "not sent, set aside for diagnosis, invoices intact here and on the server, nothing waiting",
+  "actual": {
+   "server_invoices": 12,
+   "here": 12,
+   "set_aside": [
+    "db:leaseInv: a waiting request (from before an update) to delete a whole shared list"
+   ],
+   "waiting": [
+    "westmore/db:drivers",
+    "westmore/db:trailers",
+    "westmore/db:loads",
+    "westmore/db:cases",
+    "westmore/db:invoices",
+    "westmore/db:expenses",
+    "westmore/db:settlements",
+    "westmore/db:permcfg",
+    "westmore/db:permreq",
+    "westmore/db:truckLast"
+   ],
+   "status": "\u2601 Uploading 10 changes\u2026"
+  },
+  "result": "FAIL"
+ }
+]

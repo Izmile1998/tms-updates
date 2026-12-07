@@ -1,0 +1,17 @@
+[
+ {
+  "id": "RB3",
+  "test": "A computer used with 963 has a change waiting; 964 opens",
+  "expected": "setup: 963 signs in with W2",
+  "actual": {
+   "signed_in": false,
+   "start_error": "Page.goto: Timeout 30000ms exceeded.",
+   "alerts": [],
+   "errs": [],
+   "wos": [],
+   "status": ""
+  },
+  "result": "FAIL",
+  "database": "real isolated Supabase branch"
+ }
+]

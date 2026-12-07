@@ -1,0 +1,14 @@
+PASS Close right after typing: saved to the cloud
+PASS Switch to another estimate before autosave: the first is still saved
+PASS Save refused by the server: clear message, never "Saved" — Could not save: 500. Your changes are kept on this computer; trying ag
+PASS …tries again and saves once possible — Saved
+PASS Refresh right after typing: the change is there after reopening (and saved)
+PASS After refreshing, your own estimate opens editable at once (not "open elsewhere")
+PASS Reset, then reopen: the reset version is what opens
+PASS Regular user: can delete their own estimates (not the shared older ones) — 2
+PASS Double-click on Use This Invoice makes one estimate
+PASS View only: no Use This Invoice / Add invoice type — [False, False]
+PASS View only: can open a saved estimate
+PASS View only: nothing can be changed
+PASS View only: can download the PDF
+SUMMARY 13 / 13

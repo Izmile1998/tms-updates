@@ -1,0 +1,53 @@
+[
+ {
+  "id": "RB1",
+  "test": "964, browser storage full of other data: sign in to the real test database and edit a work order",
+  "expected": "sign-in works, no pop-up, the edit is on the server, status \"All changes saved\"",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242836
+   },
+   "signed_in": true,
+   "sign_in_secs": 26.4,
+   "alerts": [],
+   "start_error": "",
+   "save_ok": true,
+   "settled": true,
+   "server_notes": "real full-storage 964",
+   "status": "\u2601 All changes saved",
+   "layer": {
+    "ok": true,
+    "full": false,
+    "over": [
+     "tms937-alive:68a330df-9738-43e5-8755-37e9973b21cf",
+     "classic_tms_v9_companies",
+     "classic_tms_v9_demo_users",
+     "tms_login_theme",
+     "tms_login_names_v1",
+     "classic_tms_theme_v14_westmore",
+     "tms_device_id"
+    ]
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RB2",
+  "test": "963 (before), same full storage: sign in to the real test database and edit a work order",
+  "expected": "reference only: 963 is expected to fail here (this is the problem 964 fixes)",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242836
+   },
+   "signed_in": false,
+   "sign_in_secs": 82.5,
+   "alerts": [],
+   "start_error": ""
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]

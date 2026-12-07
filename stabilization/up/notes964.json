@@ -1,0 +1,11 @@
+{
+"b": "1.0.964",
+"d": "Dec 7",
+"h": "More room on each computer",
+"noimg": 1,
+"i": [
+{"t": "fix", "x": "Computers whose browser storage was full (\"Computer storage is full\") have room again: large data (records, the local safety copy, the sync log and the review list) now lives in the app's own local database, which holds far more. It is moved over automatically the first time this version opens, and each item is checked before the old copy is removed."},
+{"t": "improved", "x": "Changes waiting to upload stay where older versions can read them, so going back to an earlier version never loses them."},
+{"t": "improved", "x": "If this computer cannot store data, the status bar and Sync details say so, and your changes still go to the database."}
+]
+}

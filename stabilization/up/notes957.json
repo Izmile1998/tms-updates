@@ -1,0 +1,24 @@
+{
+"b": "1.0.957",
+"d": "Dec 5",
+"h": "Every button stays reachable at any window size; Ctrl+F; your own column widths",
+"noimg": 1,
+"i": [
+{
+"t": "fix",
+"x": "Windows can no longer be made so narrow that tool bar buttons are cut off (AAA Lease Reports, Invoice Reports, Toll Reports, User Accounts, Companies)."
+},
+{
+"t": "new",
+"x": "Ctrl+F puts the cursor in the search box of the window you are working in."
+},
+{
+"t": "improved",
+"x": "Column widths in the Truck Database, PTI, Chains and Ready Units are now kept for each user instead of being shared by everyone."
+},
+{
+"t": "improved",
+"x": "Buttons and fields that used the browser's default font now use the app's font."
+}
+]
+}

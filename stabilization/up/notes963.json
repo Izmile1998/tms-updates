@@ -1,0 +1,12 @@
+{
+"b": "1.0.963",
+"d": "Dec 7",
+"h": "Safer, smarter syncing",
+"noimg": 1,
+"i": [
+{"t": "fix", "x": "A shared list (invoices, work orders, trucks and so on) can never be deleted because it is missing on one computer. The computer gets the newest copy from the database instead."},
+{"t": "improved", "x": "When two people change the same thing, the change that was actually made last is kept, using the database's own clock. An older change typed while offline can no longer overwrite a newer saved one; it is kept for reference instead. Different fields of the same record are always combined."},
+{"t": "improved", "x": "Sync details only asks you about real problems. Choices you make there are confirmed with the database before they are marked done."},
+{"t": "improved", "x": "Plain status messages: 'All changes saved', 'Uploading 1 change…', 'No internet connection', '1 change could not be saved'."}
+]
+}

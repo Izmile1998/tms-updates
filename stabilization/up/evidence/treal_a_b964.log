@@ -1,0 +1,10 @@
+﻿RA1 PASS Two users edit different work orders at the same moment (both online) | {"server_W1": "A1", "server_W2": "B2", "A_sees_W2": "B2", "B_sees_W1": "A1"}
+RA2 PASS Different fields of the same work order (B offline) | {"vendor": "V-A", "notes": "B notes", "B_open_items": []}
+RA3 PASS Older offline edit (made 10 min earlier) arrives after a newer confirmed edit | {"server_po": "PO-A-NEWER", "B_items": [{"n": "mxdgk92im388", "key": "db:workorders", "id": "W2", "kind": "field", "open": true, "ref": true, "need": false, "state": "", "done": "", "fields": ["po"], "mine": {"po": "PO-B-OLD"}, "theirs": {"po": "PO-A-NEWER"}}], "B_status": "\u2601 All changes saved"
+RA4 PASS B saw A's PO through the live feed (server commit time known), then edited the same field offline | {"commit_time_seen_by_B": {"ms": 1796659369311, "tok": "1796659368.958000"}, "server_W3_po": "B-later", "server_W1_po": "unrelated", "B_items": []}
+RA5 PASS Same invoice total changed on two computers seconds apart | {"server_total": 555.55, "B_items": [{"n": "mxdgm27hhenx", "key": "db:leaseInv", "id": "li00", "kind": "field", "open": true, "ref": false, "need": true, "state": "", "done": "", "fields": ["total"], "mine": {"total": 777.77}, "theirs": {"total": 555.55}}], "B_status": "\u2601 All changes saved \u00
+RA6 PASS A small list is deleted on the server while B is offline (live DELETE missed); B reconnects, full check | {"before": 2, "after": null, "invoices": 12}
+RA7 PASS Old "delete the whole invoice list" waiting from a previous version; app restarts. Also: a raw delete request sent straight to the database | {"server_invoices": 12, "set_aside": ["db:leaseInv"], "waiting": [], "raw_delete_result": {"error": "Blocked: db:leaseInv (12 items) cannot be deleted", "code": "P0001"}}
+RA8 PASS Same account signed in on two computers: computer 1 saves | {"computer2_sees": "from computer 1", "computer1_clock_samples": 2}
+RA9 PASS B's connection drops (like sleep); A saves; B comes back | {"B_sees": "while B was away", "live": false}
+RA10 PASS "Use my change" on a kept value, real database | {"right_after": "pending", "end": "done", "server_po": "PO-B-OLD"}

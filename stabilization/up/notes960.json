@@ -1,0 +1,12 @@
+{
+"b": "1.0.960",
+"d": "Dec 7",
+"h": "Safer invoice charges and catching up on missed deletions",
+"noimg": 1,
+"i": [
+{"t": "fix", "x": "Each invoice charge now keeps its own identity. Sorting or reordering charges of the same truck can no longer move a review or dispute onto the wrong charge."},
+{"t": "fix", "x": "A charge deleted on one computer no longer comes back because someone else reviewed or changed it at the same time. The other change is kept under Sync details, where you can put the charge back if it was deleted by mistake."},
+{"t": "fix", "x": "If a computer missed a deletion while it was asleep or offline, the 15-minute full check now removes that record there too. It only does this when the check came back complete, and never more than a few records at once."},
+{"t": "fix", "x": "Two changes saved within the same millisecond are no longer mistaken for one."}
+]
+}

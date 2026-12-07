@@ -1,0 +1,75 @@
+[
+ {
+  "id": "M1",
+  "test": "First start of 964 on a computer with ~4.6 MB of 963 data (6,000 work orders, 86 trucks, 1 MB safety copy, sync log, review list)",
+  "expected": "all 6 large items moved and verified (checksum) to the local database and removed from browser storage; locks, small settings and the upload queue stay; every value reads back identical; the app loads 6,000 WOs / 86 trucks",
+  "actual": {
+   "storage_layer": {
+    "ok": true,
+    "err": "",
+    "mig": {
+     "moved": 6,
+     "verified": 6,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 428,
+    "earlyMiss": []
+   },
+   "left_in_localStorage": {
+    "tms_login_names_v1": 39,
+    "classic_tms_demo_v2_westmore_wo_edit_lock_W1": 39,
+    "tms_cloud_outbox_v1": 119,
+    "tms_fresh_start_v1": 1,
+    "tms937-alive:2b571923-f73a-4767-a0ca-046558c7b7ad": 13
+   },
+   "in_indexeddb": {
+    "__v964_meta": 93,
+    "classic_tms_demo_v2_westmore": 2773720,
+    "classic_tms_demo_v2_westmore_listdata": 26,
+    "classic_tms_demo_v2_westmore_trucks": 4559,
+    "tms_local_backup_westmore": 1000008,
+    "tms_sync_log_westmore": 105891,
+    "tms_sync_review_v1_westmore": 74
+   },
+   "values_identical": true,
+   "app": {
+    "wos": 6000,
+    "trucks": 86
+   },
+   "open_ms": 470,
+   "errors": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M2",
+  "test": "Restart after migration; an edit saved and the window closed at once; an edit followed by reload",
+  "expected": "second start moves nothing and loads from the local database; both edits are there after reopening",
+  "actual": {
+   "second_start": {
+    "ok": true,
+    "mig": {
+     "moved": 0,
+     "verified": 0,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 376
+   },
+   "values_same_as_before": true,
+   "save_6000_wos": {
+    "ok": true,
+    "ms": 3
+   },
+   "after_close": "work order history 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "after_reload": [
+    "work order history 6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    6000
+   ]
+  },
+  "result": "FAIL"
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "id": "D3",
+  "area": "Phase 2.2",
+  "test": "An older version left \"delete the whole invoice list\" waiting; the app restarts",
+  "expected": "not sent, set aside for diagnosis, invoices intact here and on the server, nothing waiting",
+  "actual": {
+   "server_invoices": 12,
+   "here": 12,
+   "set_aside": [
+    "db:leaseInv: a waiting request (from before an update) to delete a whole shared list"
+   ],
+   "waiting": [],
+   "status": "\u2601 All changes saved"
+  },
+  "result": "PASS"
+ }
+]

@@ -1,0 +1,16 @@
+{
+"b": "1.0.956",
+"d": "Dec 5",
+"h": "Estimates and AAA Lease Reports no longer slow the app down over the day; Chains opens again",
+"noimg": 1,
+"i": [
+{
+"t": "fix",
+"x": "Opening and closing Estimates or AAA Lease Reports no longer leaves a hidden copy of the window in memory each time."
+},
+{
+"t": "fix",
+"x": "Chains opens even when a truck has no chain information yet (it showed an error before)."
+}
+]
+}

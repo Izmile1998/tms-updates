@@ -1,0 +1,9 @@
+PASS 0. Existing estimates moved into their own records, nothing lost — ['old0', 'old1', 'old2']
+PASS    …each keeps its own page layout
+PASS    …the old shared list is kept untouched as a backup
+PASS    …and it is done once (marked) — {'at': '2026-12-07T16:31:10.123Z', 'by': 'izzy', 'n': 3}
+PASS 1. Same invoice type at the same time: two separate estimates with their own UUIDs — ('80b4dcd1-7cd6-49cc-ab72-9324f76a4bc1', '90f2c79e-f2a5-4a59-aa19-7a8d5a8d10ce')
+PASS    …each owned by its user, own working copy of the layout, template untouched
+PASS    …different estimate numbers — ('44', '43')
+PASS    …and each only sees their own
+PASS    …no conflict popups — ([], [])

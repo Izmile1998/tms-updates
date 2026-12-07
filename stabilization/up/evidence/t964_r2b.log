@@ -1,0 +1,80 @@
+﻿M3 FAIL Browser storage completely full of other data (Wade/Damon case); sign in with 2,500 work orders, edit one, restart | {"963": {"junk": {"junkKeys": 29, "totalChars": 5242817}, "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota."}, "964": {"junk": {"junkKeys": 29, "totalChars": 5242817}, "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_v9_demo_users' exceeded the quota."}}
+M4 FAIL Browser storage full; a change cannot reach the database; the app is closed and reopened | {"963": {"FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota.", "server_po_after_restart": ""}, "964": {"FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_v9_demo_users' exceeded the quota.", "server_po_after_restart": ""}}
+M5 FAIL Local database quota forced to 300 KB (CDP Storage.overrideQuotaForOrigin); 1 MB safety copy waiting to move; edit + restart | {"start": {"ok": true, "mig": {"moved": 2, "verified": 2, "kept": 0, "failed": 0, "late": 0}, "full": false, "err": ""}, "save": {"ok": true, "ms": 2}, "after_edit": {"full": false, "writeErr": ""}, "status": "\u2601 All changes saved", "details_local_db": ["Local database"], "backup_identical": false, "server_has_edit": "tiny quota edit", "local_after_restart": "tiny quota edit"}
+python : Traceback (most recent call last):
+At line:1 char:333
++ ... NG='utf-8'; python -u t964.py r2b M3,M4,M5,M6,M7,M8,M9,M10,M11 *> ..\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 313, in <module>
+    if __name__ == '__main__': asyncio.run(main())
+                               ~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 720, in 
+run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 208, in main
+    seed(n_wo=1500); pc = await start(br, ctx)
+                          ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 70, in start
+    await pc.start(br, ctx); pc.dialogs = dialogs
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\Desktop\PCS\tools\tmulti.py", line 38, in start
+    await 
+self.ev(f"""(async()=>{{cloud.sb=window.__MOCK;cloud.on=true;cloud.me='{self.uid}';cloud.profile={{role:'{'admin' if 
+self.admin else 'user'}',email:'{self.user}@westmore.test',full_name:'{self.user.title()}',active:true}};
+    ...<2 lines>...
+      window.__pops=[];setInterval(()=>{{const m=document.querySelector('.est-host .modal.on 
+.mTxt');if(m&&!window.__pops.includes(m.textContent))window.__pops.push(m.textContent);}},60);return 1}})()""")
+  File "C:\Users\USER\Desktop\PCS\tools\tmulti.py", line 46, in ev
+    async def ev(self, c): return await self.pg.evaluate("c=>window.__ev(c)", c)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_generated.py", 
+line 16713, in evaluate
+    await self._impl_obj.evaluate(
+        expression=expression, arg=mapping.to_impl(arg)
+    )
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\page.py", line 894, 
+in evaluate
+    return await self._main_frame.evaluate(expression=expression, arg=arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\frame.py", line 380, 
+in evaluate
+    result = await self._channel.evaluateExpression(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 387, in finish
+    raise e from None
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\utils\zones.py", line 
+58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting 
+the value of 'classic_tms_v9_demo_users' exceeded the quota.
+    at SP.setItem (http://localhost:8765/index.html:54:15)
+    at cloudApply (http://localhost:8765/index.html:10437:148)
+    at cloudApply (http://localhost:8765/index.html:20935:64)
+    at cloudApply (http://localhost:8765/index.html:29180:64)
+    at cloudPull (http://localhost:8765/index.html:10976:31)
+    at async cloudPull (http://localhost:8765/index.html:24694:55)
+    at async eval (eval at window.__ev (http://localhost:8765/index.html:24034:16), <anonymous>:3:11)
+    at async <anonymous>:381:23

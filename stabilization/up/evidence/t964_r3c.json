@@ -1,0 +1,22 @@
+[
+ {
+  "id": "M10",
+  "test": "A save and a removal happen while the local database is still loading (load delayed 1.5 s)",
+  "expected": "the save made during loading wins over the older stored copy; the removed item stays removed; untouched items unchanged; same after another restart; v964Ready() waits for the load",
+  "actual": {
+   "ready_when_written": false,
+   "v964Ready_waited_ms": 613,
+   "right_after": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ],
+   "after_restart": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ]
+  },
+  "result": "PASS"
+ }
+]

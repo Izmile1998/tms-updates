@@ -1,0 +1,71 @@
+﻿M1 PASS First start of 964 on a computer with ~4.6 MB of 963 data (6,000 work orders, 86 trucks, 1 MB safety copy, sync log, review list) | {"storage_layer": {"ok": true, "err": "", "mig": {"moved": 6, "verified": 6, "kept": 0, "failed": 0, "late": 0}, "loadMs": 420, "earlyMiss": []}, "left_in_localStorage": {"tms_login_names_v1": 39, "classic_tms_demo_v2_westmore_wo_edit_lock_W1": 39, "tms937-alive:d27793d1-aff9-4953-b0ce-36ed6b73d7a1": 13, "tms_cloud_outbox_v1": 119, "tms_fresh_start_v1": 1}, "in_indexeddb": {"__v964_meta": 93, "classic_tms_demo_v2_westmore": 2773720, "classic_tms_demo_v2_westmore_listdata": 26, "classic_tms_demo_v2_westmore_trucks": 4559, "tms_local_backup_westmore": 1000008, "tms_sync_log_westmore": 105891, "t
+M2 PASS Restart after migration; an edit saved and the window closed at once; an edit followed by reload | {"second_start": {"ok": true, "mig": {"moved": 0, "verified": 0, "kept": 0, "failed": 0, "late": 0}, "loadMs": 396}, "values_same_as_before": true, "save_6000_wos": {"ok": true, "ms": 19}, "after_close": "edited right before closing", "after_reload": ["edited then reload", 6000]}
+M3 PASS Browser storage completely full of other data (Wade/Damon case); sign in with 2,500 work orders, edit one, restart | {"963": {"junk": {"junkKeys": 29, "totalChars": 5242817}, "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota."}, "964": {"junk": {"junkKeys": 29, "totalChars": 5242817}, "status_after_signin": "\u2601 Uploading 9 changes\u2026", "save": {"ok": true, "ms": 34}, "status_after_edit": "\u2601 All changes saved", "dialogs": [], "server_has_edit": true, "local_copy_after_restart_wos": 2500, "details_storage": ["Computer storage", "Local database", "Large data (records, safety copy, sync
+M4 PASS Browser storage full; a change cannot reach the database; the app is closed and reopened | {"963": {"FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota.", "server_po_after_restart": ""}, "964": {"status_while_db_refuses": "\u2601 Uploading 11 changes\u2026", "queue_in_local_db": true, "server_po_after_restart": "PO-QUEUED-964", "status_after_restart": "\u2601 All changes saved"}}
+M5 PASS Local database quota forced to 300 KB (CDP Storage.overrideQuotaForOrigin); 1 MB safety copy waiting to move; edit + restart | {"start": {"ok": true, "mig": {"moved": 1, "verified": 1, "kept": 1, "failed": 1, "late": 1}, "full": false, "err": "moving tms_local_backup_westmore failed: QuotaExceededError"}, "save": {"ok": true, "ms": 1}, "after_edit": {"full": false, "writeErr": ""}, "status": "\u2601 All changes saved", "details_local_db": ["Local database", "Large data (records, safety copy, sync log) is kept in the app's local database. 1 item(s) could not be moved and stay in the older storage."], "backup_identical": true, "server_has_edit": "tiny quota edit", "local_after_restart": "tiny quota edit"}
+M6 PASS Both the local database (300 KB quota) and browser storage are full; edit a work order | {"save": {"ok": true, "ms": 16}, "layer": {"full": true, "writeErr": "QuotaExceededError: QuotaExceededError"}, "status": "\u2601 All changes saved \u00b7 computer storage is full, newest changes are only in this window (all saved in the database)", "dialogs": [], "details_local_db": ["Local database", "Could not write to this computer (QuotaExceededError: QuotaExceededError). The newest changes are only in this window; they are saved in the database."], "server_has_edit": "nowhere to store"}
+M7 PASS IndexedDB not available in the browser | {"layer": {"ok": false, "ready": true, "err": "IndexedDB is not available in this browser"}, "save": {"ok": true, "ms": 2}, "status": "\u2601 All changes saved \u00b7 computer storage limited", "details_local_db": ["Local database", "Not available (IndexedDB is not available in this browser). The app uses the older, smaller browser storage instead."], "data_in_browser_storage": true, "server": "no idb edit", "errors": []}
+python : Traceback (most recent call last):
+At line:1 char:648
++ ... NG='utf-8'; python -u t964.py r3 *> ..\up\evidence\t964_r3.log; Get-C ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 314, in <module>
+    if __name__ == '__main__': asyncio.run(main())
+                               ~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 720, in 
+run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 237, in main
+    before = await put_ls(ctx, items)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\Desktop\PCS\tools\t964.py", line 46, in put_ls
+    pg = await seedpage(ctx); await pg.evaluate("o=>{localStorage.setItem('tms_fresh_start_v1','1');for(const k in 
+o)localStorage.setItem(k,o[k]);}", items)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_generated.py", 
+line 16713, in evaluate
+    await self._impl_obj.evaluate(
+        expression=expression, arg=mapping.to_impl(arg)
+    )
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\page.py", line 894, 
+in evaluate
+    return await self._main_frame.evaluate(expression=expression, arg=arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\frame.py", line 380, 
+in evaluate
+    result = await self._channel.evaluateExpression(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 387, in finish
+    raise e from None
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\utils\zones.py", line 
+58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting 
+the value of 'classic_tms_demo_v2_westmore' exceeded the quota.
+    at eval (eval at evaluate (:370:30), <anonymous>:1:82)
+    at UtilityScript.evaluate (<anonymous>:377:18)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

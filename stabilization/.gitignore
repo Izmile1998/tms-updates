@@ -1,0 +1,5 @@
+# Test-branch connection details and password: never commit
+real/env.json
+**/env.json
+*.env
+.env*

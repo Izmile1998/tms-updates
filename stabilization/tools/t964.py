@@ -1,0 +1,314 @@
+"""Release B (1.0.964) tests: large local data in IndexedDB. One browser context = one computer; the strict stand-in
+(mocksb.py) is the database. The 1.0.963 test copy is served on the same origin as v963.html, so before/after and
+rollback use the real 963 code on the same computer storage.
+usage: python t964.py <label> [ids]     (h/index.html = 964 test copy, h/v963.html = 963 test copy)"""
+import asyncio, json, sys, time
+import tmulti as T
+from playwright.async_api import async_playwright
+LABEL = sys.argv[1]; ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
+BASE = 'http://localhost:8765/'; U964 = BASE + 'index.html'; U963 = BASE + 'v963.html'; SEEDP = BASE + 'seed.html'
+EV = 'C:/Users/USER/Desktop/PCS/up/evidence/'
+OUT = EV + f't964_{LABEL}.json'; RES = []; SHOTS = EV + 'shots964/'
+import os; os.makedirs(SHOTS, exist_ok=True)
+CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+LSP = 'classic_tms_demo_v2_'; ST = LSP + 'westmore'; OUTBOX = 'tms_cloud_outbox_v1'
+def rec(i, name, expected, actual, ok):
+    RES.append({'id': i, 'test': name, 'expected': expected, 'actual': actual, 'result': 'PASS' if ok else 'FAIL'})
+    print(i, 'PASS' if ok else 'FAIL', name, '|', json.dumps(actual)[:600], flush=True); json.dump(RES, open(OUT, 'w'), indent=1)
+def want(i): return ONLY is None or i in ONLY
+TS = '2026-12-05T10:00:00.000Z'
+USERS = [{'company': 'westmore', 'username': 'izzy', 'email': 'izzy@test.local', 'role': 'Master', 'status': 'Active'}]
+def wo(i, **k):
+    w = {'id': i, 'unit': '585512', 'truck': '585512', 'unitType': 'Truck', 'status': 'Open', 'opened': '2026-12-05', 'notes': 'orig ' + 'n' * 300, 'vendor': 'V0', 'po': '', 'problem': 'p', 'lines': [], 'services': [], 'files': [], '_cid': 'c-' + i}
+    w.update(k); return w
+def seed(n_wo=3):
+    rows = [{'company': 'westmore', 'key': 'db:workorders', 'value': [wo('W%d' % i) for i in range(1, n_wo + 1)]},
+            {'company': 'westmore', 'key': 'trucks', 'value': [{'truck': '585512', 'status': 'Active', 'odom': '271,934'}]},
+            {'company': '_global', 'key': 'users', 'value': USERS}]
+    for r in rows: r.setdefault('updated_by', 'seed'); r.setdefault('updated_at', TS)
+    T.cfg(reset=1, delay=20, echo_delay=60, lose_next=0, fail_all=0, fail_writes=0, race_next=0, late_full_select=0, max_rows=0, rows=rows)
+def swo(i):
+    for r in T.http('/dump')['rows']:
+        if r['key'] == 'db:workorders': return next((w for w in r['value'] if w['id'] == i), None)
+# ---------- page helpers ----------
+HJS = "window.__H=t=>{if(t==null)return null;let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36)+':'+t.length;};"
+IDBDUMP = """async()=>{if(indexedDB.databases){const L=await indexedDB.databases();if(!L.some(d=>d.name==='pcs_tms_local_v1'))return null;}
+ const db=await new Promise((r,j)=>{const q=indexedDB.open('pcs_tms_local_v1');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});
+ if(!db.objectStoreNames.contains('kv')){db.close();return {};}
+ const os=db.transaction('kv').objectStore('kv');const keys=await new Promise(r=>{const q=os.getAllKeys();q.onsuccess=()=>r(q.result);});
+ const vals=await new Promise(r=>{const q=os.getAll();q.onsuccess=()=>r(q.result);});db.close();
+ const o={};keys.forEach((k,i)=>{const v=vals[i]||{};o[k]={len:(v.v||'').length,h:v.h||''};});return o;}"""
+LSDUMP = "()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=(Storage.prototype.getItem.call(localStorage,k)||'').length;}return o;}"
+async def newctx(br): return await br.new_context(viewport={'width': 1500, 'height': 900})
+async def seedpage(ctx):
+    pg = await ctx.new_page(); await pg.goto(SEEDP); await pg.evaluate(HJS); return pg
+async def put_ls(ctx, items):
+    pg = await seedpage(ctx); await pg.evaluate("o=>{localStorage.setItem('tms_fresh_start_v1','1');for(const k in o)localStorage.setItem(k,o[k]);}", items)
+    h = await pg.evaluate("ks=>{const o={};ks.forEach(k=>o[k]=__H(localStorage.getItem(k)));return o;}", list(items)); await pg.close(); return h
+async def fill_junk(ctx, leave=0):
+    """fill localStorage with unrelated junk until it is full, then free `leave` characters"""
+    pg = await seedpage(ctx)
+    n = await pg.evaluate("""leave=>{let n=0,sz=262144;const c='j'.repeat(sz);
+      while(sz>=64){try{localStorage.setItem('junk_'+n,c.slice(0,sz));n++;}catch(e){sz=sz>>1;}}
+      let fr=0;for(let i=n-1;i>=0&&fr<leave;i--){const k='junk_'+i;fr+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k);}
+      let tot=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);tot+=k.length+(localStorage.getItem(k)||'').length;}return {junkKeys:n,totalChars:tot};}""", leave)
+    await pg.close(); return n
+async def openraw(ctx, url=U964, init=None):
+    """open the app without signing in and wait for the storage layer"""
+    pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+    if init: await pg.add_init_script(init)
+    await pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith('http://localhost') else r.abort())
+    t = time.time(); await pg.goto(url, wait_until='domcontentloaded')
+    if url == U964: await pg.evaluate("()=>v964Ready()")
+    await pg.evaluate(HJS); pg._errs = errs; pg._open_ms = round((time.time() - t) * 1000); return pg
+async def start(br, ctx, url=U964):
+    T.URL = url; pc = T.PC('A', 'izzy', 'uid-a', admin=True)
+    dialogs = []
+    def ondlg(d):
+        dialogs.append(d.message[:200]); asyncio.ensure_future(d.dismiss())
+    ctx.on('page', lambda p: p.on('dialog', ondlg))
+    await pc.start(br, ctx); pc.dialogs = dialogs
+    await pc.pg.evaluate(HJS); return pc
+async def aev(pg, js): return await pg.evaluate('c=>window.__ev(c)', '(()=>{' + js + '})()')
+async def ev(pc, js): return await pc.ev("(()=>{" + js + "})()")
+async def status(pc): return await ev(pc, "try{cloudStatusPaint();}catch(e){}return (document.getElementById('cloudStat')||{}).textContent||''")
+async def settle(pc, ms=15000):
+    t = time.time()
+    while time.time() - t < ms / 1000:
+        if await pc.ev("cloud.pending.size===0&&!cloud._flushing"): return True
+        await pc.pg.wait_for_timeout(250)
+    return False
+async def details(pc):
+    await ev(pc, "cloudReport();return 1"); await pc.pg.wait_for_timeout(400)
+    return await ev(pc, "const e=document.getElementById('v955Sync');return e?e.innerText:''")
+async def edit_wo(pc, i, js): return await ev(pc, "const w=db.workorders.find(x=>x.id===" + json.dumps(i) + ");" + js + ";const t=performance.now();const ok=save();cloudFlushNow();return {ok,ms:Math.round(performance.now()-t)}")
+def bigdb(n):  # a realistic large company record: n work orders
+    return "(n=>{const db={drivers:[],trailers:[],loads:[],cases:[],invoices:[],expenses:[],settlements:[],workorders:[]};for(let i=0;i<n;i++)db.workorders.push({id:'L'+i,unit:'5855'+(i%90),status:'Closed',notes:'work order history '+i+' '+'x'.repeat(320),vendor:'Vendor '+(i%40),lines:[{d:'part',q:1,p:12.5}]});return JSON.stringify(db);})(" + str(n) + ")"
+async def mkbig(ctx):
+    pg = await seedpage(ctx)
+    v = await pg.evaluate("()=>({db:" + bigdb(6000) + ",trucks:JSON.stringify(Array.from({length:86},(_, i)=>({truck:String(273000+i),status:'Active',odom:String(100000+i)}))),bk:'{\"b\":\"'+'k'.repeat(1000000)+'\"}',log:JSON.stringify(Array.from({length:400},(_, i)=>({ts:'2026-12-0'+(i%9+1),key:'db:workorders',localN:i,note:'x'.repeat(200)}))),rev:JSON.stringify([{n:'r1',key:'db:workorders',id:'W2',open:true,mine:{po:'P'}}])})")
+    await pg.close(); return v
+def bigitems(v):
+    return {ST: v['db'], ST + '_trucks': v['trucks'], ST + '_listdata': '{"carrierslist":["A","B"]}', 'tms_local_backup_westmore': v['bk'],
+            'tms_sync_log_westmore': v['log'], 'tms_sync_review_v1_westmore': v['rev'],
+            ST + '_wo_edit_lock_W1': '{"user":"izzy","expires":9999999999999}', 'tms_login_names_v1': '{"westmore":{"izzy":"izzy@test.local"}}',
+            OUTBOX: json.dumps({'westmore/db:workorders': {'company': 'westmore', 'key': 'db:workorders', 'value': [], 'u': 'uid-a', 'pending': True}})}
+BIG = [ST, ST + '_trucks', ST + '_listdata', 'tms_local_backup_westmore', 'tms_sync_log_westmore', 'tms_sync_review_v1_westmore']
+SMALL = [ST + '_wo_edit_lock_W1', 'tms_login_names_v1', OUTBOX]
+
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(executable_path=CHROME, headless=True)
+        big = None
+        # ---------------- M1 migration ----------------
+        if want('M1') or want('M2'):
+            ctx = await newctx(br); big = await mkbig(ctx); items = bigitems(big); before = await put_ls(ctx, items)
+            pg = await openraw(ctx)
+            V = await pg.evaluate("({ok:V964.ok,err:V964.err,mig:V964.mig,loadMs:V964.loadMs,earlyMiss:V964.earlyMiss})")
+            ls = await pg.evaluate(LSDUMP); idb = await pg.evaluate(IDBDUMP)
+            after = await pg.evaluate("ks=>{const o={};ks.forEach(k=>o[k]=__H(localStorage.getItem(k)));return o;}", list(items))
+            app = await aev(pg, "loadCompany('westmore');return {wos:db.workorders.length,trucks:trucksData.length}")
+            same = all(before[k] == after[k] for k in items)
+            okk = V['ok'] and V['mig']['moved'] == 6 and V['mig']['failed'] == 0 and not any(k in ls for k in BIG) and all(k in ls for k in SMALL) \
+                and all(k in idb and idb[k]['h'] == before[k] for k in BIG) and same and app == {'wos': 6000, 'trucks': 86}
+            rec('M1', 'First start of 964 on a computer with ~4.6 MB of 963 data (6,000 work orders, 86 trucks, 1 MB safety copy, sync log, review list)',
+                'all 6 large items moved and verified (checksum) to the local database and removed from browser storage; locks, small settings and the upload queue stay; every value reads back identical; the app loads 6,000 WOs / 86 trucks',
+                {'storage_layer': V, 'left_in_localStorage': ls, 'in_indexeddb': {k: idb[k]['len'] for k in idb}, 'values_identical': same, 'app': app, 'open_ms': pg._open_ms, 'errors': pg._errs}, okk)
+            await pg.close()
+            # ---------------- M2 restart + edit right before closing ----------------
+            if want('M2'):
+                pg = await openraw(ctx)
+                V2 = await pg.evaluate("({ok:V964.ok,mig:V964.mig,loadMs:V964.loadMs})")
+                again = await pg.evaluate("ks=>{const o={};ks.forEach(k=>o[k]=__H(localStorage.getItem(k)));return o;}", BIG)
+                r = await aev(pg, "loadCompany('westmore');db.workorders[5].notes='edited right before closing';const t=performance.now();const ok=save();return {ok,ms:Math.round(performance.now()-t)}")
+                await pg.close()  # closes immediately (pagehide)
+                pg = await openraw(ctx)
+                kept = await aev(pg, "loadCompany('westmore');return db.workorders[5].notes")
+                r2 = await aev(pg, "db.workorders[6].notes='edited then reload';save();return 1")
+                await pg.reload(wait_until='domcontentloaded'); await pg.evaluate("()=>v964Ready()")
+                kept2 = await aev(pg, "loadCompany('westmore');return [db.workorders[6].notes,db.workorders.length]")
+                rec('M2', 'Restart after migration; an edit saved and the window closed at once; an edit followed by reload',
+                    'second start moves nothing and loads from the local database; both edits are there after reopening',
+                    {'second_start': V2, 'values_same_as_before': all(again[k] == before[k] for k in BIG), 'save_6000_wos': r, 'after_close': kept, 'after_reload': kept2},
+                    V2['ok'] and V2['mig']['moved'] == 0 and all(again[k] == before[k] for k in BIG) and kept == 'edited right before closing' and kept2 == ['edited then reload', 6000])
+                await pg.close()
+            await ctx.close()
+        # ---------------- M3 full browser storage (Wade/Damon) — 963 vs 964 ----------------
+        if want('M3'):
+            out = {}
+            async def m3(ver, url, ctx, junk):
+                pc = await start(br, ctx, url)
+                st0 = await status(pc)
+                r = await edit_wo(pc, 'W2', "w.notes='full-storage edit "+ver+"'"); await settle(pc, 20000); await pc.pg.wait_for_timeout(1200)
+                st1 = await status(pc); txt = await details(pc)
+                await pc.pg.screenshot(path=SHOTS + f'M3_full_storage_{ver}.png')
+                server = (swo('W2') or {}).get('notes')
+                await pc.pg.close(); pc2 = await start(br, ctx, url)
+                local_after = await ev(pc2, "loadCompany('westmore');return (db.workorders.find(x=>x.id==='W2')||{}).notes")
+                out[ver] = {'junk': junk, 'status_after_signin': st0, 'save': r, 'status_after_edit': st1, 'dialogs': pc.dialogs[:4], 'server_has_edit': server == 'full-storage edit ' + ver,
+                            'local_copy_after_restart_wos': await ev(pc2, "return db.workorders.length"), 'details_storage': [l for l in txt.split('\n') if 'storage' in l.lower() or 'Local database' in l][:4],
+                            'v964': await ev(pc2, "return window.V964?{ok:V964.ok,full:V964.full,outboxInIdb:V964.outboxInIdb}:null")}
+            for ver, url in (('963', U963), ('964', U964)):
+                seed(n_wo=2500); ctx = await newctx(br); junk = await fill_junk(ctx, leave=0)
+                try: await m3(ver, url, ctx, junk)
+                except Exception as e:
+                    out[ver] = {'junk': junk, 'FAILED': str(e).split('\n')[0][:300]}
+                    for pg in ctx.pages:
+                        try: await pg.screenshot(path=SHOTS + f'M3_full_storage_{ver}.png'); break
+                        except Exception: pass
+                await ctx.close()
+            b = out['964']
+            rec('M3', 'Browser storage completely full of other data (Wade/Damon case); sign in with 2,500 work orders, edit one, restart',
+                '963: sign-in / saving fails (storage full). 964: no pop-up, the edit is saved locally and in the database, all 2,500 WOs on this computer after restart',
+                out, 'FAILED' not in b and b['server_has_edit'] and not b['dialogs'] and b['save']['ok'] and b['local_copy_after_restart_wos'] == 2500 and 'full' not in b['status_after_edit'].lower())
+        # ---------------- M4 upload queue when browser storage is full + restart ----------------
+        if want('M4'):
+            out = {}
+            async def m4(ver, url, ctx):
+                pc = await start(br, ctx, url); await settle(pc)
+                T.cfg(fail_all=1)
+                await edit_wo(pc, 'W3', "w.po='PO-QUEUED-"+ver+"'"); await pc.pg.wait_for_timeout(2500)
+                st = await status(pc); inidb = await ev(pc, "return window.V964?V964.outboxInIdb:null")
+                await pc.pg.close(); T.cfg(fail_all=0)
+                pc2 = await start(br, ctx, url); await settle(pc2, 20000); await pc2.pg.wait_for_timeout(1500)
+                out[ver] = {'status_while_db_refuses': st, 'queue_in_local_db': inidb, 'server_po_after_restart': (swo('W3') or {}).get('po'), 'status_after_restart': await status(pc2)}
+            for ver, url in (('963', U963), ('964', U964)):
+                seed(); ctx = await newctx(br); await fill_junk(ctx, leave=0)
+                try: await m4(ver, url, ctx)
+                except Exception as e: out[ver] = {'FAILED': str(e).split('\n')[0][:300], 'server_po_after_restart': (swo('W3') or {}).get('po')}
+                T.cfg(fail_all=0); await ctx.close()
+            rec('M4', 'Browser storage full; a change cannot reach the database; the app is closed and reopened',
+                '963: change only in memory, lost after restart. 964: the queue is kept in the local database and the change reaches the database after restart',
+                out, out['964'].get('queue_in_local_db') is True and out['964'].get('server_po_after_restart') == 'PO-QUEUED-964')
+        # ---------------- M5 tiny quota (CDP) ----------------
+        if want('M5'):
+            seed(); ctx = await newctx(br); sp = await seedpage(ctx); cdp = await ctx.new_cdp_session(sp)
+            await cdp.send('Storage.overrideQuotaForOrigin', {'origin': 'http://localhost:8765', 'quotaSize': 300000})  # page kept open: the override lasts while the session does
+            if big is None: big = await mkbig(ctx)
+            before = await put_ls(ctx, {ST + '_trucks': big['trucks'], 'tms_local_backup_westmore': big['bk']})
+            rp = await openraw(ctx)  # before signing in (sign-in rewrites the safety copy)
+            V = await rp.evaluate("({ok:V964.ok,mig:V964.mig,full:V964.full,err:V964.err})")
+            bk = await rp.evaluate("()=>__H(localStorage.getItem('tms_local_backup_westmore'))"); await rp.close()
+            pc = await start(br, ctx)
+            r = await edit_wo(pc, 'W1', "w.notes='tiny quota edit'"); await settle(pc); await pc.pg.wait_for_timeout(800)
+            V2 = await ev(pc, "return {full:V964.full,writeErr:V964.writeErr}"); st = await status(pc); txt = await details(pc)
+            await pc.pg.screenshot(path=SHOTS + 'M5_tiny_quota.png')
+            await pc.pg.close(); pc2 = await start(br, ctx)
+            local = await ev(pc2, "loadCompany('westmore');return (db.workorders.find(x=>x.id==='W1')||{}).notes")
+            rec('M5', 'Local database quota forced to 300 KB (CDP Storage.overrideQuotaForOrigin); 1 MB safety copy waiting to move; edit + restart',
+                'the 1 MB item cannot move and stays readable in browser storage (no loss); writes that do not fit fall back to browser storage; the edit is in the database and on this computer after restart',
+                {'start': V, 'save': r, 'after_edit': V2, 'status': st, 'details_local_db': [l for l in txt.split('\n') if 'Local database' in l or 'could not be moved' in l][:3],
+                 'backup_identical': bk == before['tms_local_backup_westmore'], 'server_has_edit': (swo('W1') or {}).get('notes'), 'local_after_restart': local},
+                V['ok'] and V['mig']['failed'] >= 1 and bk == before['tms_local_backup_westmore'] and (swo('W1') or {}).get('notes') == 'tiny quota edit' and local == 'tiny quota edit')
+            await ctx.close()
+        # ---------------- M6 tiny quota AND browser storage full ----------------
+        if want('M6'):
+            seed(); ctx = await newctx(br); sp = await seedpage(ctx); cdp = await ctx.new_cdp_session(sp)
+            await cdp.send('Storage.overrideQuotaForOrigin', {'origin': 'http://localhost:8765', 'quotaSize': 300000})
+            await fill_junk(ctx, leave=0)
+            seed(n_wo=1500); pc = await start(br, ctx)
+            r = await edit_wo(pc, 'W1', "w.notes='nowhere to store'"); await settle(pc, 20000); await pc.pg.wait_for_timeout(1500)
+            V = await ev(pc, "return {full:V964.full,writeErr:V964.writeErr}"); st = await status(pc); txt = await details(pc)
+            await pc.pg.screenshot(path=SHOTS + 'M6_nowhere_to_store.png')
+            rec('M6', 'Both the local database (300 KB quota) and browser storage are full; edit a work order',
+                'no pop-up; status says computer storage is full and that everything is saved in the database; Sync details explains; the edit reaches the database',
+                {'save': r, 'layer': V, 'status': st, 'dialogs': pc.dialogs[:3], 'details_local_db': [l for l in txt.split('\n') if 'Local database' in l or 'Could not write' in l][:3], 'server_has_edit': (swo('W1') or {}).get('notes')},
+                V['full'] and 'computer storage is full' in st and not pc.dialogs and (swo('W1') or {}).get('notes') == 'nowhere to store')
+            await ctx.close()
+        # ---------------- M7 IndexedDB unavailable ----------------
+        if want('M7'):
+            seed(); ctx = await newctx(br)
+            await ctx.add_init_script("try{Object.defineProperty(window,'indexedDB',{get:()=>undefined,configurable:true});}catch(e){}")
+            pc = await start(br, ctx)
+            V = await ev(pc, "return {ok:V964.ok,ready:V964.ready,err:V964.err}")
+            r = await edit_wo(pc, 'W1', "w.notes='no idb edit'"); await settle(pc); st = await status(pc); txt = await details(pc)
+            await pc.pg.screenshot(path=SHOTS + 'M7_no_indexeddb.png')
+            inls = await ev(pc, "return Storage.prototype.getItem.call(localStorage,'" + ST + "')!=null")
+            rec('M7', 'IndexedDB not available in the browser', 'the app works exactly like 963 (browser storage); status says computer storage is limited; Sync details explains; the edit reaches the database',
+                {'layer': V, 'save': r, 'status': st, 'details_local_db': [l for l in txt.split('\n') if 'Local database' in l or 'Not available' in l][:3], 'data_in_browser_storage': inls, 'server': (swo('W1') or {}).get('notes'), 'errors': pc.errs[:3]},
+                V['ready'] and not V['ok'] and 'limited' in st and inls and r['ok'] and (swo('W1') or {}).get('notes') == 'no idb edit')
+            await ctx.close()
+        # ---------------- M8 interrupted migration ----------------
+        if want('M8'):
+            res = []
+            for delay in (5, 25, 60, 120, 250):
+                ctx = await newctx(br); pg = await seedpage(ctx)
+                items = await pg.evaluate("()=>{const o={};for(let i=0;i<5;i++)o['" + ST + "_part'+i]=String(i).repeat(600000);o['" + ST + "']=" + bigdb(3000) + ";return o;}"); await pg.close()
+                before = await put_ls(ctx, items)
+                pg = await ctx.new_page(); await pg.goto(U964, wait_until='commit'); await pg.wait_for_timeout(delay)
+                await pg.goto(SEEDP)  # leave the page mid-migration
+                mid = await pg.evaluate(IDBDUMP); midls = [k for k in await pg.evaluate(LSDUMP) if k in items]; await pg.close()
+                pg = await openraw(ctx)
+                after = await pg.evaluate("ks=>{const o={};ks.forEach(k=>o[k]=__H(localStorage.getItem(k)));return o;}", list(items))
+                lsl = [k for k in await pg.evaluate(LSDUMP) if k in items]
+                res.append({'abort_after_ms': delay, 'in_localStorage_at_abort': len(midls), 'in_idb_at_abort': len([k for k in (mid or {}) if k in items]), 'identical_after_restart': all(after[k] == before[k] for k in items), 'left_in_localStorage': len(lsl)})
+                await ctx.close()
+            rec('M8', 'Migration interrupted by leaving the page 5–250 ms after opening (6 items, 4.4 M characters), then reopened',
+                'every item identical after the next start, whatever the moment of interruption; nothing left behind in browser storage', res,
+                all(r['identical_after_restart'] and r['left_in_localStorage'] == 0 for r in res))
+        # ---------------- M9 a move that fails, then succeeds ----------------
+        if want('M9'):
+            ctx = await newctx(br)
+            if big is None: big = await mkbig(ctx)
+            before = await put_ls(ctx, {ST: big['db'], ST + '_trucks': big['trucks']})
+            pg = await openraw(ctx, init="(()=>{const p=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,k){if(String(k).endsWith('_trucks'))throw new DOMException('test: refused','UnknownError');return p.apply(this,arguments);};})()")
+            V = await pg.evaluate("({ok:V964.ok,mig:V964.mig})"); ls1 = [k for k in await pg.evaluate(LSDUMP) if k.startswith(ST)]
+            r1 = await aev(pg, "loadCompany('westmore');return [db.workorders.length,trucksData.length]"); await pg.close()
+            pg = await openraw(ctx)
+            V2 = await pg.evaluate("({ok:V964.ok,mig:V964.mig})"); ls2 = [k for k in await pg.evaluate(LSDUMP) if k.startswith(ST)]
+            after = await pg.evaluate("ks=>{const o={};ks.forEach(k=>o[k]=__H(localStorage.getItem(k)));return o;}", [ST, ST + '_trucks'])
+            rec('M9', 'Moving the trucks list fails (local database refuses), next start it works',
+                'the failed item stays in browser storage and the app still reads it; next start moves it; both identical',
+                {'first': V, 'left_first': ls1, 'app_first': r1, 'second': V2, 'left_second': ls2, 'identical': after == before},
+                V['mig']['failed'] == 1 and ST + '_trucks' in ls1 and r1 == [6000, 86] and V2['mig']['moved'] == 1 and not ls2 and after == before)
+            await ctx.close()
+        # ---------------- M10 writes and removals while the local database is still loading ----------------
+        if want('M10'):
+            ctx = await newctx(br)
+            await put_ls(ctx, {ST: '{"drivers":[],"workorders":[{"id":"v1"}]}', ST + '_listdata': '{"x":1}', ST + '_fuel': '{"f":1}'})
+            pg = await openraw(ctx); await pg.close()  # moved to the local database
+            slow = "(()=>{const d=Object.getOwnPropertyDescriptor(IDBRequest.prototype,'onsuccess');const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(){const r=o.apply(this,arguments);Object.defineProperty(r,'onsuccess',{configurable:true,set(f){d.set.call(r,e=>setTimeout(()=>f.call(r,e),1500));},get(){return d.get.call(r);}});return r;};})()"
+            pg = await ctx.new_page(); await pg.add_init_script(slow); await pg.goto(U964, wait_until='domcontentloaded')
+            during = await pg.evaluate("()=>{const r=V964.ready;localStorage.setItem('" + ST + "','{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}');localStorage.removeItem('" + ST + "_listdata');return r;}")
+            t = time.time(); await pg.evaluate("()=>v964Ready()"); waited = round((time.time() - t) * 1000)
+            now = await pg.evaluate("()=>[localStorage.getItem('" + ST + "'),localStorage.getItem('" + ST + "_listdata'),localStorage.getItem('" + ST + "_fuel')]")
+            await pg.wait_for_timeout(300); await pg.close()
+            pg = await openraw(ctx); later = await pg.evaluate("()=>[localStorage.getItem('" + ST + "'),localStorage.getItem('" + ST + "_listdata'),localStorage.getItem('" + ST + "_fuel'),V964.mig.late]")
+            exp = ['{"drivers":[],"workorders":[{"id":"v2-written-while-loading"}]}', None, '{"f":1}']
+            rec('M10', 'A save and a removal happen while the local database is still loading (load delayed 1.5 s)',
+                'the save made during loading wins over the older stored copy; the removed item stays removed; untouched items unchanged; same after another restart; v964Ready() waits for the load',
+                {'ready_when_written': during, 'v964Ready_waited_ms': waited, 'right_after': now, 'after_restart': later[:3]},
+                (not during) and waited >= 200 and now == exp and later[:3] == exp)  # part of the 1.5 s delay passes while the page loads
+            await ctx.close()
+        # ---------------- M11 rollback to 963 ----------------
+        if want('M11'):
+            seed(); ctx = await newctx(br)
+            pc = await start(br, ctx, U964); await settle(pc)
+            await ev(pc, "localStorage.setItem('tms_local_backup_westmore','{\"b\":1}');return 1")
+            T.cfg(fail_all=1); await edit_wo(pc, 'W2', "w.po='PO-QUEUED-IN-964'"); await pc.pg.wait_for_timeout(2000)
+            q964 = await ev(pc, "return Storage.prototype.getItem.call(localStorage,'tms_cloud_outbox_v1')||''")
+            await pc.pg.close(); T.cfg(fail_all=0)
+            pc3 = await start(br, ctx, U963); await settle(pc3, 20000); await pc3.pg.wait_for_timeout(1500)
+            r963 = {'build': await ev(pc3, "return APP_BUILD"), 'server_po': (swo('W2') or {}).get('po'), 'wos_on_screen': await ev(pc3, "return db.workorders.length"),
+                    'po_on_screen': await ev(pc3, "return (db.workorders.find(x=>x.id==='W2')||{}).po"), 'status': await status(pc3), 'errors': pc3.errs[:3]}
+            await edit_wo(pc3, 'W1', "w.notes='edited in 963 after rollback'"); await settle(pc3); await pc3.pg.close()
+            pc4 = await start(br, ctx, U964); await settle(pc4)
+            r964 = {'build': await ev(pc4, "return APP_BUILD"), 'w1_notes': await ev(pc4, "return (db.workorders.find(x=>x.id==='W1')||{}).notes"), 'mig': await ev(pc4, "return V964.mig"),
+                    'status': await status(pc4)}
+            rec('M11', 'Rollback: 964 queues a change it cannot send, the computer goes back to 963, then forward to 964 again',
+                '963 finds the queued change and sends it; 963 shows the data (from the database); back on 964 the 963 edit is there',
+                {'queue_kept_in_browser_storage_by_964': 'PO-QUEUED-IN-964' in q964, 'on_963': r963, 'back_on_964': r964},
+                'PO-QUEUED-IN-964' in q964 and r963['server_po'] == 'PO-QUEUED-IN-964' and r963['po_on_screen'] == 'PO-QUEUED-IN-964' and r964['w1_notes'] == 'edited in 963 after rollback')
+            await ctx.close()
+        # ---------------- M12 sign-in waits / static checks ----------------
+        if want('M12'):
+            src = open('C:/Users/USER/Desktop/PCS/h/index.html', encoding='utf-8').read()
+            head_pos = src.find('V964: local storage layer'); first_app_script = src.find('<script', src.find('V964: local storage layer') + 10)
+            rec('M12', 'Build checks: the storage layer is the first script of the page; sign-in waits for it; key listings include the local database',
+                'storage layer inside the document <head> before any other script; await v964Ready() before signInWithPassword; 3 key listings use v964Keys()',
+                {'layer_offset': head_pos, 'first_script_is_layer': src.find('<script') < head_pos < first_app_script, 'signin_waits': 'await v964Ready();}catch(e){}\n   const a=await sb.auth.signInWithPassword' in src,
+                 'v964Keys_uses': src.count('window.v964Keys?v964Keys():Object.keys(localStorage)')},
+                0 < head_pos < 400 and 'await v964Ready();}catch(e){}\n   const a=await sb.auth.signInWithPassword' in src and src.count('window.v964Keys?v964Keys():Object.keys(localStorage)') == 3)
+        await br.close()
+    print('SUMMARY', sum(r['result'] == 'PASS' for r in RES), '/', len(RES))
+if __name__ == '__main__': asyncio.run(main())

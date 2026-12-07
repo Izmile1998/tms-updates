@@ -1,0 +1,12 @@
+{
+"b": "1.0.962",
+"d": "Dec 7",
+"h": "Simpler sync: newest change wins, no stuck saves",
+"noimg": 1,
+"i": [
+{"t": "fix", "x": "Some computers kept trying to delete the whole invoice list on the server, which showed as 'Some changes did not save'. A list that is missing on one computer is now never deleted on the server; the computer gets it back from the server instead. The invoices were never lost."},
+{"t": "improved", "x": "When the same thing is changed on two computers, the newest change is kept automatically. You are no longer asked about it. Background mileage and odometer updates no longer show up under Sync details."},
+{"t": "fix", "x": "The buttons in Sync details work again."},
+{"t": "improved", "x": "The status now says 'Uploading 1 change…' instead of an orange 'Saving…'. If something cannot be saved, Sync details says which list and why, and has a 'Try again now' button."}
+]
+}

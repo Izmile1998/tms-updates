@@ -1,0 +1,183 @@
+[
+ {
+  "id": "RA1",
+  "phase": "15.1",
+  "test": "Two users edit different work orders at the same moment (both online)",
+  "expected": "server has both; each computer shows the other's change",
+  "actual": {
+   "server_W1": "A1",
+   "server_W2": "B2",
+   "A_sees_W2": "B2",
+   "B_sees_W1": "A1"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA2",
+  "phase": "4.2/15.2",
+  "test": "Different fields of the same work order (B offline)",
+  "expected": "both changes kept; nothing to review",
+  "actual": {
+   "vendor": "V-A",
+   "notes": "B notes",
+   "B_open_items": []
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA3",
+  "phase": "4.1/15.5",
+  "test": "Older offline edit (made 10 min earlier) arrives after a newer confirmed edit",
+  "expected": "server keeps the newer PO; B's older value kept for reference; B not interrupted",
+  "actual": {
+   "server_po": "PO-A-NEWER",
+   "B_items": [
+    {
+     "n": "mxdgk92im388",
+     "key": "db:workorders",
+     "id": "W2",
+     "kind": "field",
+     "open": true,
+     "ref": true,
+     "need": false,
+     "state": "",
+     "done": "",
+     "fields": [
+      "po"
+     ],
+     "mine": {
+      "po": "PO-B-OLD"
+     },
+     "theirs": {
+      "po": "PO-A-NEWER"
+     }
+    }
+   ],
+   "B_status": "\u2601 All changes saved"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA4",
+  "phase": "4.1/6",
+  "test": "B saw A's PO through the live feed (server commit time known), then edited the same field offline",
+  "expected": "B's later edit wins (it was made after A's, by the server's clock); no item",
+  "actual": {
+   "commit_time_seen_by_B": {
+    "ms": 1796659369311,
+    "tok": "1796659368.958000"
+   },
+   "server_W3_po": "B-later",
+   "server_W1_po": "unrelated",
+   "B_items": []
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA5",
+  "phase": "4.3/15.4",
+  "test": "Same invoice total changed on two computers seconds apart",
+  "expected": "saved total kept; 1 item needs review with both values; status says so",
+  "actual": {
+   "server_total": 555.55,
+   "B_items": [
+    {
+     "n": "mxdgm27hhenx",
+     "key": "db:leaseInv",
+     "id": "li00",
+     "kind": "field",
+     "open": true,
+     "ref": false,
+     "need": true,
+     "state": "",
+     "done": "",
+     "fields": [
+      "total"
+     ],
+     "mine": {
+      "total": 777.77
+     },
+     "theirs": {
+      "total": 555.55
+     }
+    }
+   ],
+   "B_status": "\u2601 All changes saved \u00b7 1 change needs review"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA6",
+  "phase": "8.1/15.11",
+  "test": "A small list is deleted on the server while B is offline (live DELETE missed); B reconnects, full check",
+  "expected": "removed on B too; nothing else touched",
+  "actual": {
+   "before": 2,
+   "after": null,
+   "invoices": 12
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA7",
+  "phase": "2.2/15.22",
+  "test": "Old \"delete the whole invoice list\" waiting from a previous version; app restarts. Also: a raw delete request sent straight to the database",
+  "expected": "not sent, set aside; invoices intact; the database itself refuses the raw delete (server guard kept)",
+  "actual": {
+   "server_invoices": 12,
+   "set_aside": [
+    "db:leaseInv"
+   ],
+   "waiting": [],
+   "raw_delete_result": {
+    "error": "Blocked: db:leaseInv (12 items) cannot be deleted",
+    "code": "P0001"
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA8",
+  "phase": "6",
+  "test": "Same account signed in on two computers: computer 1 saves",
+  "expected": "computer 2 shows the change (not mistaken for its own); computer 1 recognised its own echo and measured the server clock",
+  "actual": {
+   "computer2_sees": "from computer 1",
+   "computer1_clock_samples": 2
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA9",
+  "phase": "8.1/15.28-29",
+  "test": "B's connection drops (like sleep); A saves; B comes back",
+  "expected": "B catches up by itself",
+  "actual": {
+   "B_sees": "while B was away",
+   "live": false
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ },
+ {
+  "id": "RA10",
+  "phase": "5/15.25",
+  "test": "\"Use my change\" on a kept value, real database",
+  "expected": "saving \u2192 confirmed by the database; server has B's value",
+  "actual": {
+   "right_after": "pending",
+   "end": "done",
+   "server_po": "PO-B-OLD"
+  },
+  "result": "PASS",
+  "database": "real isolated Supabase branch"
+ }
+]

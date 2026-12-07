@@ -1,0 +1,74 @@
+﻿RB1 PASS 964, browser storage full of other data: sign in to the real test database and edit a work order | {"junk": {"junkKeys": 29, "totalChars": 5242836}, "signed_in": true, "sign_in_secs": 26.4, "alerts": [], "start_error": "", "save_ok": true, "settled": true, "server_notes": "real full-storage 964", "status": "\u2601 All changes saved", "layer": {"ok": true, "full": false, "over": ["tms937-alive:68a330df-9738-43e5-8755-37e9973b21cf", "classic_tms_v9_companies", "classic_tms_v9_demo_users", "tms_login_theme", "tms_login_names_v1", "classic_tms_theme_v14_westmore", "tms_device_id"]}}
+RB2 PASS 963 (before), same full storage: sign in to the real test database and edit a work order | {"junk": {"junkKeys": 29, "totalChars": 5242836}, "signed_in": false, "sign_in_secs": 82.5, "alerts": [], "start_error": ""}
+python : Traceback (most recent call last):
+At line:1 char:333
++ ... NG='utf-8'; python -u treal_b.py b964 *> ..\up\evidence\treal_b_b964. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\USER\Desktop\PCS\real\treal_b.py", line 89, in <module>
+    if __name__ == '__main__': asyncio.run(main())
+                               ~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 720, in 
+run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\USER\Desktop\PCS\real\treal_b.py", line 64, in main
+    await ctx.set_offline(True); await edit(pc, 'W2', "w.po='PO-QUEUED-IN-963'"); await pc.pg.wait_for_timeout(2500)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\Desktop\PCS\real\treal_b.py", line 36, in edit
+    async def edit(pc, i, js): return await pc.js("const w=db.workorders.find(x=>x.id===" + json.dumps(i) + ");" + js 
++ ";const ok=save();cloudFlushNow();return ok")
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/USER/Desktop/PCS/real\realh.py", line 40, in js
+    async def js(self, body): return await self.ev("(()=>{" + body + "})()")
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/USER/Desktop/PCS/real\realh.py", line 39, in ev
+    async def ev(self, c): return await self.pg.evaluate("c=>window.__ev(c)", c)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\async_api\_generated.py", 
+line 16713, in evaluate
+    await self._impl_obj.evaluate(
+        expression=expression, arg=mapping.to_impl(arg)
+    )
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\page.py", line 894, 
+in evaluate
+    return await self._main_frame.evaluate(expression=expression, arg=arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\frame.py", line 380, 
+in evaluate
+    result = await self._channel.evaluateExpression(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 387, in finish
+    raise e from None
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\channel_owner.py", 
+line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python314\Lib\site-packages\playwright\_impl\utils\zones.py", line 
+58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot set properties of undefined (setting 'po')
+    at eval (eval at window.__ev (http://localhost:8791/v963.html:24030:16), <anonymous>:1:54)
+    at eval (eval at window.__ev (http://localhost:8791/v963.html:24030:16), <anonymous>:1:117)
+    at window.__ev (http://localhost:8791/v963.html:29187:16)
+    at eval (eval at evaluate (:370:30), <anonymous>:1:11)
+    at UtilityScript.evaluate (<anonymous>:377:18)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

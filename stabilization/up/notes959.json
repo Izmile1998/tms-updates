@@ -1,0 +1,10 @@
+{
+"b": "1.0.959",
+"d": "Dec 7",
+"h": "Background re-check works again",
+"noimg": 1,
+"i": [
+{"t": "fix", "x": "Since 1.0.958, the quick check every 90 seconds and when you come back to the app was failing silently, so a computer that missed a live update (asleep, Wi-Fi drop) did not catch up until restart. It works again."},
+{"t": "improved", "x": "If the background check ever fails, it is now written to Management → Logs instead of going unnoticed."}
+]
+}

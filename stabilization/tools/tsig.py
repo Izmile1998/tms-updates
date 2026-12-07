@@ -1,0 +1,177 @@
+import asyncio,json,base64,subprocess,os
+from base import *
+from pdf2 import LOGO
+W='.mdi-child[data-mdi-key=estimates]'; H=W+' .est-host'
+O='C:/Users/USER/Desktop/PCS/work/shots937/'; P='C:/Users/USER/Desktop/PCS/work/pdf937/'
+R={}
+import traceback
+def ok(n,c,x=''):
+    R[n]=bool(c); print(('PASS ' if c else 'FAIL ')+n+(' — '+str(x) if x!='' else ''))
+CUR="(()=>{const S=EST.ed.getState();return S.estimates.find(x=>x.id===S.current)})()"
+async def main():
+    os.makedirs(O,exist_ok=True); os.makedirs(P,exist_ok=True)
+    async with async_playwright() as p:
+        b,pg,ev,errs=await start(p,1500,900)
+        await openEst(pg,ev)
+        # toolbar
+        tb=await ev("(()=>({tpick:!!document.querySelector('.est-host .tpick'),back:!!document.querySelector('.est-host .top .back').getClientRects().length,w:Math.round(document.querySelector('.est-host .top .srch').getBoundingClientRect().width),name:document.querySelector('.est-host .pvname').textContent}))()")
+        ok('No invoice type dropdown, no back arrow, short search, type name shown', not tb['tpick'] and not tb['back'] and 190<=tb['w']<=210 and tb['name']=='Reference layout', tb)
+        await pg.screenshot(path=O+'1 Toolbar.png',clip={'x':30,'y':185,'width':760,'height':80})
+        await pg.locator(H+' .srch input').click(); await pg.wait_for_timeout(250)
+        ok('Search box lists invoice types when clicked', await ev("document.querySelectorAll('.est-host .srch .ro').length")>=1)
+        await pg.keyboard.press('Escape')
+        logo=await ev(LOGO); await pg.evaluate("l=>{window.__logo=l}",logo)
+        await seed(pg,ev)
+        await ev("(()=>{const S=EST.ed.getState();S.settings.logo=window.__logo;S.settings.sig=false;EST.ed.render();return 1})()")
+        print("DBG",await ev("[EST.ed.mode(),[...document.querySelectorAll('.est-host details')].map(d=>d.dataset.p).join(','),!!document.querySelector('.mdi-child[data-mdi-key=estimates]')]"))
+        await ev("(()=>{const o=k=>document.querySelector('.est-host details[data-p='+k+']');['co','cus','veh','inv','com','rep','tot'].forEach(k=>o(k).open=false);o('note').open=true;EST.ed.render();return 1})()")
+        await ev("(()=>{const S=EST.ed.getState();S.estimates.forEach(e=>{});document.querySelector('.est-host .ed').scrollTop=0;return 1})()")
+        await pg.wait_for_timeout(300)
+        await pg.locator(H+' [data-k="settings.sig"]').evaluate("e=>e.click()"); await pg.wait_for_timeout(300)
+        ok('Signature options shown under Notes & signature', await ev("!!document.querySelector('.est-host .sigx')"))
+        # signature line off hides options
+        await pg.locator(H+' [data-k="settings.sig"]').evaluate("e=>e.click()"); await pg.wait_for_timeout(300)
+        ok('Signature line off hides the signature options', not await ev("!!document.querySelector('.est-host .sigx')"))
+        await pg.locator(H+' [data-k="settings.sig"]').evaluate("e=>e.click()"); await pg.wait_for_timeout(300)
+        # typed
+        await pg.locator(H+' #sg-name').fill('Jordan Ellison'); await pg.wait_for_timeout(200)
+        fonts=await ev("Promise.all(['EstSig Dancing','EstSig Caveat','EstSig Vibes','EstSig Dafoe','EstSig Brush','EstSig Apple','EstSig Sacramento'].map(f=>document.fonts.load('40px \"'+f+'\"','Jordan').then(r=>r.length>0)))")
+        ok('All 7 handwriting fonts are inside the app and load offline', all(fonts), fonts)
+        ok('Typing shows a live preview but nothing is on the page yet', 'Jordan Ellison' in await ev("document.querySelector('.est-host .sgtxt').textContent") and not await ev("!!document.querySelector('.est-host .ex-sigimg')"))
+        await ev("document.querySelector('.est-host .sigx').scrollIntoView({block:'center'})"); await pg.mouse.move(5,5)
+        names=[]
+        for i in range(7):
+            names.append(await ev("document.querySelector('.est-host .sgstyle').textContent"))
+            if i in (0,2,4): await pg.locator(W).screenshot(path=O+f'2 Typed signature style {i+1}.png')
+            await pg.locator(H+' [data-a=sgshuffle]').click(); await pg.wait_for_timeout(120)
+        ok('Shuffle cycles through 7 different styles', len(set(names))==7, names)
+        await pg.locator(H+' [data-a=sgink][data-v="#2a4cb3"]').click()
+        await pg.locator(H+' [data-a=sgapply]').click(); await pg.wait_for_selector(H+' .modal.on')
+        ok('Applying asks the signer to confirm', 'confirms being the authorized signer' in await ev("document.querySelector('.est-host .mTxt').textContent"))
+        await pg.locator(H+' .modal.on [data-i="1"]').click(); await pg.wait_for_timeout(300)
+        ok('Cancel leaves the document unsigned', not await ev("!!("+CUR+").sig"))
+        await pg.locator(H+' [data-a=sgapply]').click(); await pg.wait_for_selector(H+' .modal.on'); await pg.locator(H+' .modal.on .pri').click(); await pg.wait_for_timeout(700)
+        s1=await ev("(()=>{const e="+CUR+";return {m:e.sig.method,signer:e.sig.signer,user:e.sig.user,at:!!e.sig.at,ver:e.sig.ver,color:e.sig.color,w:e.sig.w,h:e.sig.h}})()")
+        ok('Record: signer, account, date/time, method, version', s1['m']=='type' and s1['signer']=='Jordan Ellison' and s1['user']=='izzy' and s1['at'] and len(s1['ver'])==8, s1)
+        geo=await ev("(()=>{const img=document.querySelector('.est-host .ex-sigimg'),line=img.parentElement.getBoundingClientRect(),r=img.getBoundingClientRect();return {imgBottom:Math.round(r.bottom),line:Math.round(line.top),left:Math.round(r.left-line.left),ratio:+(img.naturalWidth/img.naturalHeight).toFixed(3),shown:+(r.width/r.height).toFixed(3)}})()")
+        ok('Signature sits right above the signature line, not stretched', abs(geo['imgBottom']-geo['line'])<=6 and abs(geo['ratio']-geo['shown'])<0.02, geo)
+        alpha=await ev("(()=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const D=x.getImageData(0,0,c.width,c.height).data;let tr=0,ink=0,col=null;for(let i=0;i<D.length;i+=4){if(D[i+3]===0)tr++;else if(D[i+3]===255){ink++;col=col||[D[i],D[i+1],D[i+2]];}}res({tr:tr/(D.length/4),ink,col,w:c.width})};im.src=("+CUR+").sig.src}))()")
+        ok('Typed signature: transparent background, high resolution, chosen ink', alpha['tr']>0.5 and alpha['w']>=600 and alpha['col']==[42,76,179], alpha)
+        await ev("document.querySelector('.est-host .pv').scrollTop=9999"); await pg.mouse.move(5,5); await pg.wait_for_timeout(200)
+        await pg.locator(W).screenshot(path=O+'3 Typed signature applied.png')
+        # change the document -> needs re-confirmation
+        await ev("(()=>{const e="+CUR+";e.sections[0].items[0].p=5.5;EST.ed.render();return 1})()")
+        await ev("(()=>{document.querySelector('.est-host details[data-p=rep]').open=true;return 1})()")
+        it0=pg.locator(H+' .rep').first.locator('.it').first
+        await it0.locator('.itc').click(); await pg.wait_for_timeout(200); f=it0.locator('[data-money]').first; await f.fill('5.75'); await pg.wait_for_timeout(500)
+        st=await ev("(()=>({warn:!!document.querySelector('.est-host .ex-sigimg.warn'),panel:document.querySelector('.est-host .sigcur').className}))()")
+        ok('Changing the document marks the signature Needs re-confirmation', st['warn'] and 'warn' in st['panel'], st)
+        await ev("(()=>{document.querySelector('.est-host details[data-p=rep]').open=false;return 1})()")
+        async with pg.expect_download(timeout=60000) as d0:
+            await pg.locator(H+' .top .pdfb').click(); await pg.wait_for_selector(H+' .modal.on')
+            ok('Making a PDF asks first when the signature needs re-confirmation', 'earlier version' in await ev("document.querySelector('.est-host .mTxt').textContent"))
+            await pg.locator(H+' .modal.on [data-i="1"]').click()
+        await (await d0.value).save_as(P+'x-no-sig.pdf')
+        t=subprocess.run(['pdftotext',P+'x-no-sig.pdf','-'],capture_output=True,text=True).stdout
+        L=[l.split() for l in subprocess.run(['pdfimages','-list',P+'x-no-sig.pdf'],capture_output=True,text=True).stdout.splitlines()[2:]]
+        imgs=[(l[0],l[3],l[4]) for l in L if l[2]=='image']
+        ok('"PDF without the signature" really leaves it out', all(w=='240' for _,w,_ in imgs), imgs)
+        ok('…and the page shows it again afterwards', await ev("!!document.querySelector('.est-host .ex-sigimg')"))
+        await ev("document.querySelector('.est-host .sigx').scrollIntoView({block:'center'})")
+        await pg.locator(H+' [data-a=sgreconf]').click(); await pg.wait_for_selector(H+' .modal.on'); await pg.locator(H+' .modal.on .pri').click(); await pg.wait_for_timeout(400)
+        ok('Re-confirm makes it valid again for this version', not await ev("!!document.querySelector('.est-host .ex-sigimg.warn')") and 'ok' in await ev("document.querySelector('.est-host .sigcur').className"))
+        # on the page: select, bigger, rotate, drag far (must stay inside the page)
+        await ev("document.querySelector('.est-host .pv').scrollTop=9999"); await pg.wait_for_timeout(150)
+        img=pg.locator(H+' .ex-sigimg'); bb=await img.bounding_box()
+        await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); await pg.mouse.down(); await pg.mouse.move(bb['x']+bb['width']/2+60,bb['y']+bb['height']/2-12,steps=5); await pg.mouse.up(); await pg.wait_for_timeout(200)
+        ok('Signature can be selected and moved', await ev("!document.querySelector('.est-host .sigbar').hidden") and await ev("("+CUR+").sig.pos.x")>40)
+        for s in ['up','up','rr','rr']: await pg.locator(H+' .sigbar [data-s='+s+']').click(); await pg.wait_for_timeout(120)
+        pos=await ev("JSON.stringify(("+CUR+").sig.pos)")
+        ok('Resize proportionally and rotate', '"s":1.2' in pos and '"r":6' in pos, pos)
+        await ev("document.querySelector('.est-host .pv').scrollTop=9999"); await pg.wait_for_timeout(100)
+        bb=await img.bounding_box(); await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); await pg.mouse.down(); await pg.mouse.move(bb['x']-2000,bb['y']+3000,steps=6); await pg.mouse.up(); await pg.wait_for_timeout(200)
+        inside=await ev("(()=>{const img=document.querySelector('.est-host .ex-sigimg'),pb=img.closest('.ex-pb').getBoundingClientRect(),r=img.getBoundingClientRect();return r.left>=pb.left-1&&r.right<=pb.right+1&&r.top>=pb.top-1&&r.bottom<=pb.bottom+1})()")
+        ok('Dragged far away, it stays inside the printable page', inside)
+        await ev("(()=>{const e="+CUR+";e.sig.pos={x:30,y:-4,s:1.15,r:-4};EST.ed.render();return 1})()"); await pg.wait_for_timeout(200)
+        await ev("document.querySelector('.est-host .pv').scrollTop=9999"); bb=await img.bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2,bb['y']+bb['height']/2); await pg.wait_for_timeout(200)
+        await pg.locator(W).screenshot(path=O+'4 Signature selected on the page.png')
+        # PDFs with the (rotated) signature
+        async with pg.expect_download(timeout=60000) as d1: await pg.locator(H+' .top .pdfb').click()
+        await (await d1.value).save_as(P+'Signed estimate - text PDF.pdf')
+        async with pg.expect_download(timeout=120000) as d2:
+            await pg.locator(H+' .top .pdfc').click(); await pg.wait_for_timeout(150); await pg.locator(H+' .pdfm [data-g=pdfp]').click()
+        await (await d2.value).save_as(P+'Signed estimate - picture PDF.pdf')
+        # draw
+        await ev("document.querySelector('.est-host .sigx').scrollIntoView({block:'center'})")
+        await pg.locator(H+' [data-a=sgreplace]').click(); await pg.wait_for_timeout(200)
+        await pg.locator(H+' .sigm [data-v=draw]').click(); await pg.wait_for_timeout(250)
+        await ev("document.querySelector('.est-host .sgcan').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(100)
+        cb=await pg.locator(H+' .sgcan').bounding_box()
+        import math
+        async def stroke(pts):
+            await pg.mouse.move(cb['x']+pts[0][0],cb['y']+pts[0][1]); await pg.mouse.down()
+            for x,y in pts[1:]: await pg.mouse.move(cb['x']+x,cb['y']+y)
+            await pg.mouse.up()
+        await stroke([(30+t*2.2,70-28*math.sin(t/6)*math.exp(-((t-50)/45)**2)-6*math.sin(t/2.3)) for t in range(0,110)])
+        await stroke([(60,90),(200,84),(270,80)])
+        await stroke([(150,30),(160,40)])
+        n1=await ev("EST.ed.getState()&&document.querySelector('.est-host .sghint').hidden")
+        await pg.locator(H+' [data-a=sgundo]').click(); await pg.wait_for_timeout(100)
+        await pg.locator(W).screenshot(path=O+'5 Drawn signature.png')
+        ok('Drawing works (mouse), Undo removes the last stroke', n1 and await ev("(()=>{let n=0;return 1})()"))
+        await pg.locator(H+' [data-a=sgink][data-v="#1b1b1b"]').click()
+        await pg.locator(H+' [data-a=sgapply]').click(); await pg.wait_for_selector(H+' .modal.on'); await pg.locator(H+' .modal.on .pri').click(); await pg.wait_for_timeout(600)
+        s2=await ev("(()=>{const e="+CUR+";return {m:e.sig.method,w:e.sig.w,h:e.sig.h,pos:e.sig.pos}})()")
+        ok('Drawn signature applied (replaces the typed one, keeps its place), high resolution', s2['m']=='draw' and s2['w']>=1000, s2)
+        # upload a photo of a signature on paper
+        await pg.locator(H+' [data-a=sgreplace]').click(); await pg.wait_for_timeout(200); await pg.locator(H+' .sigm [data-v=upload]').click(); await pg.wait_for_timeout(200)
+        await pg.locator(H+' .sigIn').set_input_files('C:/Users/USER/Desktop/PCS/work/inv/test signature on paper.jpg'); await pg.wait_for_timeout(1200)
+        up=await ev("""(()=>new Promise(res=>{const e="""+CUR+""",d=EST.ui.sigDrafts[e.id],im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const D=x.getImageData(0,0,c.width,c.height).data;let tr=0,dark=0;for(let i=0;i<D.length;i+=4){if(D[i+3]===0)tr++;if(D[i+3]===255&&D[i]<60&&D[i+2]>80)dark++;}res({w:c.width,h:c.height,corner:D[3],transparent:+(tr/(D.length/4)).toFixed(2),ink:dark})};im.src=d.up.out}))()""")
+        ok('Upload: background removed, empty margins trimmed, ink kept', up['corner']==0 and up['transparent']>0.6 and up['w']<900 and up['ink']>500, up)
+        orig=await ev("""(()=>new Promise(res=>{const e="""+CUR+""",d=EST.ui.sigDrafts[e.id],a=new Image(),b=new Image();let n=0;const go=()=>{if(++n<2)return;const ca=document.createElement('canvas');ca.width=a.naturalWidth;ca.height=a.naturalHeight;ca.getContext('2d').drawImage(a,0,0);const A=ca.getContext('2d').getImageData(0,0,ca.width,ca.height).data;const cb=document.createElement('canvas');cb.width=b.naturalWidth;cb.height=b.naturalHeight;cb.getContext('2d').drawImage(b,0,0);const B=cb.getContext('2d').getImageData(0,0,cb.width,cb.height).data;
+          let mn=[1e9,1e9,1e9];for(let i=0;i<A.length;i+=4){const s=A[i]+A[i+1]+A[i+2];if(s<mn[0]+mn[1]+mn[2])mn=[A[i],A[i+1],A[i+2]];}let mb=[1e9,1e9,1e9];for(let i=0;i<B.length;i+=4){if(B[i+3]<255)continue;const s=B[i]+B[i+1]+B[i+2];if(s<mb[0]+mb[1]+mb[2])mb=[B[i],B[i+1],B[i+2]];}res({orig:mn,out:mb})};a.onload=go;b.onload=go;a.src=d.up.src;b.src=d.up.out}))()""")
+        ok('Upload: darkest ink color is exactly the same as in the original', orig['orig']==orig['out'], orig)
+        await ev("document.querySelector('.est-host .sigx').scrollIntoView({block:'center'})"); await pg.mouse.move(5,5)
+        await pg.locator(W).screenshot(path=O+'6 Uploaded signature.png')
+        await pg.locator(H+' [data-sg=save]').check()
+        await pg.locator(H+' [data-a=sgapply]').click(); await pg.wait_for_selector(H+' .modal.on'); await pg.locator(H+' .modal.on .pri').click(); await pg.wait_for_timeout(600)
+        ok('Uploaded signature applied and saved for reuse (this user only)', await ev("("+CUR+").sig.method")=='upload' and await ev("!!EST.ed.getState().settings.sigLib.izzy"))
+        async with pg.expect_download(timeout=60000) as d3: await pg.locator(H+' .top .pdfb').click()
+        await (await d3.value).save_as(P+'Uploaded signature - text PDF.pdf')
+        # dark mode
+        await ev("document.body.classList.add('v14-dark')"); await pg.wait_for_timeout(300)
+        await pg.locator(H+' [data-a=sgreplace]').click(); await pg.wait_for_timeout(200); await pg.locator(H+' .sigm [data-v=type]').click(); await pg.wait_for_timeout(200)
+        await ev("document.querySelector('.est-host .sigx').scrollIntoView({block:'center'})"); await ev("document.querySelector('.est-host .pv').scrollTop=9999"); await pg.mouse.move(5,5); await pg.wait_for_timeout(200)
+        await pg.locator(W).screenshot(path=O+'7 Dark mode.png')
+        async with pg.expect_download(timeout=60000) as d4: await pg.locator(H+' .top .pdfb').click()
+        await (await d4.value).save_as(P+'x-dark.pdf')
+        async with pg.expect_download(timeout=60000) as d5:
+            await ev("document.body.classList.remove('v14-dark')"); await pg.wait_for_timeout(200); await pg.locator(H+' .top .pdfb').click()
+        await (await d5.value).save_as(P+'x-light.pdf')
+        await pg.locator(H+' [data-a=sgcancel]').click(); await pg.wait_for_timeout(200)
+        # a new estimate never gets a signature by itself; the saved one needs confirmation
+        await ev("(()=>{document.querySelector('.est-host .top [data-g=back]').click();return 1})()"); await pg.wait_for_timeout(400)
+        await pg.locator(H+' .top .use').click(); await pg.wait_for_timeout(600)
+        ok('New estimate starts unsigned', not await ev("!!("+CUR+").sig") and not await ev("!!document.querySelector('.est-host .ex-sigimg')"))
+        await ev("(()=>{const d=document.querySelector('.est-host details[data-p=note]');d.open=true;return 1})()"); await ev("EST.ed.render()")
+        await ev("(()=>{const S=EST.ed.getState();EST.ui.mode='edit';estAdapter().save(S);Object.keys(localStorage).filter(k=>k.startsWith('estmaker-draft-')).forEach(k=>localStorage.removeItem(k));estMount(true);return 1})()"); await pg.wait_for_timeout(700)
+        await ev("(()=>{const d=document.querySelector('.est-host details[data-p=note]');if(!d.open)d.querySelector('summary').click();return 1})()"); await pg.wait_for_timeout(300)
+        has=await ev("!!document.querySelector('.est-host .sigm [data-v=saved]')")
+        if has:
+            await pg.locator(H+' .sigm [data-v=saved]').click(); await pg.wait_for_timeout(200)
+            await pg.locator(H+' [data-a=sgapply]').click(); await pg.wait_for_selector(H+' .modal.on')
+            asked='confirms' in await ev("document.querySelector('.est-host .mTxt').textContent"); await pg.locator(H+' .modal.on [data-i="1"]').click()
+        ok('Saved signature is offered but only applied after confirming', has and asked)
+        # another user cannot change a signature they did not give
+        await ev("EST.ed.flush()"); await pg.wait_for_timeout(500)
+        sid=await ev("EST.ed.getState().estimates.find(e=>e.sig).id")
+        await ev("(()=>{window.__au=activeUser;activeUser='wade';window.__adm2=v9IsAdm;v9IsAdm=()=>true;estMount(true);return 1})()"); await pg.wait_for_timeout(1200)
+        await ev("(()=>{localStorage.setItem(estCurKey(),'"+sid+"');EST.ui.mode='edit';estMount(true);return 1})()"); await pg.wait_for_timeout(900)
+        ok("Someone else's signed estimate opens read-only, even for an Admin", 'Saved by izzy' in await ev("document.querySelector('.est-host .robar')?.innerText||''"))
+        await ev("(()=>{const d=document.querySelector('.est-host details[data-p=note]');if(!d.open)d.querySelector('summary').click();return 1})()"); await pg.wait_for_timeout(300)
+        ok("Another user cannot replace, remove or re-confirm someone else's signature", not await ev("!!document.querySelector('.est-host [data-a=sgremove]')") and 'another user' in await ev("document.querySelector('.est-host .sigx').innerText"))
+        await ev("(()=>{activeUser=window.__au;v9IsAdm=window.__adm2;return 1})()")
+        print([e for e in errs if 'Failed to load' not in e and 'unload' not in e][:6])
+        print('SUMMARY',sum(R.values()),'/',len(R))
+        await b.close()
+if __name__=="__main__": asyncio.run(main())

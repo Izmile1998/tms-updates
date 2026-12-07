@@ -1,0 +1,75 @@
+[
+ {
+  "id": "M3",
+  "test": "Browser storage completely full of other data (Wade/Damon case); sign in with 2,500 work orders, edit one, restart",
+  "expected": "963: sign-in / saving fails (storage full). 964: no pop-up, the edit is saved locally and in the database, all 2,500 WOs on this computer after restart",
+  "actual": {
+   "963": {
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota."
+   },
+   "964": {
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_v9_demo_users' exceeded the quota."
+   }
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "M4",
+  "test": "Browser storage full; a change cannot reach the database; the app is closed and reopened",
+  "expected": "963: change only in memory, lost after restart. 964: the queue is kept in the local database and the change reaches the database after restart",
+  "actual": {
+   "963": {
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota.",
+    "server_po_after_restart": ""
+   },
+   "964": {
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_v9_demo_users' exceeded the quota.",
+    "server_po_after_restart": ""
+   }
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "M5",
+  "test": "Local database quota forced to 300 KB (CDP Storage.overrideQuotaForOrigin); 1 MB safety copy waiting to move; edit + restart",
+  "expected": "the 1 MB item cannot move and stays readable in browser storage (no loss); writes that do not fit fall back to browser storage; the edit is in the database and on this computer after restart",
+  "actual": {
+   "start": {
+    "ok": true,
+    "mig": {
+     "moved": 2,
+     "verified": 2,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "full": false,
+    "err": ""
+   },
+   "save": {
+    "ok": true,
+    "ms": 2
+   },
+   "after_edit": {
+    "full": false,
+    "writeErr": ""
+   },
+   "status": "\u2601 All changes saved",
+   "details_local_db": [
+    "Local database"
+   ],
+   "backup_identical": false,
+   "server_has_edit": "tiny quota edit",
+   "local_after_restart": "tiny quota edit"
+  },
+  "result": "FAIL"
+ }
+]
