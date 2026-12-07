@@ -2,3 +2,5 @@ G1 PASS S-01 Seven other saves to the same list while one computer saves (6 comp
 G2a PASS S-02 Offline edit (PO) + restart while another computer changed Notes | {"status_while_offline": "\u2601 No internet connection \u2014 8 changes kept on this computer, will upload", "server_po": "B-OFFLINE", "server_notes": "A-NOTES", "B_local": {"id": "SAF-2", "unit": "585512", "truck": "585512", "unitType": "Truck", "status": "O
 G2b PASS S-06 Change PO and change it back before the upload starts | {"server_po": "", "B_po": "", "B_pending": 0}
 G2c PASS S-06 Change PO, and change it back while the first upload is on its way | {"server_po": "", "B_po": ""}
+G3a PASS S-03 Edited offline on B while A deleted it | {"server_has_SAF-4": false, "B_review_entries": 1, "B_kept_notes": "B-EDIT-AFTER-DELETE"}
+G3b PASS S-04 Two users change their own theme at the same time (one offline) | {"server_uiTheme": {"old": {"theme": "classic"}, "izzy": {"theme": "dark"}, "wade": {"theme": "light"}}}

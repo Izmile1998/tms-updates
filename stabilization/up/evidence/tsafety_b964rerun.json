@@ -70,5 +70,37 @@
    "B_po": ""
   },
   "result": "PASS"
+ },
+ {
+  "id": "G3a",
+  "review_item": "S-03",
+  "test": "Edited offline on B while A deleted it",
+  "expected": "stays deleted on the server; B keeps its edit for review (not silently re-created)",
+  "actual": {
+   "server_has_SAF-4": false,
+   "B_review_entries": 1,
+   "B_kept_notes": "B-EDIT-AFTER-DELETE"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3b",
+  "review_item": "S-04",
+  "test": "Two users change their own theme at the same time (one offline)",
+  "expected": "both users' settings kept on the server",
+  "actual": {
+   "server_uiTheme": {
+    "old": {
+     "theme": "classic"
+    },
+    "izzy": {
+     "theme": "dark"
+    },
+    "wade": {
+     "theme": "light"
+    }
+   }
+  },
+  "result": "PASS"
  }
 ]
