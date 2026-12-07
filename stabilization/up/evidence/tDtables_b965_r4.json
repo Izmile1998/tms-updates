@@ -1,0 +1,73 @@
+{
+ "workorders_5000": {
+  "open_ms": 632,
+  "rows": 120,
+  "rows_after_1.5s": 5018,
+  "after_open_nodes": 93053,
+  "after_open_heap_mb": 11.08,
+  "build_list_ms": {
+   "median": 450,
+   "all": [
+    805,
+    480,
+    450,
+    433,
+    422
+   ]
+  },
+  "redraw_at_top_ms": {
+   "median": 561,
+   "all": [
+    853,
+    674,
+    545,
+    561,
+    551
+   ]
+  },
+  "redraw_scrolled_to_end_ms": {
+   "median": 984,
+   "all": [
+    984,
+    977,
+    1037,
+    973,
+    1092
+   ]
+  },
+  "last_visible_row_at_end": "PERF-4302",
+  "rows_in_page": 5018,
+  "records": 5018,
+  "rows_when_printing": 5018
+ },
+ "invoice_1000": {
+  "open_ms": {
+   "median": 121,
+   "all": [
+    108,
+    121,
+    122
+   ]
+  },
+  "redraw_scrolled_ms": {
+   "median": 281,
+   "all": [
+    400,
+    284,
+    270,
+    281,
+    278
+   ]
+  },
+  "rows_in_page": 1000,
+  "nodes": 114636,
+  "heap_mb": 10.7
+ },
+ "baseline_mem": {
+  "nodes": 2325,
+  "heap_mb": 4.35
+ },
+ "page_errors": [
+  "console:Permissions policy violation: unload is not allowed in this document."
+ ]
+}

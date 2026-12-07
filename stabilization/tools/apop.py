@@ -38,7 +38,7 @@ async def boot(p,w=VW,h=VH,dsf=1):
     await ev("""(()=>{document.getElementById('loginCompany').value='westmore';document.getElementById('loginUser').value='izzy';document.getElementById('loginPassword').value='x';cloudOldLogin({preventDefault(){}});return signedIn})()""")
     await pg.wait_for_timeout(600); await clean(pg)
     await ev(SEED()); await ev(MK)
-    await ev("""(async()=>{const bl=await (await fetch('/penske.pdf')).blob();const f=new File([bl],'Invoice_0034531196.pdf',{type:'application/pdf'});LI.dlg={files:[f],lessor:'Auto',kind:'Auto'};await LI.upGo();await new Promise(r=>setTimeout(r,400));return 1})()""")
+    await ev("""(async()=>{const rr=await fetch('/penske.pdf');if(!rr.ok)return 'no-pdf';const bl=await rr.blob();const f=new File([bl],'Invoice_0034531196.pdf',{type:'application/pdf'});LI.dlg={files:[f],lessor:'Auto',kind:'Auto'};await LI.upGo();await new Promise(r=>setTimeout(r,400));return 1})()""")
     await pg.evaluate("c=>window.__ev(c)",ANON)
     await ev("(()=>{[...mdiWindows.values()].forEach(w=>{try{w.el.querySelector('.mdi-title-actions button[data-action=close]').click()}catch(e){}});return 1})()")
     return b,pg,ev,errs

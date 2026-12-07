@@ -1,0 +1,97 @@
+[
+ {
+  "id": "I1",
+  "test": "Invoice with 1,000 lines: rows on screen right after opening and 0.6 s later",
+  "expected": "1,000 rows after 0.6 s",
+  "actual": {
+   "immediately": 120,
+   "after_0.6s": 1000
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "I2",
+  "test": "Summary at the top of the invoice (counts and money) after drawing",
+  "expected": "same text on both builds; data total 12997",
+  "actual": {
+   "summary": "Ryder Penske AAA Lease LLC 1000 record(s) 1000 Charges 1000 Review",
+   "data_total": 12997
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "I3",
+  "test": "Click the first row and press Ctrl+A right after opening",
+  "expected": "all 1,000 selected",
+  "actual": {
+   "selected_keys": 1000,
+   "highlighted_rows": 1000
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "I4",
+  "test": "Row 901 selected while scrolled down; the invoice is redrawn (as after a sync)",
+  "expected": "still selected and highlighted; scroll position kept; 1,000 rows",
+  "actual": {
+   "key": "400020~900",
+   "selected_keys": [
+    "400020~900"
+   ],
+   "highlighted": true,
+   "scroll_before": 24075,
+   "scroll_after": 24075,
+   "rows": 1000
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "I5",
+  "test": "Print started right after opening (beforeprint)",
+  "expected": "1,000 rows on the page when printing starts",
+  "actual": {
+   "rows_at_print": 1000
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "I6",
+  "test": "Click the first row, press Down",
+  "expected": "second row selected; all rows present",
+  "actual": {
+   "rows": 1000,
+   "sel": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "W1",
+  "test": "Work Orders with 5,000 records: rows right after opening and 1.5 s later; last row",
+  "expected": "same row count and same last row on both builds",
+  "actual": {
+   "immediately": 81,
+   "after_1.5s": 1667,
+   "last_row": "PERF-4998 11/01/26 Truck 400198 Synthetic vendor Open $50.00 "
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "W2",
+  "test": "Work Orders scrolled down, list redrawn (as after a sync)",
+  "expected": "scroll position kept",
+  "actual": {
+   "before": 8000,
+   "after": 8000
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "E",
+  "test": "Page errors (excluding blocked external requests)",
+  "expected": "none",
+  "actual": [
+   "console:Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "result": "FAIL"
+ }
+]

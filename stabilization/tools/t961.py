@@ -52,8 +52,9 @@ async def main():
         # W1 work orders 5,000
         await ev("""(()=>{db.workorders=(db.workorders||[]).filter(w=>!/^PERF-/.test(w.id));for(let i=0;i<5000;i++)db.workorders.push({id:'PERF-'+i,unit:String(400000+i%300),truck:String(400000+i%300),status:i%3?'Completed':'Open',date:'2026-1'+(i%2)+'-0'+(1+i%9),opened:'2026-11-01',notes:'',po:'',vendor:'Synthetic vendor',lines:[{code:'L',description:'synthetic',qty:1,rate:50}],services:[],files:[]});return 1})()""")
         w0 = await ev("(()=>{setRibbon('fleet');mdiOpen('workorders');return mdiWindows.get('workorders').el.querySelectorAll('tbody tr').length})()"); await pg.wait_for_timeout(1500)
-        w1 = await ev("mdiWindows.get('workorders').el.querySelectorAll('tbody tr').length"); txt = await ev("(document.getElementById('status')||{}).textContent||''")
-        last = await ev("(()=>{const r=[...mdiWindows.get('workorders').el.querySelectorAll('tbody tr')];return r.length?r[r.length-1].innerText.replace(/\\s+/g,' ').slice(0,80):''})()")
+        # 1.0.966+: the list draws only the rows in view; count the rows the list holds (in the page or ready to be drawn)
+        w1 = await ev("(()=>{const S=mdiWindows.get('workorders').pane.__v966;return S?S.rows.length:mdiWindows.get('workorders').el.querySelectorAll('tbody tr').length})()"); txt = await ev("(document.getElementById('status')||{}).textContent||''")
+        last = await ev("(()=>{const S=mdiWindows.get('workorders').pane.__v966;if(S){const d=document.createElement('tbody');d.innerHTML=S.rows[S.rows.length-1];return [...d.querySelectorAll('td')].map(t=>t.textContent).join('\\t').replace(/\\s+/g,' ').slice(0,80)}const r=[...mdiWindows.get('workorders').el.querySelectorAll('tbody tr')];return r.length?r[r.length-1].innerText.replace(/\\s+/g,' ').slice(0,80):''})()")
         rec('W1', 'Work Orders with 5,000 records: rows right after opening and 1.5 s later; last row', 'same row count and same last row on both builds', {'immediately': w0, 'after_1.5s': w1, 'last_row': last}, w1 >= 1600)
         # W2 scroll down, re-render (as after a sync): position kept
         await ev("(()=>{const t=mdiWindows.get('workorders').el.querySelector('tbody');let n=t.parentElement;while(n&&n.scrollHeight<=n.clientHeight+2)n=n.parentElement;window.__wsc=n;n.scrollTop=8000;return n.scrollTop})()")

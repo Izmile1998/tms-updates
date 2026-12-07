@@ -1,0 +1,269 @@
+[
+ {
+  "id": "V1",
+  "test": "All work orders are in the list",
+  "expected": "5018 rows available (in the page or ready to be drawn)",
+  "actual": {
+   "records": 5018,
+   "available": 5018,
+   "rows_in_page": 5018
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V2",
+  "test": "Top and bottom of the list",
+  "expected": "first rows at the top in list order; the last work order at the bottom",
+  "actual": {
+   "top": [
+    "051",
+    "056",
+    "058"
+   ],
+   "expected_top": [
+    "051",
+    "056",
+    "058"
+   ],
+   "bottom": [
+    "PERF-4997",
+    "PERF-4998",
+    "PERF-4999"
+   ],
+   "expected_bottom": [
+    "PERF-4997",
+    "PERF-4998",
+    "PERF-4999"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V3",
+  "test": "Middle of the list (scrolled half way)",
+  "expected": "the rows on screen are consecutive work orders in list order, about half way",
+  "actual": {
+   "first_on_screen_index": 2510,
+   "on_screen": 36,
+   "consecutive": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V4",
+  "test": "Click a row half way down, scroll to the top and back",
+  "expected": "that work order is selected and highlighted (only that one), also after scrolling away and back",
+  "actual": {
+   "clicked": "PERF-2497",
+   "after_click": {
+    "sel": "PERF-2497",
+    "hl": [
+     "PERF-2497"
+    ]
+   },
+   "after_scrolling_back": {
+    "sel": "PERF-2497",
+    "hl": [
+     "PERF-2497"
+    ]
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V5",
+  "test": "Keyboard: Down, PageDown, End, Home, then Down 45 times",
+  "expected": "next row, 10 further, the last work order, the first one, the 46th; each one visible",
+  "actual": {
+   "got": {
+    "down": "PERF-2498",
+    "pagedown": "PERF-2508",
+    "end": "PERF-4999",
+    "end_visible": true,
+    "home": "051",
+    "home_visible": true,
+    "down45": "PERF-0027",
+    "down45_visible": true
+   },
+   "expected": {
+    "down": "PERF-2498",
+    "pagedown": "PERF-2508",
+    "end": "PERF-4999",
+    "home": "051",
+    "down45": "PERF-0027"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V6",
+  "test": "Enter on the selected work order",
+  "expected": "its detail window opens",
+  "actual": {
+   "selected": "PERF-0027",
+   "open_windows": [
+    "wo-detail:PERF-2497"
+   ]
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "V7",
+  "test": "Double-click a row 80% down",
+  "expected": "its detail window opens",
+  "actual": {
+   "row": "PERF-4001",
+   "open_windows": [
+    "wo-detail:PERF-4001"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V8",
+  "test": "Filter Open, search PERF-0042, then clear both",
+  "expected": "Open only; the one match on screen; all back",
+  "actual": {
+   "open": {
+    "records": 1667,
+    "available": 1667,
+    "all_open": true
+   },
+   "search": {
+    "records": 1,
+    "on_screen": [
+     "PERF-0042"
+    ]
+   },
+   "cleared": {
+    "records": 5018,
+    "available": 1320
+   }
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "V9",
+  "test": "Printing the list (beforeprint / afterprint)",
+  "expected": "all 5018 rows in the page while printing",
+  "actual": {
+   "rows_while_printing": 5018,
+   "rows_after_printing": 5018
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V10",
+  "test": "Row selected 60% down, then the list is redrawn (as after a sync)",
+  "expected": "same position, same rows on screen, same row selected and highlighted",
+  "actual": {
+   "scroll_before": 54206,
+   "scroll_after": 54206,
+   "same_rows_on_screen": true,
+   "selected": "PERF-2998",
+   "highlighted": [
+    "PERF-2998"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V11",
+  "test": "A work order arrives while the list is scrolled",
+  "expected": "it is in the list; nothing else lost",
+  "actual": {
+   "records": 5019,
+   "available": 5019,
+   "in_list": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V12",
+  "test": "Column widths at the top, middle and end of the list",
+  "expected": "the same (within 1 px)",
+  "actual": {
+   "top": [
+    112,
+    89,
+    101,
+    86,
+    176,
+    106,
+    99,
+    628
+   ],
+   "middle": [
+    112,
+    89,
+    101,
+    86,
+    176,
+    106,
+    99,
+    628
+   ],
+   "end": [
+    112,
+    89,
+    101,
+    86,
+    176,
+    106,
+    99,
+    628
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V13",
+  "test": "Window made taller, list scrolled a third down",
+  "expected": "rows fill the whole list area (no blank part)",
+  "actual": {
+   "client": 930,
+   "covered": 932
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "V14",
+  "test": "Work Orders (1,000 records) opened, scrolled and closed 30 times (measured after 10, 20, 30)",
+  "expected": "no growth from 10 to 30 in listeners and DOM nodes; no virtual list held after closing",
+  "actual": {
+   "after_first": {
+    "nodes": 111518,
+    "listeners": 18563,
+    "heap_mb": 12.69
+   },
+   "every_10": [
+    {
+     "nodes": 111518,
+     "listeners": 18563,
+     "heap_mb": 12.86
+    },
+    {
+     "nodes": 111518,
+     "listeners": 18563,
+     "heap_mb": 12.88
+    },
+    {
+     "nodes": 111518,
+     "listeners": 18563,
+     "heap_mb": 12.93
+    }
+   ],
+   "virtual_lists_held": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "E",
+  "test": "Page errors (excluding blocked external requests and the missing test PDF)",
+  "expected": "none",
+  "actual": [
+   "console:Permissions policy violation: unload is not allowed in this document."
+  ],
+  "result": "FAIL"
+ }
+]

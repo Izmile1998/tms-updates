@@ -1,0 +1,236 @@
+{
+ "estimates": {
+  "cycles": 30,
+  "nodes_before": 3180,
+  "nodes_after": 3180,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 482,
+  "listeners_after": 482,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 4.88,
+  "heap_mb_after": 5.76,
+  "every_10": [
+   [
+    10,
+    3180,
+    482,
+    5.65
+   ],
+   [
+    20,
+    3180,
+    482,
+    5.71
+   ],
+   [
+    30,
+    3180,
+    482,
+    5.76
+   ]
+  ]
+ },
+ "aaarep": {
+  "cycles": 30,
+  "nodes_before": 3806,
+  "nodes_after": 3806,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 553,
+  "listeners_after": 553,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 6.17,
+  "heap_mb_after": 6.36,
+  "every_10": [
+   [
+    10,
+    3806,
+    553,
+    6.34
+   ],
+   [
+    20,
+    3806,
+    553,
+    6.35
+   ],
+   [
+    30,
+    3806,
+    553,
+    6.36
+   ]
+  ]
+ },
+ "leaseinv": {
+  "cycles": 30,
+  "nodes_before": 3504,
+  "nodes_after": 3504,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 544,
+  "listeners_after": 544,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 6.48,
+  "heap_mb_after": 6.69,
+  "every_10": [
+   [
+    10,
+    3504,
+    544,
+    6.68
+   ],
+   [
+    20,
+    3504,
+    544,
+    6.68
+   ],
+   [
+    30,
+    3504,
+    544,
+    6.69
+   ]
+  ]
+ },
+ "workorders": {
+  "cycles": 30,
+  "nodes_before": 3343,
+  "nodes_after": 3343,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 508,
+  "listeners_after": 508,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 6.72,
+  "heap_mb_after": 6.86,
+  "every_10": [
+   [
+    10,
+    3343,
+    508,
+    6.82
+   ],
+   [
+    20,
+    3343,
+    508,
+    6.85
+   ],
+   [
+    30,
+    3343,
+    508,
+    6.86
+   ]
+  ]
+ },
+ "maintreports": {
+  "cycles": 30,
+  "nodes_before": 3441,
+  "nodes_after": 3441,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 542,
+  "listeners_after": 542,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 6.89,
+  "heap_mb_after": 6.98,
+  "every_10": [
+   [
+    10,
+    3441,
+    542,
+    6.94
+   ],
+   [
+    20,
+    3441,
+    542,
+    6.95
+   ],
+   [
+    30,
+    3441,
+    542,
+    6.98
+   ]
+  ]
+ },
+ "chains": {
+  "cycles": 30,
+  "nodes_before": 3476,
+  "nodes_after": 3476,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 534,
+  "listeners_after": 534,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 7.01,
+  "heap_mb_after": 7.08,
+  "every_10": [
+   [
+    10,
+    3476,
+    534,
+    7.05
+   ],
+   [
+    20,
+    3476,
+    534,
+    7.08
+   ],
+   [
+    30,
+    3476,
+    534,
+    7.08
+   ]
+  ]
+ },
+ "drivers": {
+  "cycles": 30,
+  "nodes_before": 3125,
+  "nodes_after": 3125,
+  "nodes_per_cycle": 0.0,
+  "listeners_before": 485,
+  "listeners_after": 485,
+  "listeners_per_cycle": 0.0,
+  "heap_mb_before": 7.08,
+  "heap_mb_after": 7.12,
+  "every_10": [
+   [
+    10,
+    3125,
+    485,
+    7.11
+   ],
+   [
+    20,
+    3125,
+    485,
+    7.12
+   ],
+   [
+    30,
+    3125,
+    485,
+    7.12
+   ]
+  ]
+ },
+ "_page_errors": [
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED",
+  "console:Failed to load resource: net::ERR_FAILED"
+ ]
+}

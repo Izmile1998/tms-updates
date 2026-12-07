@@ -1,0 +1,102 @@
+[
+ {
+  "id": "J1",
+  "test": "Click a row, then click the same row again",
+  "expected": "selected, then unselected (unchanged behaviour)",
+  "actual": {
+   "after_first_click": {
+    "sel": [
+     "400010~10"
+    ],
+    "n": 1,
+    "hl": [
+     "400010~10"
+    ],
+    "nhl": 1
+   },
+   "after_second_click": {
+    "sel": [],
+    "n": 0,
+    "hl": [],
+    "nhl": 0
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "J2",
+  "test": "Ctrl+A (all 1,000 lines), then a plain click on line 501",
+  "expected": "only line 501 selected and highlighted",
+  "actual": {
+   "after_ctrl_a": 1000,
+   "after_click": {
+    "sel": [
+     "400020~500"
+    ],
+    "n": 1,
+    "hl": [
+     "400020~500"
+    ],
+    "nhl": 1
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "J4",
+  "test": "Line 901 selected while scrolled down, then the Refresh button",
+  "expected": "line 901 still selected and highlighted; same position",
+  "actual": {
+   "sel": [
+    "400020~900"
+   ],
+   "n": 1,
+   "hl": [
+    "400020~900"
+   ],
+   "nhl": 1,
+   "scroll_before": 24075,
+   "scroll_after": 24075
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "J5",
+  "test": "Line 951 selected; another line (952) is removed from the invoice; Refresh",
+  "expected": "line 951 still selected; 999 lines",
+  "actual": {
+   "sel": [
+    "400030~950"
+   ],
+   "n": 1,
+   "hl": [
+    "400030~950"
+   ],
+   "nhl": 1,
+   "rows": 999,
+   "selected_before": "400030~950"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "J6",
+  "test": "Line 952 selected; that line is removed from the invoice; Refresh",
+  "expected": "nothing selected (the line now in that place is a different line); 998 lines",
+  "actual": {
+   "sel": [],
+   "n": 0,
+   "hl": [],
+   "nhl": 0,
+   "rows": 998,
+   "selected_before": "400032~951"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "E",
+  "test": "Page errors (excluding blocked external requests and the missing test PDF)",
+  "expected": "none, apart from the unload message on 1.0.965",
+  "actual": [],
+  "result": "PASS"
+ }
+]

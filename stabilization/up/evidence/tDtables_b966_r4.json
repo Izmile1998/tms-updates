@@ -1,0 +1,71 @@
+{
+ "workorders_5000": {
+  "open_ms": 256,
+  "rows": 76,
+  "rows_after_1.5s": 76,
+  "after_open_nodes": 4187,
+  "after_open_heap_mb": 13.31,
+  "build_list_ms": {
+   "median": 458,
+   "all": [
+    531,
+    469,
+    458,
+    422,
+    427
+   ]
+  },
+  "redraw_at_top_ms": {
+   "median": 203,
+   "all": [
+    203,
+    250,
+    250,
+    189,
+    178
+   ]
+  },
+  "redraw_scrolled_to_end_ms": {
+   "median": 194,
+   "all": [
+    194,
+    163,
+    217,
+    220,
+    168
+   ]
+  },
+  "last_visible_row_at_end": "PERF-4999",
+  "rows_in_page": 79,
+  "records": 5018,
+  "rows_when_printing": 5018
+ },
+ "invoice_1000": {
+  "open_ms": {
+   "median": 83,
+   "all": [
+    70,
+    83,
+    92
+   ]
+  },
+  "redraw_scrolled_ms": {
+   "median": 266,
+   "all": [
+    322,
+    241,
+    272,
+    228,
+    266
+   ]
+  },
+  "rows_in_page": 1000,
+  "nodes": 25825,
+  "heap_mb": 12.32
+ },
+ "baseline_mem": {
+  "nodes": 2319,
+  "heap_mb": 4.34
+ },
+ "page_errors": []
+}

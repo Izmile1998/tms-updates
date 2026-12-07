@@ -1,0 +1,198 @@
+{
+ "build_url": "v966.html",
+ "database": "real isolated test branch",
+ "cycles": 50,
+ "companies": [
+  "westmore",
+  "straight2it"
+ ],
+ "sign_in_failures": [],
+ "series_every_10": [
+  {
+   "heap_mb": 6.71,
+   "nodes": 2275,
+   "listeners": 436,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 35,
+   "timeouts": 4,
+   "windows": 0,
+   "cycle": 0,
+   "signin_ms": 1326
+  },
+  {
+   "heap_mb": 10.02,
+   "nodes": 3737,
+   "listeners": 506,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 35,
+   "timeouts": 4,
+   "windows": 0,
+   "cycle": 10,
+   "signin_ms": 589
+  },
+  {
+   "heap_mb": 9.98,
+   "nodes": 3737,
+   "listeners": 506,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 34,
+   "timeouts": 3,
+   "windows": 0,
+   "cycle": 20,
+   "signin_ms": 792
+  },
+  {
+   "heap_mb": 10.06,
+   "nodes": 3737,
+   "listeners": 506,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 34,
+   "timeouts": 3,
+   "windows": 0,
+   "cycle": 30,
+   "signin_ms": 900
+  },
+  {
+   "heap_mb": 10.14,
+   "nodes": 3737,
+   "listeners": 506,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 34,
+   "timeouts": 3,
+   "windows": 0,
+   "cycle": 40,
+   "signin_ms": 768
+  },
+  {
+   "heap_mb": 10.22,
+   "nodes": 3737,
+   "listeners": 506,
+   "signed": true,
+   "company": "westmore",
+   "live": true,
+   "channels": 1,
+   "channel_topics": [
+    "realtime:tms-kv:joined"
+   ],
+   "wochan": false,
+   "chan": true,
+   "intervals": 34,
+   "timeouts": 2,
+   "windows": 0,
+   "cycle": 50,
+   "signin_ms": 777
+  }
+ ],
+ "right_after_sign_out": [
+  {
+   "cycle": 1,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 34,
+   "timeouts": 5,
+   "windows": 0
+  },
+  {
+   "cycle": 10,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 34,
+   "timeouts": 3,
+   "windows": 0
+  },
+  {
+   "cycle": 20,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 33,
+   "timeouts": 3,
+   "windows": 0
+  },
+  {
+   "cycle": 30,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 33,
+   "timeouts": 3,
+   "windows": 0
+  },
+  {
+   "cycle": 40,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 33,
+   "timeouts": 3,
+   "windows": 0
+  },
+  {
+   "cycle": 50,
+   "channels": 0,
+   "channel_topics": [],
+   "chan": false,
+   "wochan": false,
+   "intervals": 33,
+   "timeouts": 3,
+   "windows": 0
+  }
+ ],
+ "growth": {
+  "heap_mb": 3.51,
+  "nodes": 1462,
+  "listeners": 70,
+  "intervals": -1,
+  "timeouts": -2,
+  "channels": 0
+ },
+ "alerts": [],
+ "page_errors": []
+}
