@@ -57,6 +57,28 @@ async def main():
                 rec(tid, '963 (before), same full storage: sign in to the real test database and edit a work order',
                     'reference only: 963 is expected to fail here (this is the problem 964 fixes)', res, True)
             await ctx.close()
+        # ---- RB1b: 964, storage full AND the storage cap already refusing writes: an offline change survives closing the app ----
+        if want('RB1b'):
+            LOOPS = """()=>{let v='';for(let k=0;k<40;k++){v+='y'.repeat(65536);try{localStorage.setItem('__grow',v)}catch(e){break}}
+              let i=0,s=1<<20,g=0;while(s>=512&&g++<200000){try{localStorage.setItem('__run'+(i++),'x'.repeat(s))}catch(e){s>>=1}}
+              return {capped:!!(V964.capped),refused:V964.refused.size,overBy:V964.overBy}}"""
+            seed(); ctx = await br.new_context(viewport={'width': 1500, 'height': 900}); junk = await fill_junk(ctx)
+            pc = await start(br, ctx, U964); a = await signed_in(pc); res = {'junk': junk, 'signed_in': a, 'start_error': getattr(pc, 'startErr', '')}
+            if a:
+                res['cap'] = await pc.pg.evaluate(LOOPS)
+                res['status_capped'] = await pc.status()
+                await ctx.set_offline(True); res['save_ok'] = await edit(pc, 'W1', "w.notes='RB1b offline after cap'"); await pc.pg.wait_for_timeout(2500)
+                res['queued'] = 'RB1b offline after cap' in (await pc.js("return localStorage.getItem('tms_cloud_outbox_v1')||''"))
+                await pc.pg.close(); await ctx.set_offline(False)
+                pc2 = await start(br, ctx, U964); b = await signed_in(pc2); res['signed_in_again'] = b
+                if b: res['settled'] = await pc2.settle(30000); await pc2.pg.wait_for_timeout(2000); res['status_after'] = await pc2.status()
+                res['server_notes'] = (swo('W1') or {}).get('notes'); res['alerts'] = (pc.alerts + pc2.alerts)[:3]; res['errs'] = (pc.errs + pc2.errs)[:3]
+                try: await pc2.pg.screenshot(path=SHOTS + 'RB1b_real_cap_then_offline_change_964.png')
+                except Exception: pass
+            rec('RB1b', '964, browser storage full and the storage cap already refusing writes; a work-order change made offline; the app is closed and reopened (real sign-in)',
+                'the change waits in the upload queue, survives closing the app and is in the real database after the next sign-in; no pop-ups',
+                res, a and res.get('cap', {}).get('capped') and res.get('queued') and res.get('signed_in_again') and res.get('server_notes') == 'RB1b offline after cap' and not res.get('alerts'))
+            await ctx.close()
         # ---- RB3: computer used with 963 (queued offline change), then 964 opens: move + upload ----
         if want('RB3'):
             seed(); ctx = await br.new_context(viewport={'width': 1500, 'height': 900})
