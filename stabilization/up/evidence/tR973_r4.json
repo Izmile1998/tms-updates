@@ -1,0 +1,384 @@
+[
+ {
+  "id": "R1",
+  "test": "master: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    true,
+    true
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      true,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "MVR / Violations",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "MVR / Violations",
+      "Delete",
+      "Print this driver"
+     ],
+     "master_admin_viewonly": [
+      true,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate",
+      "---",
+      "Delete permanently"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat",
+      "Delete permanently (master only)"
+     ],
+     "master_admin_viewonly": [
+      true,
+      true,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R2",
+  "test": "admin: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    false,
+    true
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      false,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "MVR / Violations",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "MVR / Violations",
+      "Delete",
+      "Print this driver"
+     ],
+     "master_admin_viewonly": [
+      false,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat"
+     ],
+     "master_admin_viewonly": [
+      false,
+      true,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R3",
+  "test": "standard: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    false,
+    false
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      false,
+      false,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "MVR / Violations",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "MVR / Violations",
+      "Delete",
+      "Print this driver"
+     ],
+     "master_admin_viewonly": [
+      false,
+      false,
+      false
+     ],
+     "match": true
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat"
+     ],
+     "master_admin_viewonly": [
+      false,
+      false,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R4",
+  "test": "Standard (Wade): Mark as completed from the menu asks, then is saved on the server",
+  "actual": {
+   "question": "Mark as completed\n?\nDo you want to mark this citation as completed? It will move to Closed.\nNo\nYes",
+   "server_RX4-1": "Closed"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R5",
+  "test": "Admin: the completed citation shows \"Reopen\"; Reopen from the menu asks, then is saved on the server",
+  "actual": {
+   "menu": [
+    "Open",
+    "Files & Media",
+    "Scan with AI",
+    "Reopen",
+    "Copy message",
+    "Print",
+    "---",
+    "Delete"
+   ],
+   "question": "Reopen citation\n?\nDo you want to reopen this citation?\nNo\nYes",
+   "server_RX4-1": "Open"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R6",
+  "test": "Master (Izzy): Delete from the menu keeps its confirmation; Yes removes it on the server, the rest stays",
+  "actual": {
+   "menu": [
+    "Open",
+    "Files & Media",
+    "Scan with AI",
+    "Mark as completed",
+    "Copy message",
+    "Print",
+    "---",
+    "Delete"
+   ],
+   "question": "Delete citation\n?\nDo you want to delete this citation for Test Driver 6? This cannot be undone.\nNo\nYes",
+   "server_ids": [
+    "CT-I03a",
+    "CT-I03b",
+    "CT-I03c",
+    "CT-I04a",
+    "CT-I04b",
+    "CT-I05",
+    "CT-I06a",
+    "CT-I06b",
+    "CT-I07",
+    "CT-I08",
+    "CT-I09",
+    "CT-I10",
+    "CT-I11",
+    "CT-I12",
+    "CT-I13",
+    "CT-I14a",
+    "CT-I14b",
+    "CT-I15",
+    "CT-I16",
+    "CT-I17",
+    "CT-I18",
+    "CT-I19",
+    "CT-I20",
+    "RC-1",
+    "RC-2",
+    "RC-3",
+    "RC-4",
+    "RC-5",
+    "RX4-1",
+    "RX4-2",
+    "RX4-3",
+    "RX4-4",
+    "RX4-5"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R7",
+  "test": "Damon has work order W973 open (locked); Wade right-clicks it in Work orders: no quick menu, nothing opens, the lock stays Damon's",
+  "actual": {
+   "wade_sees_lock_owner": {
+    "user": "Damon Test",
+    "since": "2026-12-08T18:14:48.223828+00:00",
+    "lock": {
+     "id": "W973",
+     "uid": "10000000-0000-0000-0000-000000000003",
+     "name": "Damon Test",
+     "email": "damon@pcs.test",
+     "since": "2026-12-08T18:14:48.223828+00:00"
+    }
+   },
+   "rightclick[prevented,menu,windows]": [
+    false,
+    false,
+    [
+     "workorders"
+    ]
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R8",
+  "test": "Damon has citation RX4-2 open; Wade right-clicks it: citations have no record lock, so the menu is the usual one (no lock note exists to show)",
+  "actual": {
+   "menu": [
+    "Open",
+    "Files & Media",
+    "Scan with AI",
+    "Mark as completed",
+    "Copy message",
+    "Print",
+    "---",
+    "Delete"
+   ],
+   "lock_note": ""
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R9",
+  "test": "no script errors on any of the four computers",
+  "actual": [],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

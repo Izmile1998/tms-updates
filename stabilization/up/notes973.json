@@ -1,0 +1,32 @@
+{
+ "b": "1.0.973",
+ "d": "Dec 8",
+ "h": "Right-click quick actions, Esc and F5",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "Right-click a row in Citations, Inspections, Drivers, Trucks, Trailers, the Lists (customers, vendors, carriers, locations, parts) and Invoice disputes for its quick actions: the same buttons as in its edit window, with the same questions and the same rules for your role. Delete stays last, in red, and still asks first. With several citations selected: \"Mark N as completed\". Work orders have no quick menu."
+  },
+  {
+   "t": "new",
+   "x": "Keyboard: the context-menu key or Shift+F10 opens the quick menu on the selected row; arrows and Enter pick an item, Esc closes it."
+  },
+  {
+   "t": "new",
+   "x": "Esc first closes an open menu, then deselects the selected rows, and only then closes the window (as before). Text typed in Search stays."
+  },
+  {
+   "t": "new",
+   "x": "F5 in a window with a Refresh button refreshes that window only, without reloading the page. Elsewhere F5, and Ctrl+F5 everywhere, reload as before."
+  },
+  {
+   "t": "fix",
+   "x": "Citations: the court, pin, phone and person icons no longer cover the text next to them, and \"Hearing: date\" wraps instead of running into the Court column; rows grow to fit."
+  },
+  {
+   "t": "fix",
+   "x": "On smaller screens some windows (User Accounts, Truck Database) opened with their title bar hidden under the ribbon. Title bars now always stay inside the work area."
+  }
+ ]
+}

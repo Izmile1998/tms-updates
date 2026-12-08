@@ -1,0 +1,221 @@
+[
+ {
+  "id": "R1",
+  "test": "master: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    true,
+    true
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      true,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "rows": 0
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate",
+      "---",
+      "Delete permanently"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat",
+      "Delete permanently (master only)"
+     ],
+     "master_admin_viewonly": [
+      true,
+      true,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R2",
+  "test": "admin: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    false,
+    true
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      false,
+      true,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "rows": 0
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat"
+     ],
+     "master_admin_viewonly": [
+      false,
+      true,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R3",
+  "test": "standard: Citations / Drivers / Trucks menu = Open + the buttons this role sees in the edit window",
+  "actual": {
+   "role[master,adm]": [
+    false,
+    false
+   ],
+   "lists": {
+    "citations": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Scan with AI",
+      "Mark as completed",
+      "Copy message",
+      "Print",
+      "---",
+      "Delete"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Take or choose a photo / PDF of the repo",
+      "Mark as completed",
+      "Delete",
+      "Copy citation message",
+      "Print this citation"
+     ],
+     "master_admin_viewonly": [
+      false,
+      false,
+      false
+     ],
+     "match": true
+    },
+    "hr": {
+     "rows": 0
+    },
+    "listtrucks": {
+     "menu": [
+      "Open",
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate"
+     ],
+     "toolbar": [
+      "Files & Media",
+      "Generate A Binder",
+      "Inactivate (opens a small window for dat"
+     ],
+     "master_admin_viewonly": [
+      false,
+      false,
+      false
+     ],
+     "match": true
+    }
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R4",
+  "test": "Standard (Wade): Mark as completed from the menu asks, then is saved on the server",
+  "actual": {
+   "question": "Mark as completed\n?\nDo you want to mark this citation as completed? It will move to Closed.\nNo\nYes",
+   "server_RC-1": "Closed"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "R5",
+  "test": "Admin: the completed citation shows \"Reopen\"; Reopen from the menu asks, then is saved on the server",
+  "actual": {
+   "menu": [
+    "Open",
+    "Files & Media",
+    "Scan with AI",
+    "Reopen",
+    "Copy message",
+    "Print",
+    "---",
+    "Delete"
+   ],
+   "question": "Reopen citation\n?\nDo you want to reopen this citation?\nNo\nYes",
+   "server_RC-1": "Open"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]
