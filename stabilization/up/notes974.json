@@ -1,0 +1,24 @@
+{
+ "b": "1.0.974",
+ "d": "Dec 8",
+ "h": "New note pop-up, pop-ups stay with their window",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "One note pop-up for Citations, Inspections, Chains and Invoice disputes: a clear header, notes grouped by day, and one tidy row to write: a box that grows as you type, a date button (Today, or pick a date and time) and Add. Work orders use the same writing row and day groups."
+  },
+  {
+   "t": "fix",
+   "x": "A note opens under its row, inside its own window, and moves, minimizes, maximizes and closes with that window. Another window brought to the front now covers it."
+  },
+  {
+   "t": "fix",
+   "x": "Esc with a note open closes only the note. Text you typed but did not add is still there when you open the note again."
+  },
+  {
+   "t": "new",
+   "x": "Invoices: the Invoice list has its own pencil (edit or delete the highlighted invoice) and a red X to close it. The pencil at the bottom right is gone. Esc closes the list first."
+  }
+ ]
+}
