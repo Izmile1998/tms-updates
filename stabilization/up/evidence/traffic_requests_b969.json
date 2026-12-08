@@ -1,0 +1,50 @@
+{
+ "label": "b969",
+ "app": "http://localhost:8791/v969.html",
+ "requests_after_sign_in": {
+  "function: wo_lock_claim": 8,
+  "function: wo_lock_list": 5,
+  "function: wo_lock_lost": 13,
+  "function: wo_lock_release_temp": 8,
+  "other": 162,
+  "read kv_store (keys/times only)": 5,
+  "read kv_store (values)": 17,
+  "save (insert/upsert) kv_store": 8,
+  "save (update) kv_store": 12
+ },
+ "total": 238,
+ "log": [
+  [
+   20,
+   "both signed in"
+  ],
+  [
+   50,
+   "save round 1"
+  ],
+  [
+   80,
+   "save round 2"
+  ],
+  [
+   110,
+   "save round 3"
+  ],
+  [
+   141,
+   "save round 4"
+  ],
+  [
+   181,
+   "wade reconnected"
+  ],
+  [
+   181,
+   "izzy reloaded"
+  ],
+  [
+   361,
+   "end"
+  ]
+ ]
+}

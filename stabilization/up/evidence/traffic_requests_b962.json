@@ -1,0 +1,46 @@
+{
+ "label": "b962",
+ "app": "http://localhost:8791/v962.html",
+ "requests_after_sign_in": {
+  "other": 165,
+  "read kv_store (keys/times only)": 5,
+  "read kv_store (values)": 19,
+  "save (insert/upsert) kv_store": 8,
+  "save (update) kv_store": 12
+ },
+ "total": 209,
+ "log": [
+  [
+   19,
+   "both signed in"
+  ],
+  [
+   49,
+   "save round 1"
+  ],
+  [
+   79,
+   "save round 2"
+  ],
+  [
+   109,
+   "save round 3"
+  ],
+  [
+   139,
+   "save round 4"
+  ],
+  [
+   179,
+   "wade reconnected"
+  ],
+  [
+   179,
+   "izzy reloaded"
+  ],
+  [
+   365,
+   "end"
+  ]
+ ]
+}
