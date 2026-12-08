@@ -74,10 +74,13 @@ html.v971 body.v14-dark .trn-tile[style*="#5e35b1"]{color:#ab8ff0}
 html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#336fb8,#2c62a6)!important}
 html.v971 .v91-hd{background:linear-gradient(135deg,#0e3f27,#1d5a3b)!important}
 html.v971 body.v14-dark #docdelBox .dd-cn{color:#24324a!important}
-html.v971 body.v14-dark button.v46-add{color:#a9cbf5!important}
+html.v971:not(.v811-in) body.v14-dark #v5CompanyHome button.v46-add{color:#a9cbf5!important}
 html.v971 body.v14-dark .v91-tools .v85-cal{color:#cfd9e6!important}
 html.v971 .v91-ht small{opacity:1!important}
-html.v971 body:not(.v14-dark) label.v91on small{color:#526075!important}
+html.v971 body:not(.v14-dark) .v91-roles label.v91on small{color:#526075!important}
+html.v971 body:not(.v14-dark) #ppOv .pp-box .dd-h{background:#4277b3!important}
+html.v971 #ppOv .pp-box .pp-fx{background:linear-gradient(#2f69ac,#275995)!important;color:#fff!important}
+html.v971 body.v14-dark #ppOv .dd-b>div[style*="#556"]{color:#b4c0cf!important}
 html.v971 body:not(.v14-dark) .v82-clean small{opacity:1!important;color:#2b6640!important}
 html.v971 .trn-wd .trn-pills button.on{background:#2c6aad!important}
 html.v971 .trn-wd .trn-pills button.on small{opacity:1!important;color:#fff!important;background:#1f4f86!important}
@@ -94,7 +97,7 @@ html.v971 body.v14-dark .g2-time div[style*="#c0392b"] span{color:#f08a7f!import
 html.v971 body.v14-dark .g2-time div[style*="#2f7d4f"] span{color:#66c793!important}
 html.v971 body.v14-dark .g2-time div[style*="#d9822b"] span{color:#f0a35a!important}
 html.v971 body.v14-dark .g2-time div[style*="#8a96a6"] span{color:#b3bdca!important}
-html.v971 body.v14-dark .v91-tools .v85-cal svg,html.v971 body.v14-dark .v46-add svg,html.v971 body.v14-dark .li-ib svg{filter:brightness(1.75)}
+html.v971 body.v14-dark .v91-tools .v85-cal svg,html.v971:not(.v811-in) body.v14-dark .v46-add svg,html.v971 body.v14-dark .li-ib svg{filter:brightness(1.75)}
 html.v971 body.v14-dark svg[stroke="#9b2c5c"]{stroke:#e07aa8}
 html.v971 body.v14-dark .v27-ibtn svg{color:#cfd9e6;fill:#cfd9e6}
 html.v971 body.v14-dark .v27-ibtn svg [stroke]:not([stroke=none]),html.v971 body.v14-dark .v27-ibtn svg[stroke]:not([stroke=none]){stroke:#cfd9e6}
