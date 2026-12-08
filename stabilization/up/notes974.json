@@ -6,7 +6,11 @@
  "i": [
   {
    "t": "new",
-   "x": "One note pop-up for Citations, Inspections and Invoice disputes: a clear header, notes grouped by day, and one tidy row to write: a box that grows as you type, a date button (Today, or pick a date and time) and Add. Work orders use the same writing row and day groups."
+   "x": "One note pop-up for Citations, Inspections and Invoice disputes: a clear header, notes grouped by day under green and purple date headers, and one tidy row to write: a box that grows as you type, a date button (Today, or pick a date and time) and Add. Work orders use the same writing row and day groups."
+  },
+  {
+   "t": "new",
+   "x": "Invoice disputes: the dispute's subject (DISPUTE | Unit# | Invoice#) is pinned at the top of its notes. Notes typed by hand with \"Update\" date lines can now be kept as real dated entries; an entry with a date but no time shows the date only."
   },
   {
    "t": "fix",
@@ -23,6 +27,10 @@
   {
    "t": "new",
    "x": "Invoices: the Invoice list has its own pencil (edit or delete the highlighted invoice) and a red X to close it. The pencil at the bottom right is gone. Esc closes the list first. The invoice types list in Estimates has the same red X."
+  },
+  {
+   "t": "fix",
+   "x": "Inspections: on the highlighted row, \"NO VIOLATION\" and its 0 points are now white and easy to read. Citations notes that start with a dash no longer show two dashes."
   }
  ]
 }

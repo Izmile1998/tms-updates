@@ -80,10 +80,38 @@ How it works now:
   | Title-bar search (Ctrl K) | already | already | already had a Close X | already |
   | Work order unit and service boxes | the browser's own suggestion list (not drawn by the app); no change possible | | | |
 
-## 5. Tests
+## 5. Notes: coloured day headers, pinned subject, hand-typed notes converted (part 2)
+
+Source: `up/p24_notes974b.py`; the one-time conversion: `up/conv974_notes.py` (no data in the repo).
+
+- **Day headers:** in every notes log (Citations, Inspections, Invoice disputes, Work orders) the "Update mm/dd/yyyy" headers alternate green and purple, light and dark mode.
+- **Invoice disputes:** the dispute's subject ("DISPUTE | Unit# … | Invoice# …") is pinned at the top of its notes and stays visible while they scroll.
+- **Date-only entries:** an entry with a date but no time (from a typed block without a time line) shows the date only.
+- **Citations:** a note that already starts with "-" no longer shows a second dash.
+- **Inspections:** on the highlighted row, "NO VIOLATION" and its 0 points are white (they were dark green on blue).
+
+**The one-time conversion** (hand-typed "━━━ / Update date / ━━━" blocks → real dated entries) runs once on the database,
+not on each computer. Dry run on the live data, read only:
+
+| Company | Window | Records | New dated entries | Could not convert |
+|---|---|---|---|---|
+| Westmore | Citations | 2 | 18 | 0 |
+| Westmore | Invoice disputes | 6 | 17 + 6 subjects | 0 |
+| Westmore | Inspections, Work orders, Trucks, Trailers, Drivers, others | 0 | 0 | 0 |
+| Straight2it | all | 0 | 0 | 0 |
+
+Word-by-word check: every word of the 8 notes is in the new entries the same number of times; every typed date and
+time matches; only the divider lines are gone and "Unite#" became "Unit#". The converted data uses two new fields
+(`subj`, `nt`) that 1.0.962 cannot show, so the conversion is applied **after** this version is published.
+
+**Sync:** the conversion replaces the notes on the server; the three-way notes merge (1.0.972) then drops the old
+entries on every computer unless that computer changed them itself. Tested with three computers (below), including one
+that was offline with the old notes and added a note meanwhile: it took the conversion and kept its own note.
+
+## 6. Tests
 
 TESTS
 
-## 6. Not done / open
+## 7. Not done / open
 - Trucks, Trailers, Drivers, Vendors, Customers, Ready units and Chains keep a single Notes text (your decision).
 - View-only Invoices: switching the invoice is blocked, the same as in 1.0.973 (your decision).
