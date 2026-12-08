@@ -19102,7 +19102,13 @@ function v971Walk(root){try{if(!root)return;
    and theme. Minimize is not close. Edit windows opened from a list are separate windows and are not touched. */
 const V971F={snap:{},KEEP:/^(hid|bar|sk|sd|sort|sortKey|sortDir|cols?|colW|w|width|eye|mex|minW|busy|drag|anim|fresh|msg|err|dlg|key|_st)$/};
 const V971LI=['sf','tab','lessor','cur','dq','hq','df','st','hl','it','iq','sel'];
+const V971LG={get f(){return v59Filter;},set f(v){v59Filter=v;},get w(){return v59When;},set w(v){v59When=v;},get s(){return v59Scope;},set s(v){v59Scope=v;},get k(){return v59SelKey;},set k(v){v59SelKey=v;},get c(){return v59ConfSelKey;},set c(v){v59ConfSelKey=v;}};
+const V971WO={get t(){return v10WOType;},set t(v){v10WOType=v;},get f(){return v8WOFilter;},set f(v){v8WOFilter=v;}};
 function v971Stores(k){try{
+ if(k==='workorders')return [[V971WO,['t','f']]];
+ if(k==='claims')return [[v8CasePick,['claims']]];
+ if(k==='mgmt_logs')return [[V971LG,['f','w','s','k','c']]];
+ if(/^(locationslist|vendorslist)$/.test(k))return [[v5AuxChoice,[k]]];
  if(k==='citations')return [[V80,['filter','search','sel']]];
  if(k==='inspections')return [[V82,['filter','search','sel']]];
  if(k==='hr')return [[V87,['filter','search','sel','type']]];
@@ -19123,12 +19129,21 @@ function v971Reset(k,colls){try{const sn=V971F.snap[k];
   if(!f)Object.keys(o).forEach(n=>{if(!(n in x.m)&&!V971F.KEEP.test(n)&&typeof o[n]!=='function')delete o[n];});   /* added after the window first opened (e.g. its search text) */
   Object.keys(x.m).forEach(n=>{const c=x.m[n];if(c.u)delete o[n];else o[n]=JSON.parse(JSON.stringify(c.v));});});
  if(k==='tolls'&&window.TOLL&&TOLL.q)try{TOLL.q('');}catch(e){}
+ if(k==='claims'&&typeof selected!=='undefined')selected.cases='';
+ if(k==='workorders'&&sn)try{const e=woVisible().find(w=>v9WoUnitType(w)===v10WOType&&(v8WOFilter==='All'||(v8WOFilter==='Completed'?w.status==='Completed':w.status!=='Completed')));selected.workorders=e?.id||'';}catch(e){}
  if(colls&&typeof selected!=='undefined')colls.forEach(c=>{selected[c]='';});
 }catch(e){}}
-{const oo=mdiOpen;mdiOpen=function(m){const had=mdiWindows.has(m);const r=oo.apply(this,arguments);try{if(!had&&mdiWindows.has(m))v971Snap(m);}catch(e){}return r;};}
-{const oc=mdiTryClose;mdiTryClose=function(key){const w=mdiWindows.get(key);let colls=null;
+/* window size and position are kept per user when a list window is closed and opened again (not when it was maximized) */
+const V971G={k:()=>'pcs.v971geo.'+(typeof activeUser!=='undefined'&&activeUser?activeUser:''),
+ all(){try{return JSON.parse(localStorage.getItem(this.k())||'{}')||{};}catch(e){return {};}},
+ put(key,r){try{const a=this.all();if(r)a[key]=r;else delete a[key];localStorage.setItem(this.k(),JSON.stringify(a));}catch(e){}}};
+function v971GeoApply(w){try{if(!w||w.kind!=='module'||(typeof v23Mobile==='function'&&v23Mobile()))return;const g=V971G.all()[w.key];if(!g)return;const d=mdiDesktop();const bx=Math.max(0,w.el.offsetWidth-(parseFloat(w.el.style.width)||w.el.offsetWidth)),by=Math.max(0,w.el.offsetHeight-(parseFloat(w.el.style.height)||w.el.offsetHeight));const W=d.clientWidth-bx,H=d.clientHeight-by;
+ const width=Math.max(315,Math.min(g.width,W)),height=Math.max(205,Math.min(g.height,H));
+ mdiSetRect(w,{left:Math.max(0,Math.min(g.left,W-width)),top:Math.max(0,Math.min(g.top,H-height)),width,height});}catch(e){}}
+{const oo=mdiOpen;mdiOpen=function(m){const had=mdiWindows.has(m);const r=oo.apply(this,arguments);try{if(!had&&mdiWindows.has(m)){v971GeoApply(mdiWindows.get(m));v971Snap(m);}}catch(e){}return r;};}
+{const oc=mdiTryClose;mdiTryClose=function(key){const w=mdiWindows.get(key);let colls=null;const g=w?(()=>{const r=mdiRect(w);const sw=parseFloat(w.el.style.width),sh=parseFloat(w.el.style.height);if(sw>0)r.width=sw;if(sh>0)r.height=sh;return r;})():null;
  try{if(w&&w.el){colls=new Set();w.el.querySelectorAll('[onclick*="TMS.pick("]').forEach(e=>{const m=/TMS\.pick\('([^']+)'/.exec(e.getAttribute('onclick')||'');if(m)colls.add(m[1]);});}}catch(e){}
- const r=oc.apply(this,arguments);try{if(w&&!mdiWindows.has(key))v971Reset(key,colls);}catch(e){}return r;};}
+ const r=oc.apply(this,arguments);try{if(w&&!mdiWindows.has(key)){v971Reset(key,colls);if(g&&!w.maximized&&!w.minimized&&w.kind==='module'&&!(typeof v23Mobile==='function'&&v23Mobile())&&g.width>=200&&g.height>=150)V971G.put(key,g);}}catch(e){}return r;};}
 {const Q=new Set();let T=0;const run=()=>{T=0;const a=[...Q];Q.clear();for(const n of a)if(n.isConnected!==false)v971Walk(n);};
  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')Q.add(m.target);else for(const n of m.addedNodes)Q.add(n);}if(!T)T=setTimeout(run,0);});
  const go=()=>{try{mo.observe(document.body,{childList:true,subtree:true,characterData:true});v971Walk(document.body);}catch(e){}};
