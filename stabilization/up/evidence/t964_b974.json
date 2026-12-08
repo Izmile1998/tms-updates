@@ -1,0 +1,567 @@
+[
+ {
+  "id": "M1",
+  "test": "First start of 964 on a computer with ~4.6 MB of 963 data (6,000 work orders, 86 trucks, 1 MB safety copy, sync log, review list)",
+  "expected": "all 6 large items moved and verified (checksum) to the local database and removed from browser storage; locks, small settings and the upload queue stay; every value reads back identical; the app loads 6,000 WOs / 86 trucks",
+  "actual": {
+   "storage_layer": {
+    "ok": true,
+    "err": "",
+    "mig": {
+     "moved": 6,
+     "verified": 6,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 395,
+    "earlyMiss": []
+   },
+   "left_in_localStorage": {
+    "tms_login_names_v1": 39,
+    "classic_tms_demo_v2_westmore_wo_edit_lock_W1": 39,
+    "tms_cloud_outbox_v1": 119,
+    "tms937-alive:41fda852-7c9a-41bd-8d29-eb3c9964a38c": 13,
+    "tms_fresh_start_v1": 1
+   },
+   "in_indexeddb": {
+    "__v964_meta": 93,
+    "classic_tms_demo_v2_westmore": 2773720,
+    "classic_tms_demo_v2_westmore_listdata": 26,
+    "classic_tms_demo_v2_westmore_trucks": 4559,
+    "tms_local_backup_westmore": 1000008,
+    "tms_sync_log_westmore": 105891,
+    "tms_sync_review_v1_westmore": 74
+   },
+   "values_identical": true,
+   "app": {
+    "wos": 6000,
+    "trucks": 86
+   },
+   "open_ms": 429,
+   "errors": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M2",
+  "test": "Restart after migration; an edit saved and the window closed at once; an edit followed by reload",
+  "expected": "second start moves nothing and loads from the local database; both edits are there after reopening",
+  "actual": {
+   "second_start": {
+    "ok": true,
+    "mig": {
+     "moved": 0,
+     "verified": 0,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "loadMs": 334
+   },
+   "values_same_as_before": true,
+   "save_6000_wos": {
+    "ok": true,
+    "ms": 14
+   },
+   "after_close": "edited right before closing",
+   "after_reload": [
+    "edited then reload",
+    6000
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M3",
+  "test": "Browser storage completely full of other data (Wade/Damon case); sign in with 2,500 work orders, edit one, restart",
+  "expected": "963: sign-in / saving fails (storage full). 964: no pop-up, the edit is saved locally and in the database, all 2,500 WOs on this computer after restart",
+  "actual": {
+   "963": {
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota."
+   },
+   "964": {
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "status_after_signin": "\u2601 Uploading 9 changes\u2026",
+    "save": {
+     "ok": true,
+     "ms": 58
+    },
+    "status_after_edit": "\u2601 All changes saved",
+    "dialogs": [],
+    "server_has_edit": true,
+    "local_copy_after_restart_wos": 2500,
+    "details_storage": [
+     "Computer storage",
+     "Local database",
+     "Large data (records, safety copy, sync log) is kept in the app's local database. The older browser storage is full, so 5 small setting(s) are kept there too."
+    ],
+    "v964": {
+     "ok": true,
+     "full": false,
+     "outboxInIdb": false
+    }
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M4",
+  "test": "Browser storage full; a change cannot reach the database; the app is closed and reopened",
+  "expected": "963: change only in memory, lost after restart. 964: the queue is kept in the local database and the change reaches the database after restart",
+  "actual": {
+   "963": {
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota.",
+    "server_po_after_restart": ""
+   },
+   "964": {
+    "status_while_db_refuses": "\u2601 Uploading 10 changes\u2026",
+    "queue_in_local_db": true,
+    "server_po_after_restart": "PO-QUEUED-964",
+    "status_after_restart": "\u2601 All changes saved"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M5",
+  "test": "Local database quota forced to 300 KB (CDP Storage.overrideQuotaForOrigin); 1 MB safety copy waiting to move; edit + restart",
+  "expected": "the 1 MB item cannot move and stays readable in browser storage (no loss); writes that do not fit fall back to browser storage; the edit is in the database and on this computer after restart",
+  "actual": {
+   "start": {
+    "ok": true,
+    "mig": {
+     "moved": 1,
+     "verified": 1,
+     "kept": 1,
+     "failed": 1,
+     "late": 1
+    },
+    "full": false,
+    "err": "moving tms_local_backup_westmore failed: QuotaExceededError"
+   },
+   "save": {
+    "ok": true,
+    "ms": 2
+   },
+   "after_edit": {
+    "full": false,
+    "writeErr": ""
+   },
+   "status": "\u2601 All changes saved",
+   "details_local_db": [
+    "Local database",
+    "Large data (records, safety copy, sync log) is kept in the app's local database. 1 item(s) could not be moved and stay in the older storage."
+   ],
+   "backup_identical": true,
+   "server_has_edit": "tiny quota edit",
+   "local_after_restart": "tiny quota edit"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M6",
+  "test": "Both the local database (300 KB quota) and browser storage are full; edit a work order",
+  "expected": "no pop-up; status says computer storage is full and that everything is saved in the database; Sync details explains; the edit reaches the database",
+  "actual": {
+   "save": {
+    "ok": true,
+    "ms": 61
+   },
+   "layer": {
+    "full": true,
+    "writeErr": "QuotaExceededError: QuotaExceededError"
+   },
+   "status": "\u2601 All changes saved \u00b7 computer storage is full, newest changes are only in this window (all saved in the database)",
+   "dialogs": [],
+   "details_local_db": [
+    "Local database",
+    "Could not write to this computer (QuotaExceededError: QuotaExceededError). The newest changes are only in this window; they are saved in the database."
+   ],
+   "server_has_edit": "nowhere to store"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M7",
+  "test": "IndexedDB not available in the browser",
+  "expected": "the app works exactly like 963 (browser storage); status says computer storage is limited; Sync details explains; the edit reaches the database",
+  "actual": {
+   "layer": {
+    "ok": false,
+    "ready": true,
+    "err": "IndexedDB is not available in this browser"
+   },
+   "save": {
+    "ok": true,
+    "ms": 3
+   },
+   "status": "\u2601 All changes saved \u00b7 computer storage limited",
+   "details_local_db": [
+    "Local database",
+    "Not available (IndexedDB is not available in this browser). The app uses the older, smaller browser storage instead."
+   ],
+   "data_in_browser_storage": true,
+   "server": "no idb edit",
+   "errors": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M8",
+  "test": "Migration interrupted by leaving the page 5\u2013250 ms after opening (6 items, 4.4 M characters), then reopened",
+  "expected": "every item identical after the next start, whatever the moment of interruption; nothing left behind in browser storage",
+  "actual": [
+   {
+    "abort_after_ms": 5,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 25,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 60,
+    "in_localStorage_at_abort": 6,
+    "in_idb_at_abort": 0,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 120,
+    "in_localStorage_at_abort": 2,
+    "in_idb_at_abort": 4,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   },
+   {
+    "abort_after_ms": 250,
+    "in_localStorage_at_abort": 0,
+    "in_idb_at_abort": 6,
+    "identical_after_restart": true,
+    "left_in_localStorage": 0
+   }
+  ],
+  "result": "PASS"
+ },
+ {
+  "id": "M9",
+  "test": "Moving the trucks list fails (local database refuses), next start it works",
+  "expected": "the failed item stays in browser storage and the app still reads it; next start moves it; both identical",
+  "actual": {
+   "first": {
+    "ok": true,
+    "mig": {
+     "moved": 1,
+     "verified": 1,
+     "kept": 1,
+     "failed": 1,
+     "late": 1
+    }
+   },
+   "left_first": [
+    "classic_tms_demo_v2_westmore_trucks"
+   ],
+   "app_first": [
+    6000,
+    86
+   ],
+   "second": {
+    "ok": true,
+    "mig": {
+     "moved": 1,
+     "verified": 1,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    }
+   },
+   "left_second": [],
+   "identical": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M10",
+  "test": "A save and a removal happen while the local database is still loading (load delayed 1.5 s)",
+  "expected": "the save made during loading wins over the older stored copy; the removed item stays removed; untouched items unchanged; same after another restart; v964Ready() waits for the load",
+  "actual": {
+   "ready_when_written": false,
+   "v964Ready_waited_ms": 1032,
+   "right_after": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ],
+   "after_restart": [
+    "{\"drivers\":[],\"workorders\":[{\"id\":\"v2-written-while-loading\"}]}",
+    null,
+    "{\"f\":1}"
+   ]
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M11",
+  "test": "Rollback: 964 queues a change it cannot send, the computer goes back to 963, then forward to 964 again",
+  "expected": "963 finds the queued change and sends it; 963 shows the data (from the database); back on 964 the 963 edit is there",
+  "actual": {
+   "queue_kept_in_browser_storage_by_964": true,
+   "on_963": {
+    "build": "1.0.963",
+    "server_po": "PO-QUEUED-IN-964",
+    "wos_on_screen": 3,
+    "po_on_screen": "PO-QUEUED-IN-964",
+    "status": "\u2601 All changes saved",
+    "errors": []
+   },
+   "back_on_964": {
+    "build": "1.0.964",
+    "w1_notes": "edited in 963 after rollback",
+    "mig": {
+     "moved": 6,
+     "verified": 6,
+     "kept": 0,
+     "failed": 0,
+     "late": 0
+    },
+    "status": "\u2601 All changes saved"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M13",
+  "test": "Browser storage full; a page keeps writing (write-until-error loop, and one value growing past 1 M characters)",
+  "expected": "both loops end because the write is refused; kept size within the limit of their class; page memory stays bounded (< 48 MB growth); status red \"Computer storage is full\" and Sync details explain it; values kept before are untouched; a change made afterwards (offline) is kept and reaches the database after a restart; no pop-ups",
+  "actual": {
+   "964": {
+    "build": "1.0.964",
+    "junk": {
+     "junkKeys": 29,
+     "totalChars": 5242817
+    },
+    "keep_written": "KEEP-1",
+    "heap_before_mb": 5.7,
+    "loop_B": {
+     "last_accepted_len": 1048576,
+     "refused_len": 1114112,
+     "error": "QuotaExceededError",
+     "kept_len": 1048576,
+     "why": "item"
+    },
+    "loop_A": {
+     "writes": 25,
+     "threw": 13,
+     "ended_by_refusal": true,
+     "timed_out": false,
+     "ms": 7
+    },
+    "heap_after_mb": 8.4,
+    "heap_growth_mb": 2.7,
+    "layer": {
+     "overBytes": 4194175,
+     "overBy": {
+      "pending": 21,
+      "app": 271,
+      "other": 4193883
+     },
+     "overKeys": 20,
+     "cap": {
+      "key": 1048576,
+      "app": 8388608,
+      "other": 4194304
+     },
+     "capped": {
+      "n": 14,
+      "key": "__run24",
+      "why": "total-other",
+      "at": 1796757578765
+     },
+     "refused": 13
+    },
+    "status": "\u2601 All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+    "status_red": "rgb(204, 0, 0)",
+    "details": [
+     "All changes saved \u00b7 Computer storage is full \u2014 some settings were not kept on this computer",
+     "Local database",
+     "Computer storage is full: 14 setting value(s) could not be kept on this computer (limit 1 M characters per item; items that do not fit in browser storage: 8 M for the data of the app, 4 M for other settings). Nothing already kept was removed. Changes waiting to upload and unsaved estimates are always kept. To make room, clear other data saved by this browser for this site or other sites."
+    ],
+    "keep_after_loops": "KEEP-1",
+    "edit": {
+     "ok": true,
+     "ms": 2
+    },
+    "queued": true,
+    "server_po_after_restart": "M13-AFTER-CAP",
+    "keep_after_restart": "KEEP-1",
+    "dialogs": [],
+    "errs": []
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M14",
+  "test": "Storage cap already refusing writes; offline, the user saves a work order and types into an estimate; the app is closed, then reopened online",
+  "expected": "the work-order change waits in the upload queue and the typed estimate text is kept on this computer (never refused by the cap); after reopening online both reach the database without any user action; no pop-ups or errors",
+  "actual": {
+   "build": "1.0.964",
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242817
+   },
+   "est_created_on_server": true,
+   "cap_hit": {
+    "capped": true,
+    "refused": 13,
+    "overBytes": 4194215
+   },
+   "wo_save": {
+    "ok": true,
+    "ms": 1
+   },
+   "est_on_screen": true,
+   "draft_kept_on_this_computer": true,
+   "draft_refused_by_cap": false,
+   "wo_queued": true,
+   "status_offline": "\u2601 No internet connection \u2014 2 changes kept on this computer, will upload \u00b7 Computer storage is full \u2014 some settings were not kept on this computer; changes waiting to upload are kept",
+   "est_status_offline": "Could not save: offline. Your changes are kept on this computer; trying again\u2026",
+   "diag_after_reopen": {
+    "draft_key_visible": false,
+    "draft_still_stored": false,
+    "old_window": "gone",
+    "merged_drafts": 0,
+    "customer_on_screen": " M14-TYPED-EST",
+    "est_status": ""
+   },
+   "server_wo_po": "M14-WO-AFTER-CAP",
+   "server_est_customer": " M14-TYPED-EST",
+   "status_after": "\u2601 All changes saved",
+   "dialogs": [],
+   "errs": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M15",
+  "test": "Browser storage full, so locks and small settings are kept only in the local database; two users in two windows of one computer: lock seen by the other window, released by close / sign-out / closing the window, expired lock cleaned up, notification history, old estimate-window heartbeat, local-only estimate",
+  "expected": "each key is really only in the local database; every listing sees it; the other window sees each lock and each release at once; after a release no copy is left in the local database; a new window can edit at once, or - when the app was closed with the work order open and its database copy (shared with other computers, unchanged since 963) is still there - as soon as that copy runs out (60 s); the old heartbeat is removed; the local-only estimate is listed and uploaded when Estimates opens; no pop-ups or errors",
+  "actual": {
+   "junk": {
+    "junkKeys": 29,
+    "totalChars": 5242817
+   },
+   "1_lock_W1_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "1_lock_W1_in_idb": true,
+   "2_wade_sees_owner": "izzy",
+   "2_wade_read_only": true,
+   "3_after_close": {
+    "wade_sees_owner": null,
+    "key_listed_A": false,
+    "key_listed_B": false,
+    "in_idb": false
+   },
+   "4_lock_W2_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "4_signout": "logoutFinish",
+   "4_after_signout": {
+    "wade_sees_owner": null,
+    "key_listed_B": false,
+    "in_idb": false
+   },
+   "5_lock_W3_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "5_after_window_closed": {
+    "wade_sees_owner": null,
+    "in_idb": false
+   },
+   "5_database_copy_after_app_closed": {
+    "present": true,
+    "expires_in_s": 57.2
+   },
+   "5_new_window_wade_W3_at_once": {
+    "owner": "izzy",
+    "read_only": true
+   },
+   "5_new_window_wade_W3_after_expiry": {
+    "owner": null,
+    "read_only": false
+   },
+   "6_expired_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "6_after_cleanup": {
+    "listed_B": false,
+    "listed_C": false,
+    "in_idb": false
+   },
+   "7_note_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "7_izzy_history": {
+    "keys": [
+     "v65_hist_m15_izzy"
+    ],
+    "has": true
+   },
+   "8_alive_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "9_local_est_where": {
+    "browser_storage": false,
+    "local_db_only": true
+   },
+   "9_listed_by_ESTB": [
+    "est:M15LOCAL"
+   ],
+   "8_9_in_idb_before": {
+    "alive": true,
+    "local_est": true
+   },
+   "8_after_new_window": {
+    "listed": false,
+    "in_idb": false
+   },
+   "9_local_est_on_server": "M15-LOCAL-ONLY",
+   "dialogs": [],
+   "errs": []
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "M12",
+  "test": "Build checks: the storage layer is the first script of the page; sign-in waits for it; key listings include the local database",
+  "expected": "storage layer inside the document <head> before any other script; await v964Ready() before signInWithPassword; 3 key listings use v964Keys()",
+  "actual": {
+   "layer_offset": 57,
+   "first_script_is_layer": true,
+   "signin_waits": true,
+   "v964Keys_uses": 3
+  },
+  "result": "PASS"
+ }
+]

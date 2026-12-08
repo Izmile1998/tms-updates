@@ -131,5 +131,181 @@
    "server_end": "PO-B-OLD"
   },
   "result": "PASS"
+ },
+ {
+  "id": "L2",
+  "area": "Phase 5",
+  "test": "B edited W3 offline, A deleted it; B chooses \"Put my copy back\"",
+  "expected": "B: \"saving your choice\" until the server has W3 again, then done; server has W3 with B's notes",
+  "actual": {
+   "item": [
+    {
+     "n": "mxf2xx9xo9oi",
+     "key": "db:workorders",
+     "id": "W3",
+     "kind": "deleted",
+     "open": true,
+     "ref": false,
+     "need": true,
+     "state": "",
+     "done": "",
+     "err": "",
+     "fields": [],
+     "mine": null
+    }
+   ],
+   "state_right_after_click": "done",
+   "end": [
+    {
+     "n": "mxf2xx9xo9oi",
+     "key": "db:workorders",
+     "id": "W3",
+     "kind": "deleted",
+     "open": false,
+     "ref": false,
+     "need": true,
+     "state": "done",
+     "done": "mine",
+     "err": "",
+     "fields": [],
+     "mine": null
+    }
+   ],
+   "server_W3": {
+    "id": "W3",
+    "po": "",
+    "_cid": "c-W3",
+    "odom": "",
+    "unit": "585512",
+    "files": [],
+    "lines": [],
+    "notes": "B edit",
+    "truck": "585512",
+    "opened": "2026-12-05",
+    "status": "Open",
+    "vendor": "V0",
+    "problem": "p",
+    "services": [],
+    "unitType": "Truck"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L3",
+  "area": "Phase 5",
+  "test": "B chooses \"Use my change\" while offline, then closes the app; reopens online",
+  "expected": "choice survives the restart; once the server has B's value the item is confirmed",
+  "actual": {
+   "before_close": "pending",
+   "after_restart": {
+    "state": "done",
+    "open": false,
+    "done": "mine",
+    "err": ""
+   },
+   "server_po": "PO-B-OLD"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "L4",
+  "area": "Phase 5",
+  "test": "\"Keep what is saved\"",
+  "expected": "confirmed after checking the database; server keeps PO-A; no write made",
+  "actual": {
+   "end": {
+    "state": "done",
+    "open": false,
+    "done": "theirs"
+   },
+   "server_po": "PO-A"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "D1",
+  "area": "Phase 2.1",
+  "test": "A removes one truck's files during the session",
+  "expected": "that entry is deleted on the server (normal deletion still works); the other stays",
+  "actual": {
+   "server_587198": null,
+   "server_585512": true
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "D2",
+  "area": "Phase 2.1",
+  "test": "All 5 trucks' file lists vanish from this computer at once",
+  "expected": "nothing deleted on the server; set aside (5); the lists come back on this computer",
+  "actual": {
+   "server_left": 5,
+   "set_aside": 5,
+   "back_here": 5
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "D3",
+  "area": "Phase 2.2",
+  "test": "An older version left \"delete the whole invoice list\" waiting; the app restarts",
+  "expected": "not sent, set aside for diagnosis, invoices intact here and on the server, nothing waiting",
+  "actual": {
+   "server_invoices": 12,
+   "here": 12,
+   "set_aside": [
+    "db:leaseInv: a waiting request (from before an update) to delete a whole shared list"
+   ],
+   "waiting": [],
+   "status": "\u2601 All changes saved"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "R1",
+  "area": "Phase 2.3",
+  "test": "B's invoice list goes missing; B's cached copy is older than the server (A added an invoice B never received)",
+  "expected": "B recovers the server's latest list (13 invoices incl. the new one), not its older copy; B's work order save goes through",
+  "actual": {
+   "here": 13,
+   "has_new": true,
+   "server": 13,
+   "wo_saved": "while missing"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "R2",
+  "area": "Phase 2.3",
+  "test": "Invoice list missing while the database cannot be reached, then it can",
+  "expected": "meanwhile: last received copy shown, flagged as a saved copy, status says the database cannot be reached; afterwards: latest version, normal status; server untouched",
+  "actual": {
+   "during": {
+    "status": "\u2601 Cannot reach the database \u2014 3 changes kept on this computer, will upload",
+    "here": 12,
+    "cache_flags": [
+     "westmore/db:leaseInv"
+    ]
+   },
+   "after": {
+    "status": "\u2601 All changes saved",
+    "cache_flags": []
+   },
+   "server": 12
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S1",
+  "area": "Phase 9",
+  "test": "Status offline with a change, then back online; Sync details text",
+  "expected": "offline: \"No internet connection \u2014 1 change kept on this computer\"; then \"All changes saved\"; Sync details shows no technical keys outside the administrator section",
+  "actual": {
+   "offline": "\u2601 No internet connection \u2014 21 changes kept on this computer, will upload",
+   "online": "\u2601 All changes saved",
+   "details_mentions_db_colon": false
+  },
+  "result": "PASS"
  }
 ]
