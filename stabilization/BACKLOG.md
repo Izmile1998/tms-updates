@@ -18,3 +18,7 @@ Goal: a user listed in Westmore only can pick Straight2IT in the sign-in dropdow
   lock): the delete wins and the saver's change is not kept; sometimes a "deleted" review item, sometimes none. Same on
   1.0.962 (production) and 1.0.963. In the normal path the lock prevents it (F5b). Options: always give the saver a review item with their
   values, or keep the deleted record when a newer change to it arrives. Evidence: up/evidence/F/F_summary.md (F5).
+
+## Version numbering (owner, 8 Dec 2026)
+After 1.0.999 the next build is 1.1.0 (never 1.0.1000); then 1.1.1 … 1.1.999, 1.2.0, and so on. The app compares
+builds part by part (1.1.0 is newer than 1.0.999); upbuild.py does the same and refuses a third part above 999.
