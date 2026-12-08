@@ -1,0 +1,23 @@
+[
+ {
+  "id": "R2",
+  "area": "Phase 2.3",
+  "test": "Invoice list missing while the database cannot be reached, then it can",
+  "expected": "meanwhile: last received copy shown, flagged as a saved copy, status says the database cannot be reached; afterwards: latest version, normal status; server untouched",
+  "actual": {
+   "during": {
+    "status": "\u2601 Cannot reach the database \u2014 3 changes kept on this computer, will upload",
+    "here": 12,
+    "cache_flags": [
+     "westmore/db:leaseInv"
+    ]
+   },
+   "after": {
+    "status": "\u2601 All changes saved",
+    "cache_flags": []
+   },
+   "server": 12
+  },
+  "result": "PASS"
+ }
+]

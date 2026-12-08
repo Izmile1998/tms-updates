@@ -1,0 +1,179 @@
+[
+ {
+  "id": "F1",
+  "test": "Three users edit three different work orders at the same moment (all online)",
+  "expected": "server and all three computers have all three changes; nothing to review",
+  "actual": {
+   "server": [
+    "izzy",
+    "wade",
+    "damon"
+   ],
+   "computers": {
+    "A": [
+     "izzy",
+     "wade",
+     "damon"
+    ],
+    "B": [
+     "izzy",
+     "wade",
+     "damon"
+    ],
+    "C": [
+     "izzy",
+     "wade",
+     "damon"
+    ]
+   },
+   "open_items": [
+    0,
+    0,
+    0
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F2",
+  "test": "Three users change three different fields of the SAME work order at the same moment",
+  "expected": "all three changes kept on the server and on every computer",
+  "actual": {
+   "server": [
+    "n-izzy",
+    "v-wade",
+    "po-damon"
+   ],
+   "computers": {
+    "A": [
+     "n-izzy",
+     "v-wade",
+     "po-damon"
+    ],
+    "B": [
+     "n-izzy",
+     "v-wade",
+     "po-damon"
+    ],
+    "C": [
+     "n-izzy",
+     "v-wade",
+     "po-damon"
+    ]
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F3",
+  "test": "Wade opens work order W1; Damon (another computer) opens W1; Wade closes it",
+  "expected": "Damon is told it is open by Wade and gets it read-only (cannot change); after Wade closes, Damon can edit",
+  "actual": {
+   "lock_reached_damon_s": 0.0,
+   "damon_notice": [],
+   "damon_read_only_note": true,
+   "damon_can_change_while_open": false,
+   "released_reached_damon_s": 1.0,
+   "damon_can_change_after": true,
+   "wade_after_damon_claimed": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F4",
+  "test": "Wade has W2 open; his computer drops off the network and closes (no release reaches the server)",
+  "expected": "1.0.968 rule (replaces the 60 s expiry): W2 stays locked for Damon after 90 s; the master unlocks it (the lock passes to the master), the master closes it, then Damon can edit",
+  "actual": {
+   "lock_reached_damon_s": 0.5,
+   "still_locked_right_after": true,
+   "still_locked_after_90s": true,
+   "damon_can_change_at_90s": false,
+   "master_unlock_ok": true,
+   "master_close": true,
+   "freed_after_unlock_s": 0.5,
+   "damon_can_change": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F5",
+  "test": "Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)",
+  "expected": "1.0.968 rule (replaces the review item): one agreed result on the server and both computers; W1 and W2 untouched; whoever lost is told on screen (\"... not saved\" / \"... not deleted\")",
+  "actual": {
+   "server_ids": [
+    "W1",
+    "W2",
+    "W3"
+   ],
+   "wade_ids": [
+    "W1",
+    "W2",
+    "W3"
+   ],
+   "damon_ids": [
+    "W1",
+    "W2",
+    "W3"
+   ],
+   "server_W3_notes": "damon edit",
+   "wade_notice": "Work Order Changed: Work Order #W3 was changed on another computer at the same moment, so it was not deleted.",
+   "damon_notice": "",
+   "wade_items": [],
+   "damon_items": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F5b",
+  "test": "Damon has work order W3 open and saves a change; Wade presses Delete on W3 in the app",
+  "expected": "Wade is told W3 is open by Damon and nothing is deleted; Damon's change stays",
+  "actual": {
+   "lock_reached_wade_s": 0.0,
+   "wade_notice": "Work Order #W3 is open by Damon Test since Dec 8, 3:13 AM. You can view it, but you cannot change or delete it until they close it.",
+   "delete_confirm_shown": false,
+   "server_W3_notes": "damon edit"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F6",
+  "test": "Wade and Damon are both offline and change the same field (W1 odometer) to different values; Wade reconnects, then Damon",
+  "expected": "one value on the server and both computers; the other value is not lost (kept for review with both values)",
+  "actual": {
+   "server": "451,833",
+   "wade": "451,833",
+   "damon": "451,833",
+   "items_wade": [],
+   "items_damon": [
+    {
+     "n": "mxe4l51zkujw",
+     "key": "db:workorders",
+     "id": "W1",
+     "kind": "field",
+     "open": true,
+     "ref": false,
+     "need": true,
+     "state": "",
+     "done": "",
+     "fields": [
+      "odom"
+     ],
+     "mine": {
+      "odom": "570,338"
+     },
+     "theirs": {
+      "odom": "451,833"
+     }
+    }
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

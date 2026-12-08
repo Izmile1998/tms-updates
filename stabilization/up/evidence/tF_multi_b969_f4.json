@@ -1,0 +1,19 @@
+[
+ {
+  "id": "F4",
+  "test": "Wade has W2 open; his computer drops off the network and closes (no release reaches the server)",
+  "expected": "1.0.968 rule (replaces the 60 s expiry): W2 stays locked for Damon after 90 s; the master unlocks it (the lock passes to the master), the master closes it, then Damon can edit",
+  "actual": {
+   "lock_reached_damon_s": 0.5,
+   "still_locked_right_after": true,
+   "still_locked_after_90s": true,
+   "damon_can_change_at_90s": false,
+   "master_unlock_ok": true,
+   "master_close": true,
+   "freed_after_unlock_s": 0.5,
+   "damon_can_change": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

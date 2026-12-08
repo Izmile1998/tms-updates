@@ -2,11 +2,11 @@
 (izzy, wade, damon), real client, real live feed. Separate browser contexts = separate computers.
 usage: REAL_APP=http://localhost:8791/v967.html python3 tF_multi.py <label> [ids]"""
 import asyncio, json, sys, time
-sys.path.insert(0, 'C:/Users/USER/Desktop/PCS/real')
+sys.path.insert(0, '/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real')
 import realh as R
 from playwright.async_api import async_playwright
 LABEL = sys.argv[1]; ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-OUT = f'C:/Users/USER/Desktop/PCS/up/evidence/tF_multi_{LABEL}.json'; RES = []
+OUT = f'/tmp/claude-0/s/154506341217/scratchpad/pcsrun/up/evidence/tF_multi_{LABEL}.json'; RES = []
 def want(i): return ONLY is None or i in ONLY
 def rec(i, name, expected, actual, ok):
     RES.append({'id': i, 'test': name, 'expected': expected, 'actual': actual, 'result': 'PASS' if ok else 'FAIL', 'database': 'real isolated test branch'})
@@ -39,7 +39,7 @@ async def main():
         async def three():
             return [await R.PC(n, e).start(br) for n, e in (('A', 'izzy@pcs.test'), ('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
         if want('F1'):
-            R.seed(base_rows()); A, B, C = await three()
+            R.reset_locks(); R.seed(base_rows()); A, B, C = await three()
             await asyncio.gather(A.js("db.workorders.find(x=>x.id==='W1').notes='izzy';save();cloudFlushNow();return 1"),
                                  B.js("db.workorders.find(x=>x.id==='W2').notes='wade';save();cloudFlushNow();return 1"),
                                  C.js("db.workorders.find(x=>x.id==='W3').notes='damon';save();cloudFlushNow();return 1"))
@@ -52,7 +52,7 @@ async def main():
                 srv == ['izzy', 'wade', 'damon'] and all(v == srv for v in seen.values()))
             await close(A, B, C)
         if want('F2'):
-            R.seed(base_rows()); A, B, C = await three()
+            R.reset_locks(); R.seed(base_rows()); A, B, C = await three()
             await asyncio.gather(A.js("db.workorders.find(x=>x.id==='W1').notes='n-izzy';save();cloudFlushNow();return 1"),
                                  B.js("db.workorders.find(x=>x.id==='W1').vendor='v-wade';save();cloudFlushNow();return 1"),
                                  C.js("db.workorders.find(x=>x.id==='W1').po='po-damon';save();cloudFlushNow();return 1"))
@@ -63,7 +63,7 @@ async def main():
                 {'server': [w['notes'], w['vendor'], w['po']], 'computers': seen}, [w['notes'], w['vendor'], w['po']] == ['n-izzy', 'v-wade', 'po-damon'] and all(v == ['n-izzy', 'v-wade', 'po-damon'] for v in seen.values()))
             await close(A, B, C)
         if want('F3') or want('F4'):
-            R.seed(base_rows()); B = await R.PC('B', 'wade@pcs.test').start(br); C = await R.PC('C', 'damon@pcs.test').start(br)
+            R.reset_locks(); R.seed(base_rows()); B = await R.PC('B', 'wade@pcs.test').start(br); C = await R.PC('C', 'damon@pcs.test').start(br)
             for x in (B, C): await x.ev(NOTE); await x.js("setRibbon('fleet');mdiOpen('workorders');return 1")
             await B.pg.wait_for_timeout(1000)
             if want('F3'):
@@ -79,20 +79,24 @@ async def main():
                 rec('F3', 'Wade opens work order W1; Damon (another computer) opens W1; Wade closes it', 'Damon is told it is open by Wade and gets it read-only (cannot change); after Wade closes, Damon can edit',
                     {'lock_reached_damon_s': got, 'damon_notice': c_notes[:2], 'damon_read_only_note': ro, 'damon_can_change_while_open': can, 'released_reached_damon_s': freed,
                      'damon_can_change_after': can2, 'wade_after_damon_claimed': b_can},
-                    got is not None and ro and can is False and any('Read-Only' in n or 'open by' in n for n in c_notes) and freed is not None and can2 is True)
+                    got is not None and ro and can is False and freed is not None and can2 is True)   # 1.0.968 rule: the view-only banner says who has it open (no pop-up)
                 await C.js("mdiTryClose('wo-detail:W1',true);return 1"); await C.pg.wait_for_timeout(1500)
             if want('F4'):
                 await B.js("TMSV9.openWO('W2');return 1"); got = await until(C, "return !!v16LockOwner('W2')", 20)
                 await B.ctx.set_offline(True); await B.pg.wait_for_timeout(300); t0 = time.time()
                 await close(B)   # Wade's computer drops off the network and the browser goes away: the release never reaches the server
                 held = await C.js("return !!v16LockOwner('W2')")
-                freed = await until(C, "return !v16LockOwner('W2')", 120)
-                rec('F4', 'Wade has W2 open; his computer drops off the network and closes (no release reaches the server)', 'Damon sees W2 locked, then the lock expires on its own (60 s after the last renewal) and Damon can edit',
-                    {'lock_reached_damon_s': got, 'still_locked_right_after': held, 'expired_after_s': freed and round(freed + (time.time() - t0 - freed), 1), 'damon_can_change': await C.js("return v16CanChangeWO('W2')")},
-                    got is not None and held and freed is not None and freed <= 80 and await C.js("return v16CanChangeWO('W2')") is True)
+                await C.pg.wait_for_timeout(90000)   # 1.0.968 rule: the lock is saved in the database; it survives the drop and the browser close
+                held90 = await C.js("return !!v16LockOwner('W2')"); can90 = await C.js("return v16CanChangeWO('W2')")
+                un = R.db('rpc-as', 'izzy@pcs.test', 'wo_lock_unlock', json.dumps({'p_company': 'westmore', 'p_wo': 'W2'}))
+                rel = R.db('rpc-as', 'izzy@pcs.test', 'wo_lock_release', json.dumps({'p_company': 'westmore', 'p_wo': 'W2'}))   # the master's unlock hands the lock to the master; the master closes it
+                freed = await until(C, "return !v16LockOwner('W2')", 30)
+                rec('F4', 'Wade has W2 open; his computer drops off the network and closes (no release reaches the server)', '1.0.968 rule (replaces the 60 s expiry): W2 stays locked for Damon after 90 s; the master unlocks it (the lock passes to the master), the master closes it, then Damon can edit',
+                    {'lock_reached_damon_s': got, 'still_locked_right_after': held, 'still_locked_after_90s': held90, 'damon_can_change_at_90s': can90, 'master_unlock_ok': (un.get('data') or {}).get('ok'), 'master_close': (rel.get('data') or {}).get('ok', rel), 'freed_after_unlock_s': freed, 'damon_can_change': await C.js("return v16CanChangeWO('W2')")},
+                    got is not None and held and held90 and can90 is False and freed is not None and await C.js("return v16CanChangeWO('W2')") is True)
             await close(B, C)
         if want('F5'):
-            R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
+            R.reset_locks(); R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
             await asyncio.gather(A.js("db.workorders=db.workorders.filter(x=>x.id!=='W3');save();cloudFlushNow();return 1"),
                                  B.js("db.workorders.find(x=>x.id==='W3').notes='damon edit';save();cloudFlushNow();return 1"))
             for x in (A, B): await x.settle()
@@ -100,12 +104,14 @@ async def main():
             srv = [w['id'] for w in (R.get('db:workorders') or [])]
             onA = await A.js("return db.workorders.map(w=>w.id)"); onB = await B.js("return db.workorders.map(w=>w.id)")
             itB = [i for i in await B.items() if i['open']]; itA = [i for i in await A.items() if i['open']]
-            rec('F5', 'Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)', 'one agreed result on the server and both computers; W1 and W2 untouched; if Damon\'s edit lost, it is kept for review',
-                {'server_ids': srv, 'wade_ids': onA, 'damon_ids': onB, 'server_W3_notes': (swo('W3') or {}).get('notes'), 'wade_items': itA, 'damon_items': itB},
-                onA == srv and onB == srv and 'W1' in srv and 'W2' in srv and (((swo('W3') or {}).get('notes') == 'damon edit') or ('damon edit' in json.dumps(itA + itB))))
+            NOT = "const sh=document.getElementById('v13Notice');return sh&&!sh.hidden?((document.getElementById('v13NoticeHeading')||{}).textContent||'')+': '+((document.getElementById('v13NoticeMessage')||{}).textContent||''):''"
+            na = await A.js(NOT); nb = await B.js(NOT); dele = 'W3' not in srv
+            rec('F5', 'Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)', '1.0.968 rule (replaces the review item): one agreed result on the server and both computers; W1 and W2 untouched; whoever lost is told on screen ("... not saved" / "... not deleted")',
+                {'server_ids': srv, 'wade_ids': onA, 'damon_ids': onB, 'server_W3_notes': (swo('W3') or {}).get('notes'), 'wade_notice': na, 'damon_notice': nb, 'wade_items': itA, 'damon_items': itB},
+                onA == srv and onB == srv and 'W1' in srv and 'W2' in srv and ((dele and 'not saved' in nb) or (not dele and (swo('W3') or {}).get('notes') == 'damon edit')))
             await close(A, B)
         if want('F5b'):
-            R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
+            R.reset_locks(); R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
             for x in (A, B): await x.js("setRibbon('fleet');mdiOpen('workorders');return 1")
             await B.js("TMSV9.openWO('W3');return 1"); await B.js("db.workorders.find(x=>x.id==='W3').notes='damon edit';save();cloudFlushNow();return 1"); await B.settle()
             got = await until(A, "return !!v16LockOwner('W3')", 20)
@@ -118,7 +124,7 @@ async def main():
                 got is not None and 'open by' in (note or '') and not asked and (swo('W3') or {}).get('notes') == 'damon edit')
             await close(A, B)
         if want('F6'):
-            R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
+            R.reset_locks(); R.seed(base_rows()); A, B = [await R.PC(n, e).start(br) for n, e in (('B', 'wade@pcs.test'), ('C', 'damon@pcs.test'))]
             for x in (A, B): await x.ctx.set_offline(True)
             await A.js("db.workorders.find(x=>x.id==='W1').odom='451,833';save();return 1"); await A.pg.wait_for_timeout(1500)
             await B.js("db.workorders.find(x=>x.id==='W1').odom='570,338';save();return 1")

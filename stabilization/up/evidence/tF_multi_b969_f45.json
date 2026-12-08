@@ -1,0 +1,59 @@
+[
+ {
+  "id": "F4",
+  "test": "Wade has W2 open; his computer drops off the network and closes (no release reaches the server)",
+  "expected": "1.0.968 rule (replaces the 60 s expiry): W2 stays locked for Damon after 90 s; the master unlocks it and then Damon can edit",
+  "actual": {
+   "lock_reached_damon_s": 0.5,
+   "still_locked_right_after": true,
+   "still_locked_after_90s": true,
+   "damon_can_change_at_90s": false,
+   "master_unlock": {
+    "data": {
+     "ok": true,
+     "lock": {
+      "id": "W2",
+      "uid": "10000000-0000-0000-0000-000000000001",
+      "mine": true,
+      "name": "Izzy Test",
+      "temp": false,
+      "email": "izzy@pcs.test",
+      "since": "2026-12-08T03:06:16.278524+00:00"
+     },
+     "mine": true,
+     "server_now": "2026-12-08T03:06:16.278524+00:00"
+    }
+   },
+   "freed_after_unlock_s": null,
+   "damon_can_change": false
+  },
+  "result": "FAIL",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "F5",
+  "test": "Wade deletes work order W3 while Damon saves a change to W3 (same moment, both online)",
+  "expected": "1.0.968 rule (replaces the review item): one agreed result on the server and both computers; W1 and W2 untouched; whoever lost is told on screen (\"... not saved\" / \"... not deleted\")",
+  "actual": {
+   "server_ids": [
+    "W1",
+    "W2"
+   ],
+   "wade_ids": [
+    "W1",
+    "W2"
+   ],
+   "damon_ids": [
+    "W1",
+    "W2"
+   ],
+   "server_W3_notes": null,
+   "wade_notice": "",
+   "damon_notice": "Work Order Changed: Work Order #W3 was deleted on another computer at the same moment. Your change to it was not saved.",
+   "wade_items": [],
+   "damon_items": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

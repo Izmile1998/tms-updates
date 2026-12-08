@@ -1,0 +1,25 @@
+[
+ {
+  "id": "P1",
+  "test": "production copy of 1.0.969 (production data lines) on the test branch",
+  "expected": "v1.0.969, All changes saved on both, Wade sees the lock banner, a save reaches the server, Trucks list Print opens, no page errors",
+  "actual": {
+   "build": "1.0.969",
+   "status": [
+    "\u2601 All changes saved",
+    "\u2601 All changes saved"
+   ],
+   "wade_banner": "Izzy Test has this open since Dec 8, 3:22 AM.",
+   "server_W2_notes": "saved from the production copy",
+   "trucks_273006": [],
+   "trucks_print": {
+    "print_called": 1,
+    "popup_windows": 0,
+    "popup_has_585512": null
+   },
+   "errors": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

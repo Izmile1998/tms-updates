@@ -1,0 +1,24 @@
+[
+ {
+  "id": "P2a",
+  "test": "rollback copy 1.0.970 (1.0.962 code) on the data 1.0.969 left (lock tables still there)",
+  "expected": "v1.0.970, status settles on \"Synced\" (962 wording), a save reaches the server and the other computer, the merged truck shows, no page errors",
+  "actual": {
+   "build": "1.0.970",
+   "status": [
+    "\u2601 Synced",
+    "\u2601 Synced"
+   ],
+   "server_W2_notes": "saved from 1.0.970 rollback (p2a)",
+   "izzy_sees": "saved from 1.0.970 rollback (p2a)",
+   "trucks_273006": [],
+   "status_after": [
+    "\u2601 Synced",
+    "\u2601 Synced"
+   ],
+   "errors": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

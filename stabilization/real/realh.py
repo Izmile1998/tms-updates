@@ -6,7 +6,7 @@ APP = os.environ.get('REAL_APP','http://localhost:8791/index.html')
 PROXY = None  # no proxy on this machine
 ENV = dict(os.environ, NODE_USE_ENV_PROXY='1')
 def db(*args):
-    r = subprocess.run(['node', 'C:/Users/USER/Desktop/PCS/real/db.js', *args], capture_output=True, text=True, env=ENV, cwd='C:/Users/USER/Desktop/PCS/real')
+    r = subprocess.run(['node', '/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real/db.js', *args], capture_output=True, text=True, env=ENV, cwd='/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real')
     out = [l for l in r.stdout.splitlines() if l.startswith('{') or l.startswith('null')]
     return json.loads(out[-1]) if out else {'error': r.stderr[-300:]}
 def seed(rows):
@@ -24,7 +24,7 @@ class PC:
         pg.on('dialog', lambda d: (self.alerts.append(d.message[:200]), asyncio.ensure_future(d.dismiss())))
         await pg.goto(APP, wait_until='domcontentloaded'); await pg.wait_for_timeout(2500)
         await pg.evaluate("""([co,em,pw])=>{document.getElementById('loginCompany').value=co;document.getElementById('loginUser').value=em;document.getElementById('loginPassword').value=pw;window.__ev("login({preventDefault(){}})");}""",
-                          [company, self.email, json.load(open('C:/Users/USER/Desktop/PCS/real/env.json'))['pw']])
+                          [company, self.email, json.load(open('/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real/env.json'))['pw']])
         for _ in range(60):
             if await self.ev("(()=>{try{return cloud.on&&!!cloud.company}catch(e){return false}})()"): break
             await pg.wait_for_timeout(500)
@@ -47,4 +47,12 @@ class PC:
     async def status(self): return await self.js("return (document.getElementById('cloudStat')||{}).textContent||''")
     async def items(self): return await self.js("return V955R.all().map(c=>({n:c.n,key:c.key,id:c.id,kind:c.kind,open:c.open,ref:!!c.ref,need:c.need,state:c.state||'',done:c.done||'',fields:c.fields,mine:c.mine,theirs:c.theirs}))")
 async def browser(p):
-    return await p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--no-sandbox'])
+    return await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', headless=True, args=['--no-sandbox'], proxy={'server': os.environ.get('HTTPS_PROXY', 'http://127.0.0.1:34613'), 'bypass': 'localhost,127.0.0.1'})
+
+def reset_locks(company='westmore'):
+    """Clear work-order locks left on the test branch by earlier tests (each test account releases its own)."""
+    co = {'p_company': company}
+    for e in ('izzy@pcs.test', 'wade@pcs.test', 'damon@pcs.test', 'stranger@pcs.test'):
+        db('rpc-as', e, 'wo_lock_release_mine', json.dumps(co))
+        lost = (db('rpc-as', e, 'wo_lock_lost', json.dumps(co)) or {}).get('data') or []
+        if lost: db('rpc-as', e, 'wo_lock_ack', json.dumps(dict(co, p_n=[x['n'] for x in lost])))

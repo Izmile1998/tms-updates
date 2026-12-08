@@ -1,0 +1,425 @@
+[
+ {
+  "id": "T0",
+  "test": "Trucks list before (1.0.962, production build)",
+  "expected": "273006 appears three times",
+  "actual": {
+   "names": [
+    "585512",
+    "273006 SUB",
+    "273006",
+    "SUBUNIT 273006",
+    "2730061",
+    "73006",
+    "489872 (Sub)",
+    "600100",
+    "600101",
+    "600102",
+    "600103",
+    "600104",
+    "600105",
+    "600106",
+    "600107",
+    "600108",
+    "600109",
+    "600110",
+    "600111",
+    "600112",
+    "600113",
+    "600114",
+    "600115",
+    "600116",
+    "600117",
+    "600118",
+    "600119",
+    "600120",
+    "600121",
+    "600122",
+    "600123",
+    "600124",
+    "600125",
+    "600126",
+    "600127",
+    "600128",
+    "600129",
+    "600130",
+    "600131",
+    "600132",
+    "600133",
+    "600134",
+    "600135",
+    "600136",
+    "600137",
+    "600138",
+    "600139",
+    "600140",
+    "600141",
+    "600142",
+    "600143",
+    "600144",
+    "600145",
+    "600146",
+    "600147",
+    "600148",
+    "600149",
+    "600150",
+    "600151",
+    "600152",
+    "600153",
+    "600154",
+    "600155",
+    "600156",
+    "600157",
+    "600158",
+    "600159",
+    "600160",
+    "600161",
+    "600162",
+    "600163",
+    "600164",
+    "600165",
+    "600166",
+    "600167",
+    "600168",
+    "600169",
+    "600170",
+    "600171",
+    "600172",
+    "600173",
+    "600174",
+    "600175",
+    "600176",
+    "600177",
+    "600178",
+    "600179",
+    "699999"
+   ],
+   "last_row_visible": true,
+   "geom": {
+    "lastBottom": 835,
+    "boxBottom": 835,
+    "winBottom": 868
+   }
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T1",
+  "test": "273006 SUB + 273006 + SUBUNIT 273006 become one truck \"273006 Sub\" everywhere; nothing lost; decoys and held 489872 untouched",
+  "expected": "one record 273006 Sub, odometer 451,903 (latest reading), license/ownership/notes kept, WOs 108+123 on it, one fleet entry, PTI one row per week, decoys unchanged",
+  "actual": {
+   "secs": true,
+   "trucks_with_number_273006": [
+    "273006 Sub"
+   ],
+   "odom": "451,903",
+   "odomDate": "12/07/2026",
+   "license": "3405089",
+   "off": "Penske",
+   "vin": "TESTVIN273006",
+   "notes": "chains bought\nrental notes",
+   "completed_woIds": [
+    "108",
+    "123"
+   ],
+   "mergedFrom": [
+    "273006 SUB",
+    "273006",
+    "SUBUNIT 273006"
+   ],
+   "wo_units": {
+    "W1": "585512",
+    "108": "273006 Sub",
+    "123": "273006 Sub",
+    "W2": "585512"
+   },
+   "fleet_ids": [
+    "273006 Sub"
+   ],
+   "pti": [
+    [
+     "273006 Sub",
+     "2026-11-16",
+     1
+    ],
+    [
+     "273006 Sub",
+     "2026-11-23",
+     0
+    ]
+   ],
+   "truckLast": {
+    "273006 Sub": {
+     "at": "2026-12-08",
+     "off": false,
+     "odom": 451903
+    }
+   },
+   "sheet_ids": [
+    "273006 Sub"
+   ],
+   "decoys": {
+    "2730061": "100,001",
+    "73006": "200,002"
+   },
+   "held_489872": true,
+   "fleetOff_489872": [
+    "489872 (Sub)",
+    "Sub Unit489872"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T1b",
+  "test": "fleet history of the three names joined",
+  "expected": "3+1+2 notes kept",
+  "actual": 9,
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T1c",
+  "test": "Trucks list after: one 273006 Sub row; last row not cut off",
+  "expected": "one row, last row inside the visible box",
+  "actual": {
+   "names": [
+    "585512",
+    "273006 Sub",
+    "2730061",
+    "73006",
+    "489872 (Sub)",
+    "600100",
+    "600101",
+    "600102",
+    "600103",
+    "600104",
+    "600105",
+    "600106",
+    "600107",
+    "600108",
+    "600109",
+    "600110",
+    "600111",
+    "600112",
+    "600113",
+    "600114",
+    "600115",
+    "600116",
+    "600117",
+    "600118",
+    "600119",
+    "600120",
+    "600121",
+    "600122",
+    "600123",
+    "600124",
+    "600125",
+    "600126",
+    "600127",
+    "600128",
+    "600129",
+    "600130",
+    "600131",
+    "600132",
+    "600133",
+    "600134",
+    "600135",
+    "600136",
+    "600137",
+    "600138",
+    "600139",
+    "600140",
+    "600141",
+    "600142",
+    "600143",
+    "600144",
+    "600145",
+    "600146",
+    "600147",
+    "600148",
+    "600149",
+    "600150",
+    "600151",
+    "600152",
+    "600153",
+    "600154",
+    "600155",
+    "600156",
+    "600157",
+    "600158",
+    "600159",
+    "600160",
+    "600161",
+    "600162",
+    "600163",
+    "600164",
+    "600165",
+    "600166",
+    "600167",
+    "600168",
+    "600169",
+    "600170",
+    "600171",
+    "600172",
+    "600173",
+    "600174",
+    "600175",
+    "600176",
+    "600177",
+    "600178",
+    "600179",
+    "699999"
+   ],
+   "visible": true,
+   "lastBottom": 833,
+   "boxBottom": 833,
+   "winBottom": 866,
+   "last": "699999CS2024VolvoVNLActive1"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T2",
+  "test": "sheet rows, fleet sync, mileage import, Lists Add with SUB / SUBUNIT / Sub- / no-space variants all land on \"273006 Sub\"; exact number only",
+  "expected": "one truck; 2730061 and 73006 never matched",
+  "actual": {
+   "sheet": [
+    "273006 Sub"
+   ],
+   "mileage": 0,
+   "find": {
+    "73006": "73006",
+    "273006": "273006 Sub",
+    "2730061": "2730061",
+    "SUB 273006": "273006 Sub",
+    "273006 SUB": "273006 Sub",
+    "Sub-273006": "273006 Sub",
+    "sub 273006": "273006 Sub",
+    "SUBUNIT 273006": "273006 Sub",
+    "Sub Unit273006": "273006 Sub",
+    "027300 6": null
+   },
+   "parse": {
+    "SUBUNIT 123456": "123456 Sub",
+    "SUB 123456": "123456 Sub",
+    "123456 SUB": "123456 Sub",
+    "Sub-123456": "123456 Sub",
+    "sub123456": "123456 Sub",
+    "123456sub": "123456 Sub",
+    "123456 (Sub)": "123456 Sub",
+    "Sub Unit123456": "123456 Sub",
+    "SUBSTITUTE 123456": "123456 Sub",
+    "123456 SUB-2": "123456 Sub",
+    "T-12 A": "T-12 A",
+    "123456 Rental": "123456 Rental",
+    "12345678901": "12345678901"
+   },
+   "count": [
+    "273006 Sub"
+   ],
+   "add_alert": "273006 Sub already exists.",
+   "db": [
+    "273006 Sub"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T3",
+  "test": "new sub-units from the fleet sync, Lists > Add and the mileage import are named \"N Sub\"",
+  "expected": "555001 Sub, 555002 Sub, 555003 Sub",
+  "actual": [
+   "555001 Sub",
+   "555002 Sub",
+   "555003 Sub"
+  ],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T4",
+  "test": "Samsara: linked by vehicle id (survives renaming on either side), odometer = Samsara reading also when lower, other copies do not override",
+  "expected": "452,100 then 451,000 then 451,050; sheet 570,338 ignored; a 0 written elsewhere is put back",
+  "actual": {
+   "linked": "281474976710901",
+   "odom1": "452,100",
+   "odom_lower": "451,000",
+   "renamedSamsara": "273006 Sub",
+   "odom2": "451,050",
+   "after_sheet": "451,050",
+   "wade_sees_link_secs": 0.5,
+   "rename": {
+    "name": "555004 Sub",
+    "id": "281474976710904",
+    "odom": "120,500",
+    "count": 1
+   },
+   "other_copy_0_restored_secs": 0.5,
+   "db_odom": "451,050",
+   "db_samsaraId": "281474976710901"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T5",
+  "test": "Inactivate works on the merged truck and sticks after sheet rows, fleet sync, Samsara and another computer",
+  "expected": "Inactive, sheet rows left out, one truck",
+  "actual": {
+   "sheet_left": [],
+   "skipped": [
+    "273006 Sub"
+   ],
+   "status": "Inactive",
+   "n": 1,
+   "ask": "Mark Truck 273006 Sub as Inactive? Its Work Orders, attachments, and service history will be kept.",
+   "db": [
+    [
+     "273006 Sub",
+     "Active"
+    ]
+   ],
+   "other_pc": [
+    [
+     "273006 Sub",
+     "Active"
+    ]
+   ]
+  },
+  "result": "FAIL",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T6",
+  "test": "Delete works on the merged truck and it does not come back from the sheet, fleet sync, Samsara, mileage import or another computer",
+  "expected": "gone everywhere",
+  "actual": {
+   "others": 89,
+   "last": "555004 Sub",
+   "sheet_left": [],
+   "cand": [],
+   "left": [],
+   "deleted": [
+    "273006 Sub"
+   ],
+   "ask": "Delete truck 273006 Sub permanently? This also deletes its service history, its files and 2 work order(s). It cannot be undone. (To keep the history, use Inactivate instead.)",
+   "db": [],
+   "other_pc": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "T7",
+  "test": "no page errors",
+  "expected": "[]",
+  "actual": [],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

@@ -1,0 +1,71 @@
+[
+ {
+  "id": "X1",
+  "test": "962 and 969 at the same time: each edits a different work order",
+  "expected": "server has both; each computer shows the other's change",
+  "actual": {
+   "builds": [
+    "1.0.962",
+    "1.0.969"
+   ],
+   "server": [
+    "from 962",
+    "from 969"
+   ],
+   "962_sees": "from 969",
+   "969_sees": "from 962"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "X2",
+  "test": "962 and 969: different fields of the same work order, seconds apart",
+  "expected": "both changes kept on the server and on both computers",
+  "actual": {
+   "server": [
+    "vendor 962",
+    "po 969"
+   ],
+   "962": [
+    "vendor 962",
+    "po 969"
+   ],
+   "969": [
+    "vendor 962",
+    "po 969"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "X3",
+  "test": "969 offline edits W1 (PO) while 962 saves W2 (PO); 969 reconnects",
+  "expected": "both kept; both computers agree",
+  "actual": {
+   "server": [
+    "111",
+    "222"
+   ],
+   "962": [
+    "111",
+    "222"
+   ],
+   "969": [
+    "111",
+    "222"
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "E",
+  "test": "Page errors on both computers",
+  "expected": "none",
+  "actual": [],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

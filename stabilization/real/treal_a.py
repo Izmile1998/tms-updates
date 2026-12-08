@@ -1,11 +1,11 @@
 """Release A scenarios against the REAL isolated Supabase database (real client, real live feed, real triggers/RLS).
 usage: python3 treal_a.py <label> [ids]   (the test copy served on :8791 decides the build)"""
 import asyncio, json, sys, time
-sys.path.insert(0, 'C:/Users/USER/Desktop/PCS/real')
+sys.path.insert(0, '/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real')
 import realh as R
 from playwright.async_api import async_playwright
 LABEL = sys.argv[1]; ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-OUT = f'C:/Users/USER/Desktop/PCS/real/treal_a_{LABEL}.json'; RES = []
+OUT = f'/tmp/claude-0/s/154506341217/scratchpad/pcsrun/real/treal_a_{LABEL}.json'; RES = []
 def want(i): return ONLY is None or i in ONLY
 def rec(i, phase, name, expected, actual, ok):
     RES.append({'id': i, 'phase': phase, 'test': name, 'expected': expected, 'actual': actual, 'result': 'PASS' if ok else 'FAIL', 'database': 'real isolated Supabase branch'})
@@ -31,7 +31,7 @@ async def main():
                 try: await x.ctx.close()
                 except Exception: pass
         if want('RA1'):
-            R.seed(base_rows()); A, B = await pair()
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair()
             await A.js("db.workorders.find(x=>x.id==='W1').notes='A1';save();cloudFlushNow();return 1"); await B.js("db.workorders.find(x=>x.id==='W2').notes='B2';save();cloudFlushNow();return 1")
             await A.settle(); await B.settle(); await A.pg.wait_for_timeout(4000)
             onA = await A.js("return db.workorders.find(x=>x.id==='W2').notes"); onB = await B.js("return db.workorders.find(x=>x.id==='W1').notes")
@@ -39,13 +39,13 @@ async def main():
                 {'server_W1': swo('W1')['notes'], 'server_W2': swo('W2')['notes'], 'A_sees_W2': onA, 'B_sees_W1': onB}, swo('W1')['notes'] == 'A1' and swo('W2')['notes'] == 'B2' and onA == 'B2' and onB == 'A1')
             await close(A, B)
         if want('RA2'):
-            R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
             await A.js("db.workorders.find(x=>x.id==='W2').vendor='V-A';save();cloudFlushNow();return 1"); await A.settle()
             await B.js("db.workorders.find(x=>x.id==='W2').notes='B notes';save();cloudFlushNow();return 1"); await reconnect(B)
             w = swo('W2'); rec('RA2', '4.2/15.2', 'Different fields of the same work order (B offline)', 'both changes kept; nothing to review', {'vendor': w['vendor'], 'notes': w['notes'], 'B_open_items': [x for x in await B.items() if x['open']]}, w['vendor'] == 'V-A' and w['notes'] == 'B notes' and not [x for x in await B.items() if x['open']])
             await close(A, B)
         if want('RA3'):
-            R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
             await B.js("db.workorders.find(x=>x.id==='W2').po='PO-B-OLD';save();return 1"); await B.js("const it=cloud.pending.get('westmore/db:workorders');it.t=v963Now()-600000;cloudOutboxSave();return 1")
             await A.js("db.workorders.find(x=>x.id==='W2').po='PO-A-NEWER';save();cloudFlushNow();return 1"); await A.settle(); await A.pg.wait_for_timeout(1500)
             await reconnect(B); it = [x for x in await B.items() if x['open']]
@@ -53,7 +53,7 @@ async def main():
                 {'server_po': swo('W2')['po'], 'B_items': it, 'B_status': await B.status()}, swo('W2')['po'] == 'PO-A-NEWER' and len(it) == 1 and it[0]['ref'] and 'review' not in await B.status())
             await close(A, B)
         if want('RA4'):
-            R.seed(base_rows()); A, B = await pair()
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair()
             await A.js("db.workorders.find(x=>x.id==='W3').po='A-first';save();cloudFlushNow();return 1"); await A.settle(); await B.pg.wait_for_timeout(5000)
             ca = await B.js("const c=cloud.commitAt&&cloud.commitAt['westmore/db:workorders'];return c?{ms:c.ms,tok:c.tok}:null")
             await B.ctx.set_offline(True); await B.pg.wait_for_timeout(500)
@@ -63,21 +63,21 @@ async def main():
             rec('RA4', '4.1/6', 'B saw A\'s PO through the live feed (server commit time known), then edited the same field offline', 'B\'s later edit wins (it was made after A\'s, by the server\'s clock); no item', {'commit_time_seen_by_B': ca, 'server_W3_po': w['po'], 'server_W1_po': swo('W1')['po'], 'B_items': [x for x in await B.items() if x['open']]}, bool(ca) and w['po'] == 'B-later' and swo('W1')['po'] == 'unrelated')
             await close(A, B)
         if want('RA5'):
-            R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
             await A.js("db.leaseInv[0].total=555.55;save();cloudFlushNow();return 1"); await A.settle()
             await B.js("db.leaseInv[0].total=777.77;save();cloudFlushNow();return 1"); await reconnect(B)
             it = [x for x in await B.items() if x['open']]; st = await B.status()
             rec('RA5', '4.3/15.4', 'Same invoice total changed on two computers seconds apart', 'saved total kept; 1 item needs review with both values; status says so', {'server_total': R.get('db:leaseInv')[0]['total'], 'B_items': it, 'B_status': st}, R.get('db:leaseInv')[0]['total'] == 555.55 and len(it) == 1 and not it[0]['ref'] and 'review' in st)
             await close(A, B)
         if want('RA6'):
-            R.seed(base_rows([{'company': 'westmore', 'key': 'db:oldlist', 'value': [{'id': 'x1'}, {'id': 'x2'}]}])); A, B = await pair()
+            R.reset_locks(); R.seed(base_rows([{'company': 'westmore', 'key': 'db:oldlist', 'value': [{'id': 'x1'}, {'id': 'x2'}]}])); A, B = await pair()
             had = await B.js("return (db.oldlist||[]).length"); await B.ctx.set_offline(True)
             R.db('del', 'westmore', 'db:oldlist'); await B.pg.wait_for_timeout(1500); await reconnect(B)
             await B.js("cloud.fullAt=Date.now()-16*60000;return cloudResync().then(()=>1)"); await B.pg.wait_for_timeout(2500)
             rec('RA6', '8.1/15.11', 'A small list is deleted on the server while B is offline (live DELETE missed); B reconnects, full check', 'removed on B too; nothing else touched', {'before': had, 'after': await B.js("return Array.isArray(db.oldlist)?db.oldlist.length:null"), 'invoices': await B.js("return db.leaseInv.length")}, had == 2 and await B.js("return Array.isArray(db.oldlist)?db.oldlist.length:null") is None and await B.js("return db.leaseInv.length") == 12)
             await close(A, B)
         if want('RA7'):
-            R.seed(base_rows()); A = await R.PC('A', 'wade@pcs.test').start(br)
+            R.reset_locks(); R.seed(base_rows()); A = await R.PC('A', 'wade@pcs.test').start(br)
             await A.js("const o=JSON.parse(localStorage.getItem('tms_cloud_outbox_v1')||'{}');o['westmore/db:leaseInv']={company:'westmore',key:'db:leaseInv',value:null,isLock:true,del:true,u:cloud.me};localStorage.setItem('tms_cloud_outbox_v1',JSON.stringify(o));return 1")
             ctx = A.ctx; await A.pg.close(); A2 = await R.PC('A', 'wade@pcs.test').start(br, ctx); await A2.settle(); await A2.pg.wait_for_timeout(3000)
             raw = R.db('raw-delete-as', 'wade@pcs.test', 'westmore', 'db:leaseInv')
@@ -86,13 +86,13 @@ async def main():
                 len(R.get('db:leaseInv') or []) == 12 and 'db:leaseInv' in await A2.js("return V963Q.all().map(q=>q.key)") and 'error' in raw)
             await close(A2)
         if want('RA8'):
-            R.seed(base_rows()); A = await R.PC('A', 'izzy@pcs.test').start(br); A2 = await R.PC('A2', 'izzy@pcs.test').start(br)
+            R.reset_locks(); R.seed(base_rows()); A = await R.PC('A', 'izzy@pcs.test').start(br); A2 = await R.PC('A2', 'izzy@pcs.test').start(br)
             await A.js("db.workorders.find(x=>x.id==='W1').notes='from computer 1';save();cloudFlushNow();return 1"); await A.settle(); await A2.pg.wait_for_timeout(5000)
             seen = await A2.js("return db.workorders.find(x=>x.id==='W1').notes"); sk = await A.js("return cloud.skewS.length")
             rec('RA8', '6', 'Same account signed in on two computers: computer 1 saves', 'computer 2 shows the change (not mistaken for its own); computer 1 recognised its own echo and measured the server clock', {'computer2_sees': seen, 'computer1_clock_samples': sk}, seen == 'from computer 1' and sk >= 1)
             await close(A, A2)
         if want('RA9'):
-            R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True); await B.pg.wait_for_timeout(3000)
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True); await B.pg.wait_for_timeout(3000)
             await A.js("db.workorders.find(x=>x.id==='W2').notes='while B was away';save();cloudFlushNow();return 1"); await A.settle()
             await B.ctx.set_offline(False); await B.pg.wait_for_timeout(1000); await B.js("window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('focus'));return 1")
             got = None
@@ -103,7 +103,7 @@ async def main():
             rec('RA9', '8.1/15.28-29', 'B\'s connection drops (like sleep); A saves; B comes back', 'B catches up by itself', {'B_sees': got, 'live': await B.js("return cloud.live")}, got == 'while B was away')
             await close(A, B)
         if want('RA10'):
-            R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
+            R.reset_locks(); R.seed(base_rows()); A, B = await pair(); await B.ctx.set_offline(True)
             await B.js("db.workorders.find(x=>x.id==='W2').po='PO-B-OLD';save();return 1"); await B.js("const it=cloud.pending.get('westmore/db:workorders');it.t=v963Now()-600000;return 1")
             await A.js("db.workorders.find(x=>x.id==='W2').po='PO-A';save();cloudFlushNow();return 1"); await A.settle(); await reconnect(B)
             it = [x for x in await B.items() if x['open']]
