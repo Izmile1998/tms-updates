@@ -1,0 +1,98 @@
+[
+ {
+  "t": "V1 classic light: dispute subject pinned; day headers alternate green/purple",
+  "pass": true
+ },
+ {
+  "t": "V2 classic light: Citations: one dash only, the date-only entry has no time, coloured headers",
+  "pass": true
+ },
+ {
+  "t": "V3 classic light: Work order log: headers alternate",
+  "pass": true
+ },
+ {
+  "t": "V4 classic light: highlighted row: NO VIOLATION and its points are white",
+  "pass": true
+ },
+ {
+  "t": "V5 classic light: other clean rows keep the green NO VIOLATION",
+  "pass": true
+ },
+ {
+  "t": "V6 classic light: no page errors",
+  "pass": true
+ },
+ {
+  "t": "V1 classic dark: dispute subject pinned; day headers alternate green/purple",
+  "pass": true
+ },
+ {
+  "t": "V2 classic dark: Citations: one dash only, the date-only entry has no time, coloured headers",
+  "pass": true
+ },
+ {
+  "t": "V3 classic dark: Work order log: headers alternate",
+  "pass": true
+ },
+ {
+  "t": "V4 classic dark: highlighted row: NO VIOLATION and its points are white",
+  "pass": true
+ },
+ {
+  "t": "V5 classic dark: other clean rows keep the green NO VIOLATION",
+  "pass": true
+ },
+ {
+  "t": "V6 classic dark: no page errors",
+  "pass": true
+ },
+ {
+  "t": "V1 mc light: dispute subject pinned; day headers alternate green/purple",
+  "pass": true
+ },
+ {
+  "t": "V2 mc light: Citations: one dash only, the date-only entry has no time, coloured headers",
+  "pass": true
+ },
+ {
+  "t": "V3 mc light: Work order log: headers alternate",
+  "pass": true
+ },
+ {
+  "t": "V4 mc light: highlighted row: NO VIOLATION and its points are white",
+  "pass": true
+ },
+ {
+  "t": "V5 mc light: other clean rows keep the green NO VIOLATION",
+  "pass": true
+ },
+ {
+  "t": "V6 mc light: no page errors",
+  "pass": true
+ },
+ {
+  "t": "V1 mc dark: dispute subject pinned; day headers alternate green/purple",
+  "pass": true
+ },
+ {
+  "t": "V2 mc dark: Citations: one dash only, the date-only entry has no time, coloured headers",
+  "pass": true
+ },
+ {
+  "t": "V3 mc dark: Work order log: headers alternate",
+  "pass": true
+ },
+ {
+  "t": "V4 mc dark: highlighted row: NO VIOLATION and its points are white",
+  "pass": true
+ },
+ {
+  "t": "V5 mc dark: other clean rows keep the green NO VIOLATION",
+  "pass": true
+ },
+ {
+  "t": "V6 mc dark: no page errors",
+  "pass": true
+ }
+]

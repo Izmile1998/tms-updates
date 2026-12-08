@@ -64,4 +64,13 @@ Full gate on 1.0.973:
 - t963 16/16, t964 15/15.
 - tsafety 16 of 17. The one failure, G3f, is the old local-lock check, replaced by server locks in 1.0.968. It has failed the same way since 1.0.971 (expected).
 
-Classic pixel comparison 1.0.972 vs 1.0.973: PIXCMP_PLACEHOLDER
+Classic pixel comparison 1.0.972 vs 1.0.973: 
+
+115 windows and pop-ups, same data and size (`pixcmp973.py px_v972 px_v973`).
+- **96 identical.**
+- **Changed on purpose:**
+  - Citations list and Citations › Add: the Court column icons (court, pin, phone, person) now line up in their own column, and wrapped lines start under the text, not under the icon.
+- **Changed, not by this version:**
+  - AAA Lease Reports: one digit of the "Calculated 7:52 PM" time (the time of the run).
+  - 13 pop-ups differ by 0.004–0.006 % (the version number "972 → 973", the clock in the status bar, the bell's badge).
+- **Not comparable:** Drivers › Add, Trucks › Add and the Work order detail window. The scan took them at a different size (whole page vs window alone), so no pixel comparison was possible. They are covered by the window checks above.

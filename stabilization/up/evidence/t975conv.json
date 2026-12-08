@@ -1,0 +1,50 @@
+[
+ {
+  "t": "C0 B received the 8 records with the old hand-typed notes",
+  "pass": true
+ },
+ {
+  "t": "C1 A: all 8 records show the converted entries, subjects set, old note field gone",
+  "pass": true
+ },
+ {
+  "t": "C1 B: all 8 records show the converted entries, subjects set, old note field gone",
+  "pass": true
+ },
+ {
+  "t": "C2 server still has the converted data after both computers synced (nobody wrote the old text back)",
+  "pass": true
+ },
+ {
+  "t": "C3 dispute note: subject pinned on top, headers alternate green/purple",
+  "pass": true
+ },
+ {
+  "t": "C4 the subject stays at the top while the notes scroll",
+  "pass": true
+ },
+ {
+  "t": "C5 Citations: a date-only entry shows no time",
+  "pass": true
+ },
+ {
+  "t": "C6 Citations: entries already starting with \"-\" get no second dash",
+  "pass": true
+ },
+ {
+  "t": "C7 a note added after the conversion reaches the other computer; converted entries kept",
+  "pass": true
+ },
+ {
+  "t": "C8 a computer that was offline with the old notes takes the conversion and keeps its own new note",
+  "pass": true
+ },
+ {
+  "t": "C9 after everything, no old hand-typed block is back on the server",
+  "pass": true
+ },
+ {
+  "t": "C10 no page errors on the 3 computers",
+  "pass": true
+ }
+]

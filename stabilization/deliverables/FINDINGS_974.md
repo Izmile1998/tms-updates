@@ -47,7 +47,18 @@ The pop-up:
 
 Every pop-up was checked with an automatic pass over all ribbon windows and their buttons (`a974_layer.py`, 1.0.973 and 1.0.974), plus targeted tests.
 
-LAYER_TABLE
+Automatic pass (`a974_layer.py`, Classic light, same data). It opens every ribbon window, clicks each button that opens a pop-up,
+then brings another window in front of it, clicks back, and presses Esc. Pop-ups it found:
+
+| Window › opened from | 1.0.973 | 1.0.974 |
+|---|---|---|
+| Citations › a row's notes | on the page, not in the window; another window in front was **covered by the note** (36 of 36 test points); one Esc closed the note **and** the window | inside the window; the window in front covers it (0 of 36 points show the note); Esc closes only the note |
+| Inspections › "Click for notes" | same as Citations (36 of 36 on top; Esc closed both) | same as Citations (0 of 36; Esc closes only the note) |
+| Invoices › "Invoice:" list | on the page (outside the window), opening upward | inside the window |
+| Truck Database › "All▾" filter, AAA Lease Reports › "Copy picture" and "Choose columns" | close when another window comes in front; Esc closes only the pop-up | unchanged |
+| Accounting › "Generate Driver Pay", Fleet Map › "Update now", Data Tools › "Recover…", Logs › "Copy full log" | no pop-up of their own; Esc leaves the window open | unchanged |
+
+The other pop-ups (filter lists, quick menu, zoom, month picker and so on) are covered by the targeted test `t974layer` (section 6).
 
 How it works now:
 - **Note pop-up and Invoice list:** live inside their window. They are layered, moved, minimized, maximized and closed with it, and kept inside its area.
@@ -110,7 +121,19 @@ that was offline with the old notes and added a note meanwhile: it took the conv
 
 ## 6. Tests
 
-TESTS
+All tests ran on the final 1.0.974 build (`h/v974.html`, including part 2), with test data only. Looks: Classic and Modern Compact, light and dark.
+
+| Suite | What it checks | Result |
+|---|---|---|
+| t974notes | note pop-up: opens inside its window under/above its row, size, Esc, draft kept, date picker, writing row | 88 / 88 (22 × 4 looks) |
+| t974pick | Invoice list: pencil, red X, Esc, click outside, empty search; Estimates list red X | 40 / 40 (10 × 4) |
+| t974ro | view-only windows: note opens to read, no writing row, no pencil | 20 / 20 (5 × 4) |
+| t974layer | pop-ups covered by a window in front, whole again when theirs comes back, move, minimize, close | 100 / 100 (25 × 4) |
+| t975vis | part 2 on screen: pinned dispute subject, green/purple headers in all 4 logs, single dash, date-only entries, white NO VIOLATION on the highlighted row, other rows still green, no page errors | 24 / 24 (6 × 4) |
+| t975conv | the conversion with 3 computers (one offline that added a note): all take the new entries, none writes the old text back, the offline note is kept, new notes still sync | 12 / 12 |
+| a974_layer | automatic pass over every ribbon window (table in section 3) | 12 pop-ups, 0 on top of another window (1.0.973: 2) |
+| Classic pixel check, 1.0.973 vs 1.0.974 | 115 windows and pop-ups, same data and size | 93 identical; the rest is the version number, the new notes writing row in Work orders, and the removed bottom pencil in Invoices; 4 taken at a different size (not comparable) |
+| Full gate (`run_gate.py b974b`) | sync, saves, estimates, locks, older suites | all pass except G3f and S16, the old local-lock checks replaced by server locks in 1.0.968 (same since 1.0.971, expected) |
 
 ## 7. Not done / open
 - Trucks, Trailers, Drivers, Vendors, Customers, Ready units and Chains keep a single Notes text (your decision).
