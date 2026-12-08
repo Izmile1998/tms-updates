@@ -72,12 +72,15 @@ html.v971 body.v14-dark .trn-tile[style*="#2e7d32"]{color:#6cc070}
 html.v971 body.v14-dark .trn-tile[style*="#5e35b1"]{color:#ab8ff0}
 /* (4) second round, from the 1.0.971 scan */
 html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#336fb8,#2c62a6)!important}
-html.v971 .v91-hd{background:linear-gradient(135deg,#11492d,#256b48)!important}
+html.v971 .v91-hd{background:linear-gradient(135deg,#0e3f27,#1d5a3b)!important}
+html.v971 body.v14-dark #docdelBox .dd-cn{color:#24324a!important}
+html.v971 body.v14-dark button.v46-add{color:#a9cbf5!important}
+html.v971 body.v14-dark .v91-tools .v85-cal{color:#cfd9e6!important}
 html.v971 .v91-ht small{opacity:1!important}
 html.v971 body:not(.v14-dark) label.v91on small{color:#526075!important}
 html.v971 body:not(.v14-dark) .v82-clean small{opacity:1!important;color:#2b6640!important}
 html.v971 .trn-wd .trn-pills button.on{background:#2c6aad!important}
-html.v971 .trn-wd .trn-pills button.on small{opacity:1!important;color:#fff!important}
+html.v971 .trn-wd .trn-pills button.on small{opacity:1!important;color:#fff!important;background:#1f4f86!important}
 html.v971 body:not(.v14-dark) .v92-st.dis>b{color:#4c5a6b!important}
 html.v971 body:not(.v14-dark) .v92-st.dis>button{color:#566477!important;opacity:1!important}
 html.v971 body.v14-dark .v92-st.dis>b,html.v971 body.v14-dark .v92-st.dis>button{color:#b3c0d0!important;opacity:1!important}
@@ -93,7 +96,7 @@ html.v971 body.v14-dark .g2-time div[style*="#d9822b"] span{color:#f0a35a!import
 html.v971 body.v14-dark .g2-time div[style*="#8a96a6"] span{color:#b3bdca!important}
 html.v971 body.v14-dark .v91-tools .v85-cal svg,html.v971 body.v14-dark .v46-add svg,html.v971 body.v14-dark .li-ib svg{filter:brightness(1.75)}
 html.v971 body.v14-dark svg[stroke="#9b2c5c"]{stroke:#e07aa8}
-html.v971 body.v14-dark .v27-ibtn svg{color:#cfd9e6}
+html.v971 body.v14-dark .v27-ibtn svg{color:#cfd9e6;fill:#cfd9e6}
 html.v971 body.v14-dark .v27-ibtn svg [stroke]:not([stroke=none]),html.v971 body.v14-dark .v27-ibtn svg[stroke]:not([stroke=none]){stroke:#cfd9e6}
 html.v971 body.v14-dark #v80Bar .v82-q::before,html.v971 body.v14-dark #v82Bar .v82-q::before,html.v971 body.v14-dark .v98-top button[data-a="gloss"]::before,html.v971 body.v14-dark .v98-top .v98-gq::before{background:#7fb0ee}
 """
@@ -130,7 +133,7 @@ function v971Walk(root){try{if(!root)return;
 
 
 def patch(s):
-    css = CSS_HAND + '\n' + open(os.path.join(HERE, 'v971_contrast.css'), encoding='utf-8').read()
+    css = open(os.path.join(HERE, 'v971_contrast.css'), encoding='utf-8').read() + '\n' + CSS_HAND   # hand rules last: they win
     s = rep(s, "/* what the Google Sheet brings in: alternate names become the truck number;",
                (JS % json.dumps(css)) + "/* what the Google Sheet brings in: alternate names become the truck number;")
     # (2) a quick check that finds nothing new is still a completed check

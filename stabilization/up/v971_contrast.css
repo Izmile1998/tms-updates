@@ -17,8 +17,6 @@ html.v971 body:not(.v14-dark) span.v92-cnt{color:#5e6b7b!important}
 html.v971 body:not(.v14-dark) tbody > tr > td > span.v92-mu{color:#616871!important}
 html.v971 body:not(.v14-dark) div.v92c-g > div.s3{color:#806500!important}
 html.v971 body:not(.v14-dark) div.v92-tile.ring b{color:#237644!important}
-html.v971 body:not(.v14-dark) span.v92-st.dis > b{color:#657588!important}
-html.v971 body:not(.v14-dark) span.v92-st.dis > button{color:#8391a3!important}
 html.v971 body:not(.v14-dark) div.li-dg label{color:#667386!important}
 html.v971 body:not(.v14-dark) label.wd{color:#667386!important}
 html.v971 body:not(.v14-dark) span.tl-cnt{color:#646f7e!important}
@@ -29,7 +27,6 @@ html.v971 body:not(.v14-dark) tr.z td.r span.aaa-z{color:#626e7c!important}
 html.v971 body:not(.v14-dark) div.v33-top span{color:#697381!important}
 html.v971 body:not(.v14-dark) div.v33-empty{color:#636f7d!important}
 html.v971 body:not(.v14-dark) div.v33-empty b{color:#636f7d!important}
-html.v971 body:not(.v14-dark) td.v80-c > div.v80-out.v80-o-pending{color:#697582!important}
 html.v971 body:not(.v14-dark) td.v80-c.v80-cd.v80-cwarn{color:#a95400!important}
 html.v971 body:not(.v14-dark) div.g2-hero{background:linear-gradient(135deg, #163865, #2762b5)!important}
 html.v971 body:not(.v14-dark) div.v82-vi.nv > b{color:#1a7b38!important}
@@ -47,9 +44,13 @@ html.v971 body:not(.v14-dark) #v13NoticeOk{background:#3f75b8!important}
 html.v971 body:not(.v14-dark) button.trn-nav.on{background:#2b75bf!important}
 html.v971 body:not(.v14-dark) div.seg.t3-insp button.on{background:#2b75bf!important}
 html.v971 body:not(.v14-dark) details.trn-det > summary{color:#2b75bf!important}
+html.v971 body:not(.v14-dark) div.v89-top p{color:#5b6c83!important}
+html.v971 body:not(.v14-dark) span.v89-cnt{color:#5b6c83!important}
+html.v971 body:not(.v14-dark) div.v89-head span{color:#5b6c83!important}
+html.v971 body:not(.v14-dark) div.v89-av{background:linear-gradient(135deg, #327b9f, #263582)!important}
+html.v971 body:not(.v14-dark) div.v89-seen small{color:#62738a!important}
 html.v971 body:not(.v14-dark) label.wide > em{color:#647387!important}
 html.v971 body:not(.v14-dark) div.v91-roles > label > small{color:#677589!important}
-html.v971 body:not(.v14-dark) label.v91on small{color:#5e6b7d!important}
 html.v971 body:not(.v14-dark) div.v91-body > section > h5 > small{color:#647386!important}
 html.v971 body:not(.v14-dark) button.v91-s{background:linear-gradient(135deg, #285c99, #2c72d3)!important}
 html.v971 body:not(.v14-dark) section.v110-wa > h5 > small{color:#647386!important}
@@ -59,8 +60,6 @@ html.v971 body:not(.v14-dark) span.hint{color:#5e6d7e!important}
 html.v971 body:not(.v14-dark) span.hint b{color:#5e6d7e!important}
 html.v971 body:not(.v14-dark) div.v65-empty{color:#63768d!important}
 html.v971 body:not(.v14-dark) span.v59-sub{color:#696969!important}
-html.v971 body:not(.v14-dark) .pp-box > div.dd-h{background:#4277b3!important}
-html.v971 body:not(.v14-dark) button.pp-fx{background:linear-gradient(#3575c0, #2c66a9)!important}
 html.v971 body:not(.v14-dark) #v11ConfirmYes{background:#3f75b8!important}
 html.v971 body:not(.v14-dark) div.v65-grp{color:#65758a!important}
 html.v971 body:not(.v14-dark) div.tx span{color:#647487!important}
@@ -72,8 +71,6 @@ html.v971 body.v14-dark span.bad{color:#e4655d!important}
 html.v971 body.v14-dark tbody > tr > td > span.v92-mu{color:#99a6b7!important}
 html.v971 body.v14-dark div.v92c-g > div.s3{color:#848498!important}
 html.v971 body.v14-dark button.v92-pa{color:#edf2f9!important}
-html.v971 body.v14-dark span.v92-st.dis > b{color:#78879b!important}
-html.v971 body.v14-dark span.v92-st.dis > button{color:#8f9cad!important}
 html.v971 body.v14-dark button.v92-fs.li-fs.li-isel.li-ibtn i{color:#738294!important}
 html.v971 body.v14-dark span.tl-cnt{color:#838e9d!important}
 html.v971 body.v14-dark button.v33-chip.on{color:#eef3f9!important}
@@ -93,6 +90,15 @@ html.v971 body.v14-dark #v13NoticeOk{background:#3f75b8!important}
 html.v971 body.v14-dark button.trn-nav.on{background:#276baf!important}
 html.v971 body.v14-dark div.seg.t3-insp button.on{background:#2b75bf!important}
 html.v971 body.v14-dark details.trn-det > summary{color:#488ed6!important}
+html.v971 body.v14-dark div.v89-top p{color:#8b9aaf!important}
+html.v971 body.v14-dark button.v89-st.on > b{color:#8f80c3!important}
+html.v971 body.v14-dark button.v89-st.on span{color:#9aa7b9!important}
+html.v971 body.v14-dark button.v89-st > b{color:#8f80c3!important}
+html.v971 body.v14-dark button.v89-st span{color:#9aa7b9!important}
+html.v971 body.v14-dark span.v89-cnt{color:#8b9aaf!important}
+html.v971 body.v14-dark div.v89-av{background:linear-gradient(135deg, #327b9f, #263582)!important}
+html.v971 body.v14-dark div.v89-who small{color:#8898ac!important}
+html.v971 body.v14-dark div.v89-seen small{color:#8997ab!important}
 html.v971 body.v14-dark div.v91-body > section > h5 > small{color:#8794a6!important}
 html.v971 body.v14-dark button.v91-s{background:linear-gradient(135deg, #225084, #2867be)!important}
 html.v971 body.v14-dark section.v110-wa > h5 > small{color:#8794a6!important}
@@ -100,6 +106,4 @@ html.v971 body.v14-dark b.v59-t{color:#589de4!important}
 html.v971 body.v14-dark span.v59-sub{color:#979797!important}
 html.v971 body.v14-dark div.dd-b label{color:#8b8ba2!important}
 html.v971 body.v14-dark .pp-box button.dd-cn{color:#3b70ab!important}
-html.v971 body.v14-dark div.dd-b > div{color:#8f8fa2!important}
-html.v971 body.v14-dark button.pp-fx{background:linear-gradient(#2f69ac, #275995)!important}
 html.v971 body.v14-dark #v11ConfirmYes{background:#3f75b8!important}
