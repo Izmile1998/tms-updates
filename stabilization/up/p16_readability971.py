@@ -72,7 +72,8 @@ html.v971 body.v14-dark .trn-tile[style*="#2e7d32"]{color:#6cc070}
 html.v971 body.v14-dark .trn-tile[style*="#5e35b1"]{color:#ab8ff0}
 /* (4) second round, from the 1.0.971 scan */
 html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#336fb8,#2c62a6)!important}
-html.v971 .v91-hd{background:linear-gradient(135deg,#0e3f27,#1d5a3b)!important}
+html.v971 .v91-hd{background:linear-gradient(135deg,#11492d,#2f8159)!important}
+html.v971 .v91-hd .v91-seg{background:rgba(0,0,0,.16)!important}
 html.v971 body.v14-dark #docdelBox .dd-cn{color:#24324a!important}
 html.v971:not(.v811-in) body.v14-dark #v5CompanyHome button.v46-add{color:#a9cbf5!important}
 html.v971 body.v14-dark .v91-tools .v85-cal{color:#cfd9e6!important}
@@ -88,9 +89,9 @@ html.v971 body:not(.v14-dark) .v92-st.dis>b{color:#4c5a6b!important}
 html.v971 body:not(.v14-dark) .v92-st.dis>button{color:#566477!important;opacity:1!important}
 html.v971 body.v14-dark .v92-st.dis>b,html.v971 body.v14-dark .v92-st.dis>button{color:#b3c0d0!important;opacity:1!important}
 html.v971 body:not(.v14-dark) .v80-out.v80-o-pending{color:#58636f!important}
-html.v971 body:not(.v14-dark) .v89-cc-t b,html.v971 body:not(.v14-dark) .v89-cc-g small{color:#55657a!important}
-html.v971 body:not(.v14-dark) .v89-cc-g b{color:#4f5660!important}
-html.v971 body.v14-dark .v89-cc-t b,html.v971 body.v14-dark .v89-cc-g small,html.v971 body.v14-dark .v89-cc-g b{color:#aebbcb!important}
+html.v971 body:not(.v14-dark) .v89-cc.off .v89-cc-t b,html.v971 body:not(.v14-dark) .v89-cc.off .v89-cc-g small{color:#55657a!important}
+html.v971 body:not(.v14-dark) .v89-cc.off .v89-cc-g b{color:#4f5660!important}
+html.v971 body.v14-dark .v89-cc.off .v89-cc-t b,html.v971 body.v14-dark .v89-cc.off .v89-cc-g small,html.v971 body.v14-dark .v89-cc.off .v89-cc-g b{color:#aebbcb!important}
 html.v971 .v89-role.r-Off{color:#8f3a32!important}
 html.v971 body.v14-dark .pp-box button.dd-cn{color:#2c5f99!important}
 html.v971 body.v14-dark .g2-time div[style*="#c0392b"] span{color:#f08a7f!important}
@@ -128,6 +129,38 @@ function v971Walk(root){try{if(!root)return;
  while((n=w.nextNode()))L.push(n);
  for(const x of L){if(x.nodeType===1){if(x.title&&x.title.indexOf('(s)')>=0)x.title=v971Fix(x.title,null);continue;}v971Walk(x);}
 }catch(e){}}
+/* (7) a CLOSED window opens fresh: its search text, chosen / highlighted rows and filters go back to how the window
+   first opened in this session. Kept: column widths, order and visibility, sort order, window size and position, look
+   and theme. Minimize is not close. Edit windows opened from a list are separate windows and are not touched. */
+const V971F={snap:{},KEEP:/^(hid|bar|sk|sd|sort|sortKey|sortDir|cols?|colW|w|width|eye|mex|minW|busy|drag|anim|fresh|msg|err|dlg|key|_st)$/};
+const V971LI=['sf','tab','lessor','cur','dq','hq','df','st','hl','it','iq','sel'];
+function v971Stores(k){try{
+ if(k==='citations')return [[V80,['filter','search','sel']]];
+ if(k==='inspections')return [[V82,['filter','search','sel']]];
+ if(k==='hr')return [[V87,['filter','search','sel','type']]];
+ if(/^(listtrucks|listtrailers|trucks|trailers)$/.test(k))return [[v5Filters,[k]],[v5Search,[k]],[v5Choice,[k]]];
+ if(k==='fleetdb')return [[S92,['q','st','sel']]];
+ if(k==='pti')return [[S92,['pq','pf','pk','pw','sel']]];
+ if(k==='chains')return [[S92,['cq','cf','cs','sel']]];
+ if(k==='readyunits')return [[S92,['rq','sel']]];
+ if((k==='leaseinv'||k==='leasedisp')&&window.LI)return [[LI.key===k?LI:(LI._st&&LI._st[k]),V971LI]];
+ if(k==='invreports'&&window.LI&&LI.ir)return [[LI.ir,null]];
+ if(k==='tollreports'&&window.LI&&LI.tr)return [[LI.tr,null]];
+ if(typeof v31S!=='undefined'&&v31S[k])return [[v31S[k],null]];
+}catch(e){}return [];}
+const v971Copy=v=>v===undefined?{u:1}:{v:JSON.parse(JSON.stringify(v))};
+function v971Snap(k){if(V971F.snap[k])return;const out=[];v971Stores(k).forEach(([o,f],i)=>{if(!o)return;const m={};(f||Object.keys(o)).forEach(n=>{if(!f&&V971F.KEEP.test(n))return;if(typeof o[n]==='function')return;try{m[n]=v971Copy(o[n]);}catch(e){}});out[i]={f:!!f,m};});V971F.snap[k]=out;}
+function v971Reset(k,colls){try{const sn=V971F.snap[k];
+ if(sn)v971Stores(k).forEach(([o,f],i)=>{const x=sn[i];if(!o||!x)return;
+  if(!f)Object.keys(o).forEach(n=>{if(!(n in x.m)&&!V971F.KEEP.test(n)&&typeof o[n]!=='function')delete o[n];});   /* added after the window first opened (e.g. its search text) */
+  Object.keys(x.m).forEach(n=>{const c=x.m[n];if(c.u)delete o[n];else o[n]=JSON.parse(JSON.stringify(c.v));});});
+ if(k==='tolls'&&window.TOLL&&TOLL.q)try{TOLL.q('');}catch(e){}
+ if(colls&&typeof selected!=='undefined')colls.forEach(c=>{selected[c]='';});
+}catch(e){}}
+{const oo=mdiOpen;mdiOpen=function(m){const had=mdiWindows.has(m);const r=oo.apply(this,arguments);try{if(!had&&mdiWindows.has(m))v971Snap(m);}catch(e){}return r;};}
+{const oc=mdiTryClose;mdiTryClose=function(key){const w=mdiWindows.get(key);let colls=null;
+ try{if(w&&w.el){colls=new Set();w.el.querySelectorAll('[onclick*="TMS.pick("]').forEach(e=>{const m=/TMS\.pick\('([^']+)'/.exec(e.getAttribute('onclick')||'');if(m)colls.add(m[1]);});}}catch(e){}
+ const r=oc.apply(this,arguments);try{if(w&&!mdiWindows.has(key))v971Reset(key,colls);}catch(e){}return r;};}
 {const Q=new Set();let T=0;const run=()=>{T=0;const a=[...Q];Q.clear();for(const n of a)if(n.isConnected!==false)v971Walk(n);};
  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')Q.add(m.target);else for(const n of m.addedNodes)Q.add(n);}if(!T)T=setTimeout(run,0);});
  const go=()=>{try{mo.observe(document.body,{childList:true,subtree:true,characterData:true});v971Walk(document.body);}catch(e){}};
