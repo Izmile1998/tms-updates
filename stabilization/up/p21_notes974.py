@@ -24,7 +24,7 @@ def rep(s, a, b, n=1):
     return s.replace(a, b)
 
 CSS = r"""
-.v974-np{position:absolute!important;z-index:60!important;display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#1f2a37;border:1px solid #b6c4d6;border-radius:10px;box-shadow:0 10px 30px rgba(16,32,56,.28);font:12.5px/1.4 Tahoma,Arial,sans-serif;resize:both;overflow:hidden;min-width:280px;min-height:230px;max-width:none!important;max-height:none!important;margin:0}
+.v974-np{position:absolute!important;z-index:9000!important;display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#1f2a37;border:1px solid #b6c4d6;border-radius:10px;box-shadow:0 10px 30px rgba(16,32,56,.28);font:12.5px/1.4 Tahoma,Arial,sans-serif;resize:both;overflow:hidden;min-width:280px;min-height:230px;max-width:none!important;max-height:none!important;margin:0}
 .v974-np[hidden]{display:none!important}
 html.v967-mc .v974-np{font-family:inherit;border-radius:8px}
 .v974-hd{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:9px 8px 9px 14px;border-bottom:1px solid #e1e7ef}
@@ -97,7 +97,7 @@ const V974E='<div class="v30-empty v974-empty"><b>No notes yet</b><span>Add the 
 /* the date button: hidden .v972-nd carries the chosen time (data-ts); empty = now */
 function v974DateReset(root){if(!root)return;root.querySelectorAll('.v974-dw').forEach(w=>{const i=w.querySelector('.v972-nd'),b=w.querySelector('.v974-date');if(i){i.value='';delete i.dataset.ts;}if(b){b.classList.remove('set');b.querySelector('span').textContent='Today';b.setAttribute('aria-label','Date of the new entry: Today');}});}
 function v974Label(iso){const t=new Date(iso);if(isNaN(t))return 'Today';const p=x=>String(x).padStart(2,'0');let h=t.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return p(t.getMonth()+1)+'/'+p(t.getDate())+'/'+t.getFullYear()+' '+h+':'+p(t.getMinutes())+' '+ap;}
-function v974Grow(ta){if(!ta)return;ta.style.height='36px';const h=Math.min(ta.scrollHeight+2,108);ta.style.height=Math.max(36,h)+'px';ta.style.overflowY=ta.scrollHeight+2>108?'auto':'hidden';}
+function v974Grow(ta){if(!ta)return;const S=(k,v)=>ta.style.setProperty(k,v,'important');S('max-height','108px');S('min-height','36px');S('height','36px');const h=Math.min(ta.scrollHeight+2,108);S('height',Math.max(36,h)+'px');S('overflow-y',ta.scrollHeight+2>108?'auto':'hidden');}
 function v974Sync(cmp){if(!cmp)return;const ta=cmp.querySelector('textarea.v30-notein'),b=cmp.querySelector('.v30-addnote');if(b&&ta)b.disabled=!ta.value.trim();v974Grow(ta);}
 /* drafts: text typed but not added, per record, kept while the app is open (and over a reload in this tab) */
 const V974D=(()=>{let m={};try{m=JSON.parse(sessionStorage.getItem('v974_drafts')||'{}')||{};}catch(e){}return m;})();
@@ -109,7 +109,7 @@ function v974LoadDraft(root){const k=v974DKey(root);const ta=root.querySelector(
 function v974Bounds(win){const r=win.getBoundingClientRect();const t=win.querySelector(':scope>.mdi-title');const top=t?t.getBoundingClientRect().bottom:r.top;
  return {l:r.left+win.clientLeft+6,r:r.left+win.clientLeft+win.clientWidth-6,t:top+6,b:r.top+win.clientTop+win.clientHeight-6,ox:r.left+win.clientLeft,oy:r.top+win.clientTop};}
 function v974Place(p){const s=p._v974;if(!s||!p.isConnected||p.hidden)return;const win=s.win;if(!win.isConnected||!win.offsetParent)return;const B=v974Bounds(win);
- const bw=B.r-B.l,bh=B.b-B.t;if(bw<40||bh<40)return;
+ const bw=B.r-B.l,bh=B.b-B.t;if(bw<40||bh<40)return;p.style.minWidth=Math.min(280,bw)+'px';p.style.minHeight=Math.min(160,bh)+'px';
  let W=p.offsetWidth,H=p.offsetHeight;if(W>bw){W=Math.max(Math.min(280,bw),bw);p.style.width=W+'px';}if(H>bh){H=Math.max(Math.min(230,bh),bh);p.style.height=H+'px';}
  const a=s.anchor&&s.anchor();let ar=null;if(a&&a.isConnected&&a.getClientRects().length){const row=a.closest('tr')||a;const rr=row.getBoundingClientRect(),cr=a.getBoundingClientRect();const sc=a.closest('.v80-scroll,.li-sc,.mdi-content')||win;const sr=sc.getBoundingClientRect();
   const top=Math.max(rr.top,sr.top),bot=Math.min(rr.bottom,sr.bottom);if(bot>top)ar={t:rr.top,b:rr.bottom,l:cr.left};else ar={t:Math.min(Math.max(rr.top,sr.top),sr.bottom),b:Math.min(Math.max(rr.bottom,sr.top),sr.bottom),l:cr.left};}

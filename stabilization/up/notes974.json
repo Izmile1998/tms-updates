@@ -6,7 +6,7 @@
  "i": [
   {
    "t": "new",
-   "x": "One note pop-up for Citations, Inspections, Chains and Invoice disputes: a clear header, notes grouped by day, and one tidy row to write: a box that grows as you type, a date button (Today, or pick a date and time) and Add. Work orders use the same writing row and day groups."
+   "x": "One note pop-up for Citations, Inspections and Invoice disputes: a clear header, notes grouped by day, and one tidy row to write: a box that grows as you type, a date button (Today, or pick a date and time) and Add. Work orders use the same writing row and day groups."
   },
   {
    "t": "fix",
@@ -14,11 +14,15 @@
   },
   {
    "t": "fix",
+   "x": "Small pop-ups opened from a window (filter lists, quick menu, zoom, export choices and the like) now belong to that window: a window brought to the front covers them, they stay inside their window and move with it, and they are hidden while it is minimized. Only app-wide messages stay above every window."
+  },
+  {
+   "t": "fix",
    "x": "Esc with a note open closes only the note. Text you typed but did not add is still there when you open the note again."
   },
   {
    "t": "new",
-   "x": "Invoices: the Invoice list has its own pencil (edit or delete the highlighted invoice) and a red X to close it. The pencil at the bottom right is gone. Esc closes the list first."
+   "x": "Invoices: the Invoice list has its own pencil (edit or delete the highlighted invoice) and a red X to close it. The pencil at the bottom right is gone. Esc closes the list first. The invoice types list in Estimates has the same red X."
   }
  ]
 }

@@ -52,4 +52,16 @@ Measured automatically across every window (53), with long values seeded: defaul
 
 ## 4. Tests (all on the 1.0.973 test copy)
 
-RESULTS_PLACEHOLDER
+Real sign-ins on the test branch (Master, Admin and Standard users), evidence in `up/evidence/tR973_r1..r4.json`:
+- r1: 8 of 9. R6 expected exactly 5 citations, but the test branch still has older test citations, so the count was wrong, not the app. The check was changed to "RX-1..RX-5 are all there".
+- r2 5/5, r3 3/3, r4 9/9 (quick menus per role, Esc order, F5 per window, the Citations court column, title bars).
+
+Stand-in database (local test data):
+- t973more 12/12: quick menus on Trailers and the side lists, keyboard menu (Shift+F10 / menu key), Esc and F5 with pop-ups open.
+- Before / after pictures of the Citations court column and the User Accounts title bar (Classic and MC, sent privately, not in the repository).
+
+Full gate on 1.0.973:
+- t963 16/16, t964 15/15.
+- tsafety 16 of 17. The one failure, G3f, is the old local-lock check, replaced by server locks in 1.0.968. It has failed the same way since 1.0.971 (expected).
+
+Classic pixel comparison 1.0.972 vs 1.0.973: PIXCMP_PLACEHOLDER
