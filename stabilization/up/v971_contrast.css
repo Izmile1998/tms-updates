@@ -34,7 +34,6 @@ html.v971 body:not(.v14-dark) td.v80-c.v80-cd.v80-cwarn{color:#a95400!important}
 html.v971 body:not(.v14-dark) div.g2-hero{background:linear-gradient(135deg, #163865, #2762b5)!important}
 html.v971 body:not(.v14-dark) div.v82-vi.nv > b{color:#1a7b38!important}
 html.v971 body:not(.v14-dark) div.v82-vi.nv > span.v82-pt{color:#1a7b38!important}
-html.v971 body:not(.v14-dark) div.v82-clean small{color:#407851!important}
 html.v971 body:not(.v14-dark) span.v91-hint{color:#64758d!important}
 html.v971 body:not(.v14-dark) div.v84-k i{color:#66758a!important}
 html.v971 body:not(.v14-dark) div.v84-f i{color:#66758a!important}
@@ -48,17 +47,6 @@ html.v971 body:not(.v14-dark) #v13NoticeOk{background:#3f75b8!important}
 html.v971 body:not(.v14-dark) button.trn-nav.on{background:#2b75bf!important}
 html.v971 body:not(.v14-dark) div.seg.t3-insp button.on{background:#2b75bf!important}
 html.v971 body:not(.v14-dark) details.trn-det > summary{color:#2b75bf!important}
-html.v971 body:not(.v14-dark) div.trn-pills button.on{background:#2c76c2!important}
-html.v971 body:not(.v14-dark) div.v89-top p{color:#5b6c83!important}
-html.v971 body:not(.v14-dark) span.v89-cnt{color:#5b6c83!important}
-html.v971 body:not(.v14-dark) div.v89-cc-g small{color:#627288!important}
-html.v971 body:not(.v14-dark) div.v89-cc-t b{color:#627288!important}
-html.v971 body:not(.v14-dark) i.v89-role.r-Off{color:#a34c43!important}
-html.v971 body:not(.v14-dark) div.v89-cc-g b{color:#6a717a!important}
-html.v971 body:not(.v14-dark) div.v89-head span{color:#5b6c83!important}
-html.v971 body:not(.v14-dark) div.v89-av{background:linear-gradient(135deg, #327b9f, #263582)!important}
-html.v971 body:not(.v14-dark) div.v89-seen small{color:#62738a!important}
-html.v971 body:not(.v14-dark) div.v91-hd{background:linear-gradient(135deg, #11492d, #2f8159)!important}
 html.v971 body:not(.v14-dark) label.wide > em{color:#647387!important}
 html.v971 body:not(.v14-dark) div.v91-roles > label > small{color:#677589!important}
 html.v971 body:not(.v14-dark) label.v91on small{color:#5e6b7d!important}
@@ -71,7 +59,7 @@ html.v971 body:not(.v14-dark) span.hint{color:#5e6d7e!important}
 html.v971 body:not(.v14-dark) span.hint b{color:#5e6d7e!important}
 html.v971 body:not(.v14-dark) div.v65-empty{color:#63768d!important}
 html.v971 body:not(.v14-dark) span.v59-sub{color:#696969!important}
-html.v971 body:not(.v14-dark) div.dd-h{background:#4277b3!important}
+html.v971 body:not(.v14-dark) .pp-box > div.dd-h{background:#4277b3!important}
 html.v971 body:not(.v14-dark) button.pp-fx{background:linear-gradient(#3575c0, #2c66a9)!important}
 html.v971 body:not(.v14-dark) #v11ConfirmYes{background:#3f75b8!important}
 html.v971 body:not(.v14-dark) div.v65-grp{color:#65758a!important}
@@ -105,28 +93,13 @@ html.v971 body.v14-dark #v13NoticeOk{background:#3f75b8!important}
 html.v971 body.v14-dark button.trn-nav.on{background:#276baf!important}
 html.v971 body.v14-dark div.seg.t3-insp button.on{background:#2b75bf!important}
 html.v971 body.v14-dark details.trn-det > summary{color:#488ed6!important}
-html.v971 body.v14-dark div.trn-pills button.on{background:#2769ad!important}
-html.v971 body.v14-dark div.v89-top p{color:#8b9aaf!important}
-html.v971 body.v14-dark button.v89-st.on > b{color:#8f80c3!important}
-html.v971 body.v14-dark button.v89-st.on span{color:#9aa7b9!important}
-html.v971 body.v14-dark button.v89-st > b{color:#8f80c3!important}
-html.v971 body.v14-dark button.v89-st span{color:#9aa7b9!important}
-html.v971 body.v14-dark span.v89-cnt{color:#8b9aaf!important}
-html.v971 body.v14-dark div.v89-cc-g small{color:#8998ae!important}
-html.v971 body.v14-dark div.v89-cc-t b{color:#8998aa!important}
-html.v971 body.v14-dark i.v89-role.r-Off{color:#a34c43!important}
-html.v971 body.v14-dark div.v89-cc-g b{color:#8c98a8!important}
-html.v971 body.v14-dark div.v89-av{background:linear-gradient(135deg, #327b9f, #263582)!important}
-html.v971 body.v14-dark div.v89-who small{color:#8898ac!important}
-html.v971 body.v14-dark div.v89-seen small{color:#8997ab!important}
-html.v971 body.v14-dark div.v91-hd{background:linear-gradient(135deg, #11492d, #2f8159)!important}
 html.v971 body.v14-dark div.v91-body > section > h5 > small{color:#8794a6!important}
 html.v971 body.v14-dark button.v91-s{background:linear-gradient(135deg, #225084, #2867be)!important}
 html.v971 body.v14-dark section.v110-wa > h5 > small{color:#8794a6!important}
 html.v971 body.v14-dark b.v59-t{color:#589de4!important}
 html.v971 body.v14-dark span.v59-sub{color:#979797!important}
 html.v971 body.v14-dark div.dd-b label{color:#8b8ba2!important}
-html.v971 body.v14-dark button.dd-cn{color:#3b70ab!important}
+html.v971 body.v14-dark .pp-box button.dd-cn{color:#3b70ab!important}
 html.v971 body.v14-dark div.dd-b > div{color:#8f8fa2!important}
 html.v971 body.v14-dark button.pp-fx{background:linear-gradient(#2f69ac, #275995)!important}
 html.v971 body.v14-dark #v11ConfirmYes{background:#3f75b8!important}

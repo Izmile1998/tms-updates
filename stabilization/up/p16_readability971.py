@@ -55,12 +55,11 @@ html.v971 body.v14-dark .v963-sd .v955-cb button[data-how=mine],html.v971 body.v
 html.v971 body.v14-dark .v963-sd .v955-t th,html.v971 body.v14-dark .v963-sd .v955-t td{color:#e2e9f2;border-color:#3a4a61}
 /* (5) buttons that look like what they are */
 html.v971 .docdel-go:disabled{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(.5)}
-html.v971 .v89-cc.off{opacity:1}
-html.v971 .v89-cc.off>:not(.v89-cc-f),html.v971 .v89-cc.off .v89-cc-f>:not(.v89-ed){opacity:.7}
+html.v971 .v89-cc.off{opacity:1;border-style:dashed!important}
+html.v971 #v65Pop .v811-px,html.v971 #v60Panel .v811-px{background:#d63a33!important}
 html.v971 .mdi-title .mdi-title-actions button[data-action=min],html.v971 .mdi-title .mdi-title-actions button[data-action=max]{color:#fff!important}
 html.v971 .mdi-child:not(.active) .mdi-title .mdi-title-actions button[data-action=min],html.v971 .mdi-child:not(.active) .mdi-title .mdi-title-actions button[data-action=max]{color:#fff!important}
 /* (4) hand-set: Save buttons (gradient), glossary chips with orange / grey, ribbon orange icons */
-html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#3f7bc4,#3168ad)!important}
 html.v971 .g2-chip[style*="#d9822b"] b{background:#a85d14!important}
 html.v971 .g2-chip[style*="#8a96a6"] b{background:#677385!important}
 html.v971 body:not(.v14-dark) .g2-time div[style*="#d9822b"] span{color:#a85d14!important}
@@ -71,6 +70,32 @@ html.v971 body.v14-dark .trn-tile[style*="#546e7a"]{color:#9fb4be}
 html.v971 body.v14-dark .trn-tile[style*="#d81b60"]{color:#f0699a}
 html.v971 body.v14-dark .trn-tile[style*="#2e7d32"]{color:#6cc070}
 html.v971 body.v14-dark .trn-tile[style*="#5e35b1"]{color:#ab8ff0}
+/* (4) second round, from the 1.0.971 scan */
+html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#336fb8,#2c62a6)!important}
+html.v971 .v91-hd{background:linear-gradient(135deg,#11492d,#256b48)!important}
+html.v971 .v91-ht small{opacity:1!important}
+html.v971 body:not(.v14-dark) label.v91on small{color:#526075!important}
+html.v971 body:not(.v14-dark) .v82-clean small{opacity:1!important;color:#2b6640!important}
+html.v971 .trn-wd .trn-pills button.on{background:#2c6aad!important}
+html.v971 .trn-wd .trn-pills button.on small{opacity:1!important;color:#fff!important}
+html.v971 body:not(.v14-dark) .v92-st.dis>b{color:#4c5a6b!important}
+html.v971 body:not(.v14-dark) .v92-st.dis>button{color:#566477!important;opacity:1!important}
+html.v971 body.v14-dark .v92-st.dis>b,html.v971 body.v14-dark .v92-st.dis>button{color:#b3c0d0!important;opacity:1!important}
+html.v971 body:not(.v14-dark) .v80-out.v80-o-pending{color:#58636f!important}
+html.v971 body:not(.v14-dark) .v89-cc-t b,html.v971 body:not(.v14-dark) .v89-cc-g small{color:#55657a!important}
+html.v971 body:not(.v14-dark) .v89-cc-g b{color:#4f5660!important}
+html.v971 body.v14-dark .v89-cc-t b,html.v971 body.v14-dark .v89-cc-g small,html.v971 body.v14-dark .v89-cc-g b{color:#aebbcb!important}
+html.v971 .v89-role.r-Off{color:#8f3a32!important}
+html.v971 body.v14-dark .pp-box button.dd-cn{color:#2c5f99!important}
+html.v971 body.v14-dark .g2-time div[style*="#c0392b"] span{color:#f08a7f!important}
+html.v971 body.v14-dark .g2-time div[style*="#2f7d4f"] span{color:#66c793!important}
+html.v971 body.v14-dark .g2-time div[style*="#d9822b"] span{color:#f0a35a!important}
+html.v971 body.v14-dark .g2-time div[style*="#8a96a6"] span{color:#b3bdca!important}
+html.v971 body.v14-dark .v91-tools .v85-cal svg,html.v971 body.v14-dark .v46-add svg,html.v971 body.v14-dark .li-ib svg{filter:brightness(1.75)}
+html.v971 body.v14-dark svg[stroke="#9b2c5c"]{stroke:#e07aa8}
+html.v971 body.v14-dark .v27-ibtn svg{color:#cfd9e6}
+html.v971 body.v14-dark .v27-ibtn svg [stroke]:not([stroke=none]),html.v971 body.v14-dark .v27-ibtn svg[stroke]:not([stroke=none]){stroke:#cfd9e6}
+html.v971 body.v14-dark #v80Bar .v82-q::before,html.v971 body.v14-dark #v82Bar .v82-q::before,html.v971 body.v14-dark .v98-top button[data-a="gloss"]::before,html.v971 body.v14-dark .v98-top .v98-gq::before{background:#7fb0ee}
 """
 
 JS = r"""
