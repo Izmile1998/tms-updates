@@ -1,0 +1,279 @@
+[
+ {
+  "id": "G1",
+  "review_item": "S-01",
+  "test": "Seven other saves to the same list while one computer saves (6 compare failures and more)",
+  "expected": "new record saved and every competitor record kept; no overwrite without version check",
+  "actual": {
+   "competitor_saves": 7,
+   "missing_competitor_records": [],
+   "new_record_on_server": true,
+   "status_A": "\u2601 All changes saved"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2a",
+  "review_item": "S-02",
+  "test": "Offline edit (PO) + restart while another computer changed Notes",
+  "expected": "server: PO from B and Notes from A; B shows the same",
+  "actual": {
+   "status_while_offline": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "server_po": "B-OFFLINE",
+   "server_notes": "A-NOTES",
+   "B_local": {
+    "id": "SAF-2",
+    "po": "B-OFFLINE",
+    "_cid": "c-SAF-2",
+    "odom": "",
+    "unit": "585512",
+    "files": [],
+    "lines": [
+     {
+      "qty": 1,
+      "code": "L1",
+      "rate": 100,
+      "description": "Audit line"
+     }
+    ],
+    "notes": "A-NOTES",
+    "truck": "585512",
+    "opened": "2026-12-05",
+    "status": "Open",
+    "vendor": "V0",
+    "problem": "orig problem",
+    "services": [],
+    "unitType": "Truck"
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2b",
+  "review_item": "S-06",
+  "test": "Change PO and change it back before the upload starts",
+  "expected": "server and screen both have the original (empty) PO",
+  "actual": {
+   "server_po": "",
+   "B_po": "",
+   "B_pending": 0
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G2c",
+  "review_item": "S-06",
+  "test": "Change PO, and change it back while the first upload is on its way",
+  "expected": "server ends with the original (empty) PO, same as the screen",
+  "actual": {
+   "server_po": "",
+   "B_po": ""
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3a",
+  "review_item": "S-03",
+  "test": "Edited offline on B while A deleted it",
+  "expected": "stays deleted on the server; B keeps its edit for review (not silently re-created)",
+  "actual": {
+   "server_has_SAF-4": false,
+   "B_review_entries": 1,
+   "B_kept_notes": "B-EDIT-AFTER-DELETE"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3b",
+  "review_item": "S-04",
+  "test": "Two users change their own theme at the same time (one offline)",
+  "expected": "both users' settings kept on the server",
+  "actual": {
+   "server_uiTheme": {
+    "old": {
+     "theme": "classic"
+    },
+    "izzy": {
+     "theme": "dark"
+    },
+    "wade": {
+     "theme": "light"
+    }
+   }
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3c",
+  "review_item": "S-05",
+  "test": "Same field changed on both computers",
+  "expected": "one value saved, the other kept with both values for review; 'Use my change' applies it",
+  "actual": {
+   "server_after_merge": "A-VALUE",
+   "B_review_has_both_values": true,
+   "B_status": "\u2601 All changes saved",
+   "server_after_use_mine": "B-VALUE"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3d",
+  "review_item": "S-07",
+  "test": "A changes Serviced by + Odometer while B has the form open; B changes only the problem text and saves",
+  "expected": "server keeps A's two fields and B's problem text; B is told the record changed",
+  "actual": {
+   "banner_on_B": "Changed on another computer: Odometer, Serviced by. Your typing is kept. When you save, fields you did not change take the new values; if you both changed the s",
+   "server_vendor": "V-FROM-A",
+   "server_odom": "123456",
+   "server_problem": "B-PROBLEM",
+   "server_po": ""
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3d2",
+  "review_item": "S-07",
+  "test": "Both changed the problem text; B saves",
+  "expected": "B is asked before anything is overwritten; after \"Save mine\" the server has B's text",
+  "actual": {
+   "asked": true,
+   "server_before_answer": "A-PROBLEM",
+   "server_after_save_mine": "B-PROBLEM"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3e",
+  "review_item": "S-03",
+  "test": "B has the form open when A deletes the work order; B then saves",
+  "expected": "B is told it was deleted; Save does not bring it back",
+  "actual": {
+   "deleted_notice_on_B": "Work Order #SAF-8 was deleted on another computer. It will not be saved. Copy anything you still need, then close this window.",
+   "server_has_SAF-8_after_B_save": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "G3f",
+  "review_item": "lock",
+  "test": "A and B open the same work order at the same moment (before either sees the other)",
+  "expected": "after a few seconds exactly one of them can edit",
+  "actual": {
+   "A_editable": true,
+   "B_editable": true
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "G5",
+  "review_item": "S-12",
+  "test": "Slow full re-check started just before a save",
+  "expected": "the re-check's older copy is not painted over the save",
+  "actual": {
+   "B_po_after": "R1",
+   "server_po": "R1"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S08",
+  "review_item": "S-08",
+  "test": "Status while changes are waiting and the file list fails to load",
+  "expected": "never says \"Synced\" while a change is waiting",
+  "actual": {
+   "status_offline": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "status_after_file_load_attempt": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "waiting_changes": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09a",
+  "review_item": "S-09",
+  "test": "File entry removed offline, app restarted before it was sent",
+  "expected": "the removal is still sent after the restart",
+  "actual": {
+   "server_still_has_row": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09b",
+  "review_item": "S-09",
+  "test": "Wade's unsent change on a shared computer; Carl signs in there; later Wade signs in again",
+  "expected": "not sent under Carl's account, kept on disk, sent when Wade signs in",
+  "actual": {
+   "server_po_after_carl_signin": "",
+   "kept_on_disk_for_wade": true,
+   "server_po_after_wade_signin": "WADE-UNSENT"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09c",
+  "review_item": "S-09",
+  "test": "Computer storage full when a change is made",
+  "expected": "never lost silently: the change survives closing the app and reaches the server, or the user is told it is not kept",
+  "actual": {
+   "build": "1.0.974",
+   "fill": {
+    "fills": 9,
+    "full_before_trim": true
+   },
+   "edit": "ok",
+   "status": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "reason": "",
+   "layer": {
+    "ok": true,
+    "full": false,
+    "over": [
+     "tms_cloud_outbox_v1"
+    ]
+   },
+   "server_po_after_restart": "FULL",
+   "status_after_restart": "\u2601 All changes saved",
+   "errs": [],
+   "kept_and_uploaded": true,
+   "user_warned": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S10",
+  "review_item": "S-10",
+  "test": "Two computers review different rows of the same unit on one Penske contract invoice",
+  "expected": "both 588295 rows survive with both reviews; total rows unchanged",
+  "actual": {
+   "function_level_result": [
+    {
+     "unit": "588295",
+     "a": 1,
+     "stOv": "OK"
+    },
+    {
+     "unit": "588295",
+     "a": 2,
+     "note": "x"
+    }
+   ],
+   "server_rows_588295": [
+    {
+     "desc": "row 1",
+     "stOv": "Issue",
+     "type": "Rental",
+     "unit": "588295",
+     "total": 1000
+    },
+    {
+     "desc": "row 2 (continuation)",
+     "stOv": "OK",
+     "type": "Rental",
+     "unit": "588295",
+     "total": 832.93
+    }
+   ],
+   "server_rows": 3
+  },
+  "result": "PASS"
+ }
+]
