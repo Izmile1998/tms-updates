@@ -11,8 +11,8 @@
     mileage import, Samsara.
     In the Trucks list the kept record is the Samsara-linked one, else the one with the most recent odometer
     reading; it fills its empty fields from the others, joins their service history and notes.
-(3) Numbers waiting for the owner's OK (V969_HOLD: 489872) are not renamed or merged until they are added to
-    db.truckMergeOK.
+(3) Every number's name variants merge automatically (owner's OK of 8 Dec 2026, 489872 included). V969_HOLD is
+    empty; a number put in it would be left alone until added to db.truckMergeOK.
 (4) Samsara: the truck keeps the Samsara vehicle id (samsaraId) and is matched by it first, so renaming does not
     break the link. For a linked truck the odometer is whatever Samsara shows (also a lower reading); the Google
     Sheet, imports and other copies do not override it (a 10-second check puts the Samsara reading back).
@@ -35,7 +35,7 @@ def rep(s, a, b, n=1):
 JS = r"""
 /* ===== V969: one truck per truck number; sub-units are "123456 Sub"; Samsara link by id ===== */
 const V969={last:null,odomFix:0};
-const V969_HOLD=['489872'];
+const V969_HOLD=[];   // owner, 8 Dec 2026: every number's name variants merge automatically (489872 included); none held
 const V969_MK=/(?<![a-z])(sub[\s\-_.]*unit|subunit|substitute|sub)(?![a-z])(?:[\s\-_.]*\d(?!\d))?/gi;
 function v969Hold(){const ok=new Set(((typeof db!=='undefined'&&db&&Array.isArray(db.truckMergeOK))?db.truckMergeOK:[]).map(String));return new Set(V969_HOLD.filter(n=>!ok.has(n)));}
 function v969Mark(s){V969_MK.lastIndex=0;const r=V969_MK.test(String(s==null?'':s));V969_MK.lastIndex=0;return r;}

@@ -106,8 +106,8 @@
  },
  {
   "id": "T1",
-  "test": "273006 SUB + 273006 + SUBUNIT 273006 become one truck \"273006 Sub\" everywhere; nothing lost; decoys and held 489872 untouched",
-  "expected": "one record 273006 Sub, odometer 451,903 (latest reading), license/ownership/notes kept, WOs 108+123 on it, one fleet entry, PTI one row per week, decoys unchanged",
+  "test": "273006 SUB + 273006 + SUBUNIT 273006 become one truck \"273006 Sub\" everywhere; nothing lost; decoys untouched; 489872 (Sub) / Sub Unit489872 become one inactive \"489872 Sub\" (owner OK 8 Dec)",
+  "expected": "one record 273006 Sub, odometer 451,903 (latest reading), license/ownership/notes kept, WOs 108+123 on it, one fleet entry, PTI one row per week, decoys unchanged; one 489872 Sub, still Inactive, odometer 314,385, one inactive-list entry",
   "actual": {
    "secs": true,
    "trucks_with_number_273006": [
@@ -162,10 +162,14 @@
     "2730061": "100,001",
     "73006": "200,002"
    },
-   "held_489872": true,
+   "trucks_489872": {
+    "489872 Sub": [
+     "Inactive",
+     "314,385"
+    ]
+   },
    "fleetOff_489872": [
-    "489872 (Sub)",
-    "Sub Unit489872"
+    "489872 Sub"
    ]
   },
   "result": "PASS",
@@ -189,7 +193,7 @@
     "273006 Sub",
     "2730061",
     "73006",
-    "489872 (Sub)",
+    "489872 Sub",
     "600100",
     "600101",
     "600102",
@@ -358,7 +362,7 @@
     "odom": "120,500",
     "count": 1
    },
-   "other_copy_0_restored_secs": 1.5,
+   "other_copy_0_restored_secs": 1.0,
    "db_odom": "451,050",
    "db_samsaraId": "281474976710901"
   },

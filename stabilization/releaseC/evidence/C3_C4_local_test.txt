@@ -24,5 +24,7 @@ PASS WO 123 unit+truck back, later notes kept
 PASS WO 200 later change kept
 PASS new WO 201 (no copy) kept as is
 PASS WO order and count kept
+PASS WO 300 (489872 merge) unit back
+PASS WO 301 already named N Sub: unchanged, later notes kept
 PASS C3 re-applies after rollback
-TOTAL pass=27 fail=0
+TOTAL pass=29 fail=0

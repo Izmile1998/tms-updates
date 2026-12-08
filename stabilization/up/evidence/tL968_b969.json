@@ -6,10 +6,10 @@
   "actual": {
    "server_lock": "Damon Test",
    "reached_wade_s": 0.0,
-   "wade_banner": "Damon Test has this open since Dec 8, 2:28 AM.",
+   "wade_banner": "Damon Test has this open since Dec 8, 12:20 PM.",
    "wade_unlock_button": false,
    "wade_can_change": false,
-   "wade_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 8, 2:28 AM. You can view it, but you cannot change or delete it until they close it.",
+   "wade_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 8, 12:20 PM. You can view it, but you cannot change or delete it until they close it.",
    "buttons_disabled": [
     true,
     true,
@@ -44,7 +44,7 @@
      "wade_can_change": false
     },
     {
-     "s": 45,
+     "s": 46,
      "server": "Damon Test",
      "wade_view_only": true,
      "wade_can_change": false
@@ -56,15 +56,15 @@
      "wade_can_change": false
     },
     {
-     "s": 68,
+     "s": 69,
      "server": "Damon Test",
      "wade_view_only": true,
      "wade_can_change": false
     }
    ],
-   "delete_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 8, 2:28 AM. You can view it, but you cannot change or delete it until they close it.",
+   "delete_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 8, 12:20 PM. You can view it, but you cannot change or delete it until they close it.",
    "delete_confirm_shown": false,
-   "raw_delete_notice": "Work Order In Use: Work Order #W1 is open by Damon Test since Dec 8, 2:28 AM. Your change to it was not saved.",
+   "raw_delete_notice": "Work Order In Use: Work Order #W1 is open by Damon Test since Dec 8, 12:20 PM. Your change to it was not saved.",
    "W1_on_server": true,
    "W1_back_on_wade": true
   },
@@ -133,7 +133,7 @@
   "test": "Master unlocks W1 (held by Damon) from the banner",
   "expected": "Unlock button only for the master; question \"Unlock Work Order #W1 held by Damon Test?\"; lock moves to the master, W1 opens for editing; the unlock is logged; Damon is told",
   "actual": {
-   "izzy_banner": "Damon Test has this open since Dec 8, 2:32 AM. Unlock",
+   "izzy_banner": "Damon Test has this open since Dec 8, 12:24 PM. Unlock",
    "unlock_button": true,
    "question": "Unlock Work Order #W1 held by Damon Test?",
    "izzy_can_change": true,
@@ -143,13 +143,13 @@
    "damon_notice": "Work Order Unlocked: Izzy Test unlocked Work Order #W1. Your unsaved changes were not kept.",
    "log": [
     {
-     "n": 7,
-     "at": "2026-12-08T02:32:59.771927+00:00",
+     "n": 13,
+     "at": "2026-12-08T12:25:02.435897+00:00",
      "by": "Izzy Test",
      "id": "W1",
      "from": "Damon Test",
-     "acked": "2026-12-08T02:33:00.033741+00:00",
-     "from_since": "2026-12-08T02:32:55.960104+00:00"
+     "acked": "2026-12-08T12:25:02.706739+00:00",
+     "from_since": "2026-12-08T12:24:58.590674+00:00"
     }
    ]
   },
@@ -166,7 +166,7 @@
      "#W2",
      "585512",
      "Damon Test",
-     "Dec 8, 2:33 AM",
+     "Dec 8, 12:25 PM",
      "Unlock"
     ]
    ],
@@ -178,22 +178,22 @@
      "#W2",
      "585512",
      "Izzy Test",
-     "Dec 8, 2:33 AM",
+     "Dec 8, 12:25 PM",
      "you"
     ]
    ],
    "recent_unlocks": [
     [
-     "Dec 8, 2:33 AM",
+     "Dec 8, 12:25 PM",
      "#W2",
      "Izzy Test",
-     "Damon Test (since Dec 8, 2:33 AM)"
+     "Damon Test (since Dec 8, 12:25 PM)"
     ],
     [
-     "Dec 8, 2:32 AM",
+     "Dec 8, 12:25 PM",
      "#W1",
      "Izzy Test",
-     "Damon Test (since Dec 8, 2:32 AM)"
+     "Damon Test (since Dec 8, 12:24 PM)"
     ]
    ]
   },
@@ -231,7 +231,7 @@
   "test": "Damon edits W3 offline (notes, PO; not yet on the server); the master unlocks W3, saves notes \"master save\" and closes it; Damon comes back online",
   "expected": "the master's save stays; Damon's old changes are dropped everywhere (server and his computer); he sees \"Izzy Test unlocked Work Order #W3. Your unsaved changes were not kept.\"; no review item",
   "actual": {
-   "damon_waiting_before": 2,
+   "damon_waiting_before": 1,
    "server_after_master": [
     "master save",
     ""
@@ -341,7 +341,7 @@
     },
     "banner": {
      "Damon": "",
-     "Wade": "Damon Test has this open since Dec 8, 2:35 AM."
+     "Wade": "Damon Test has this open since Dec 8, 12:27 PM."
     },
     "server_holder": "Damon Test",
     "ok": true
@@ -354,7 +354,7 @@
     },
     "banner": {
      "Damon": "",
-     "Wade": "Damon Test has this open since Dec 8, 2:36 AM."
+     "Wade": "Damon Test has this open since Dec 8, 12:28 PM."
     },
     "server_holder": "Damon Test",
     "ok": true
@@ -366,7 +366,7 @@
      "Wade": true
     },
     "banner": {
-     "Damon": "Wade Test has this open since Dec 8, 2:36 AM.",
+     "Damon": "Wade Test has this open since Dec 8, 12:28 PM.",
      "Wade": ""
     },
     "server_holder": "Wade Test",

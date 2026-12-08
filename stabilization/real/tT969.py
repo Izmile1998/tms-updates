@@ -1,7 +1,7 @@
 """1.0.969 one truck per truck number (owner's rule of 8 Dec 2026) against the REAL isolated test branch: real sign-ins
 (izzy = master, wade = standard user), the real app, real live updates. Separate browser contexts = separate computers.
 The data seeded is the production shape of truck 273006 (three names, two work orders, fleet / PTI / last-odometer /
-sheet-sync entries) with made-up VINs and notes, plus decoys 2730061 and 73006 and the held 489872 names.
+sheet-sync entries) with made-up VINs and notes, plus decoys 2730061 and 73006 and the 489872 names (merged since the owner's OK).
 The Google Sheet and Samsara are not reachable from the test branch: their rows / vehicles are handed to the same
 app functions the sync and the Samsara poll use (v965SheetRemote, v92Sync, fmAutoAdd, fmAutoApply).
 usage: REAL_APP=http://localhost:8791/v969.html python3 tT969.py <label> [ids]"""
@@ -124,15 +124,15 @@ async def main():
         act = {'secs': dt, 'trucks_with_number_273006': [x['truck'] for x in same('273006')], 'odom': t.get('odom'), 'odomDate': t.get('odomDate'), 'license': t.get('license'),
                'off': t.get('off'), 'vin': t.get('vin'), 'notes': t.get('notes'), 'completed_woIds': sorted(c.get('woId') for c in t.get('completed', [])), 'mergedFrom': t.get('mergedFrom'),
                'wo_units': wos, 'fleet_ids': fl, 'pti': pti, 'truckLast': tl, 'sheet_ids': ss,
-               'decoys': {k: allt.get(k, {}).get('odom') for k in ('2730061', '73006')}, 'held_489872': '489872 (Sub)' in allt,
+               'decoys': {k: allt.get(k, {}).get('odom') for k in ('2730061', '73006')}, 'trucks_489872': {k: (v.get('status'), v.get('odom')) for k, v in allt.items() if '489872' in k},
                'fleetOff_489872': [f['id'] for f in (R.get('db:fleetOff') or []) if '489872' in f['id']]}
-        rec('T1', '273006 SUB + 273006 + SUBUNIT 273006 become one truck "273006 Sub" everywhere; nothing lost; decoys and held 489872 untouched',
-            'one record 273006 Sub, odometer 451,903 (latest reading), license/ownership/notes kept, WOs 108+123 on it, one fleet entry, PTI one row per week, decoys unchanged', act,
+        rec('T1', '273006 SUB + 273006 + SUBUNIT 273006 become one truck "273006 Sub" everywhere; nothing lost; decoys untouched; 489872 (Sub) / Sub Unit489872 become one inactive "489872 Sub" (owner OK 8 Dec)',
+            'one record 273006 Sub, odometer 451,903 (latest reading), license/ownership/notes kept, WOs 108+123 on it, one fleet entry, PTI one row per week, decoys unchanged; one 489872 Sub, still Inactive, odometer 314,385, one inactive-list entry', act,
             dt is not None and act['trucks_with_number_273006'] == ['273006 Sub'] and t.get('odom') == '451,903' and t.get('license') == '3405089' and t.get('off') == 'Penske'
             and 'rental notes' in (t.get('notes') or '') and 'chains bought' in (t.get('notes') or '') and act['completed_woIds'] == ['108', '123']
             and wos.get('108') == '273006 Sub' and wos.get('123') == '273006 Sub' and fl == ['273006 Sub'] and sorted(pti) == [('273006 Sub', '2026-11-16', 1), ('273006 Sub', '2026-11-23', 0)]
-            and list(tl) == ['273006 Sub'] and ss == ['273006 Sub'] and act['decoys'] == {'2730061': '100,001', '73006': '200,002'} and act['held_489872']
-            and sorted(act['fleetOff_489872']) == ['489872 (Sub)', 'Sub Unit489872'])
+            and list(tl) == ['273006 Sub'] and ss == ['273006 Sub'] and act['decoys'] == {'2730061': '100,001', '73006': '200,002'} and act['trucks_489872'] == {'489872 Sub': ('Inactive', '314,385')}
+            and act['fleetOff_489872'] == ['489872 Sub'])
         fh = next((f for f in (R.get('db:fleet') or []) if f['id'] == '273006 Sub'), {})
         rec('T1b', 'fleet history of the three names joined', '3+1+2 notes kept', len([h for h in fh.get('hist', []) if '273006' in h.get('text', '')]),
             len([h for h in fh.get('hist', []) if 'note' in h.get('text', '')]) == 6)

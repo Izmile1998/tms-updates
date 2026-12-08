@@ -15,7 +15,10 @@ In the app (963 → 969):
 - the 968 locks
 - the 969 one-truck-per-number rules and the Inactivate/Delete fix
 
-The truck 273006 merge needs no SQL. The first Admin or master computer that opens 1.0.969 merges it within about 10 seconds. 489872 waits for the owner's OK.
+The truck merges need no SQL. The first Admin or master computer that opens 1.0.969 merges them within about 10 seconds:
+- 273006 ("273006", "273006 SUB", "SUBUNIT 273006") becomes "273006 Sub".
+- 489872 ("489872 (Sub)", "Sub Unit489872") becomes "489872 Sub" (still Inactive).
+- From then on, any new name variant of an existing truck number is merged into it automatically (owner's OK, 8 Dec).
 
 Privacy: the published `index.html` contains no driver names in the fleet starter list (it is shipped empty; production never uses it). The release notes are the sanitized ones.
 
@@ -39,8 +42,8 @@ A computer only moves to a higher build number, so going back means publishing t
 
 1.0.962 works with the merged "273006 Sub", so step 6 is normally not needed.
 
-Step 6 notes (tested on a local copy of the database setup, `releaseC/tests/C3_C4_local_test.sh`, 27/27):
-- Work-order changes made after publishing are kept; only the unit/truck name of work orders that existed at the copy goes back.
+Step 6 notes (tested on a local copy of the database setup, `releaseC/tests/C3_C4_local_test.sh`, 29/29):
+- Work-order changes made after publishing are kept; only the unit/truck name of work orders that existed at the copy and were renamed to "<number> Sub" by the merge goes back (273006, 489872).
 - A work order CREATED after publishing for "273006 Sub" keeps that name, but after step 6 the Trucks list no longer has
   "273006 Sub"; change its unit by hand to one of the three old names.
 
@@ -51,6 +54,7 @@ Step 6 notes (tested on a local copy of the database setup, `releaseC/tests/C3_C
 3. **Locks:** user A opens a work order; user B sees "A has this open since …" and cannot edit or delete. A closes it, and B can open it. The master sees Unlock on the banner and the list under Management › Locked Work Orders.
 4. **Trucks:**
    - Lists › Trucks shows one "273006 Sub" (no "273006", "273006 SUB" or "SUBUNIT 273006").
+   - Lists › Trucks with Status All shows one "489872 Sub", Inactive (no "489872 (Sub)" or "Sub Unit489872").
    - Work orders 108 and 123 show unit 273006 Sub.
    - The last row of the list is fully visible.
    - After the next Samsara poll (about 2 minutes), its odometer is the Samsara reading.
