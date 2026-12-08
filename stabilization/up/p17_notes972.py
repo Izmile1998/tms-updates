@@ -5,6 +5,9 @@ date after Add; the sync log showed Citations and Estimate templates saved every
     copy but its fields in a different order (the database returns fields in its own order). The copies are now
     compared by content when their texts differ but have the same length, and after an upload that changed nothing
     the computer's own text is kept as the synced copy. Result: an upload only when something really changed.
+    Estimates had the same text comparison: every save rewrote every estimate whose stored copy had another field
+    order, which made the other computer ask "also changed on another computer" and a refresh right after typing
+    could miss the change. Now compared by content too.
 (2) Notes (Citations and the notes of inspections / truck chain records shown with them, Invoice disputes):
     - every entry keeps its own full date and time; adding an entry never changes the others;
     - a new entry can be given a date (empty = now); the entry gets that day with the current time;
@@ -34,6 +37,7 @@ body.v14-dark .v972-nd{background:#0f1b2d;border-color:#3b567d;color:#d6e0ee}
 JS = r"""
 /* ===== V972: note dates and sync ===== */
 (function(){const st=document.createElement('style');st.id='v972-css';st.textContent=__CSS972__;(document.head||document.documentElement).appendChild(st);})();
+function v972Same(a,b){if(a===b)return true;if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;try{return v102DeepEqual(JSON.parse(a),JSON.parse(b));}catch(e){return false;}}
 function v972Ms(ts){const t=Date.parse(ts);return isNaN(t)?0:t;}
 function v972Cmp(a,b){return v972Ms(b.ts)-v972Ms(a.ts);}
 function v972Sort(ns){return ns.map((n,i)=>({n,i})).sort((x,y)=>v972Cmp(x.n,y.n)||(x.i-y.i)).map(x=>x.n);}
@@ -70,11 +74,13 @@ function v972IsNotes(a){return Array.isArray(a)&&a.every(n=>n&&typeof n==='objec
 function v972WoBlocks(s){const out=[];String(s||'').split('\n').forEach(line=>{if(/^\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2} [AP]M — /.test(line)||!out.length)out.push(line);else out[out.length-1]+='\n'+line;});return out.filter(x=>x.trim());}
 function v972WoKey(x){const m=/(\d+)\/(\d+)\/(\d+) (\d+):(\d+) ([AP])M/.exec(x);if(!m)return -1;let h=(+m[4])%12;if(m[6]==='P')h+=12;return new Date(+m[3],+m[1]-1,+m[2],h,+m[5]).getTime();}
 function v972MergeWo(b,l,r){const B=new Set(v972WoBlocks(b)),L=v972WoBlocks(l),R=v972WoBlocks(r),Ls=new Set(L),out=[];
+ /* only stamped note entries are combined; a hand-edited text changed on both computers stays a conflict */
+ const st=x=>/^\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2} [AP]M — /.test(x);for(const x of [...L,...R,...B])if(!(B.has(x)&&Ls.has(x)&&R.includes(x))&&!st(x))return undefined;
  for(const x of R){if(!Ls.has(x)&&B.has(x))continue;out.push(x);}const Rs=new Set(R);for(const x of L){if(Rs.has(x)||B.has(x))continue;out.push(x);}
  return out.map((x,i)=>({x,i})).sort((a,c)=>(v972WoKey(c.x)-v972WoKey(a.x))||(a.i-c.i)).map(o=>o.x).join('\n');}
 /* --- per-entry date change (Citations family and Invoice disputes) --- */
 function v972Ctx(nb){if(!nb)return null;const id=nb.dataset.id;
- if(nb.classList.contains('li-nb')){const d=(typeof DSP==='function'?DSP():[]).find(x=>x.id===id);if(!d)return null;return {rec:d,done:()=>{try{dispSyncUpd(d);}catch(e){}try{LI.notesRefresh(id);}catch(e){}save();try{cloudFlushNow();}catch(e){}}};}
+ if(nb.classList.contains('li-nb')){const d=(Array.isArray(db.leaseDisp)?db.leaseDisp:[]).find(x=>x.id===id);if(!d)return null;return {rec:d,done:()=>{const nw=v972Newest(d.notes);if(nw&&v972Day(nw.ts))d.upd=v972Day(nw.ts);try{window.LI.notesRefresh(id);}catch(e){}save();try{cloudFlushNow();}catch(e){}try{if(typeof paint==='function')paint();}catch(e){}}};}
  const c=typeof v80Get==='function'?v80Get(id):null;if(!c)return null;return {rec:c,done:()=>{v80Save();v80NotesRefresh(id);}};}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.v80-nb .v30-n .v972-dt');if(!b)return;e.stopPropagation();e.preventDefault();
  const row=b.closest('.v30-n'),nb=row.closest('.v80-nb'),X=v972Ctx(nb);if(!X)return;const n=(X.rec.notes||[]).find(x=>x.ts===row.dataset.ts);if(!n)return;
@@ -101,11 +107,16 @@ def patch(s):
                "{const cur=JSON.stringify(it.value),bs=cloud.base[id];if(cur!==bs&&bs&&cur.length===bs.length){try{if(v102DeepEqual(it.value,JSON.parse(bs)))cloud.base[id]=cur;}catch(e){}}if(cur===cloud.base[id]){")
     s = rep(s, "   cloud.base[id]=JSON.stringify(merged);(cloud.baseAt||(cloud.baseAt={}))[id]=Date.now();cloudSeen(id,cloud.v958At&&cloud.v958At[id]);",
                "   cloud.base[id]=(Array.isArray(merged)&&Array.isArray(it.value)&&v102DeepEqual(merged,it.value))?JSON.stringify(it.value):JSON.stringify(merged);(cloud.baseAt||(cloud.baseAt={}))[id]=Date.now();cloudSeen(id,cloud.v958At&&cloud.v958At[id]);")
+    # (1b) Estimates: a saved estimate / template / price compared with its server copy by content, not text
+    s = rep(s, "if(r&&estRecPay(r)===JSON.stringify({e:it.e,w:it.w||null}))continue;", "if(r&&v972Same(estRecPay(r),JSON.stringify({e:it.e,w:it.w||null})))continue;")
+    s = rep(s, "if(known&&estRecPay(known)===pay)return;", "if(known&&v972Same(estRecPay(known),pay))return;")
+    s = rep(s, "if(r&&estRecPay(r)===pay)continue;", "if(r&&v972Same(estRecPay(r),pay))continue;")
+    s = rep(s, "if(base.get(k)===j)continue;", "if(v972Same(base.get(k),j))continue;")
     # (2) notes merged entry by entry (work order notes block by block)
     s = rep(s, "     const localChanged=!v102DeepEqual(lf,bf),remoteChanged=!v102DeepEqual(rf,bf);\n     if(localChanged&&!remoteChanged)merged[fld]=v[fld];",
                "     if(fld==='notes'&&typeof v972MergeNotes==='function'&&!v102DeepEqual(lf,bf)&&!v102DeepEqual(rf,bf)&&!v102DeepEqual(lf,rf)){\n"
                "      if(v972IsNotes(lf)&&v972IsNotes(rf)&&(bf===undefined||v972IsNotes(bf))){merged[fld]=v972MergeNotes(bf||[],lf,rf);continue;}\n"
-               "      if(key==='db:workorders'&&typeof lf==='string'&&typeof rf==='string'&&(bf===undefined||typeof bf==='string')){merged[fld]=v972MergeWo(bf||'',lf,rf);continue;}}\n"
+               "      if(key==='db:workorders'&&typeof lf==='string'&&typeof rf==='string'&&(bf===undefined||typeof bf==='string')){const mw=v972MergeWo(bf||'',lf,rf);if(mw!==undefined){merged[fld]=mw;continue;}}}\n"
                "     const localChanged=!v102DeepEqual(lf,bf),remoteChanged=!v102DeepEqual(rf,bf);\n     if(localChanged&&!remoteChanged)merged[fld]=v[fld];")
     # (2) order by real time; Last update = local day of the newest entry
     s = rep(s, "function v80PopBody(c){const ns=(c.notes||[]).slice().sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));",

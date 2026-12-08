@@ -1,0 +1,11 @@
+8765 True 8766 True
+tsafety {"rc": 0, "pass_lines": 16, "fail_lines": ["G3f FAIL lock A and B open the same work order at the same moment (before either sees the other) | {\"A_editable\": true, \"B_editable\": true}"], "secs": 263}
+tsyncaudit {"rc": 0, "pass_lines": 15, "fail_lines": [], "secs": 114}
+tsyncaudit2 {"rc": 0, "pass_lines": 1, "fail_lines": ["S16 FAIL A has work order AUD-21 open; B opens the same work order | {'B_notices': '[]', 'lock_rows_on_server': []}"], "secs": 32}
+tinv {"rc": 0, "pass_lines": 0, "fail_lines": [], "secs": 40}
+trepro2 {"rc": 0, "pass_lines": 3, "fail_lines": [], "secs": 26}
+tsave2 {"rc": 0, "pass_lines": 13, "fail_lines": [], "secs": 56}
+tmulti_estimates {"rc": 0, "pass_lines": 33, "fail_lines": [], "secs": 149}
+t963 {"rc": 0, "pass_lines": 16, "fail_lines": [], "secs": 209}
+t964 {"rc": 0, "pass_lines": 14, "fail_lines": ["M4 FAIL Browser storage full; a change cannot reach the database; the app is closed and reopened | {\"963\": {\"status_while_db_refuses\": \"\\u2601 Uploading 10 changes\\u2026\", \"queue_in_local_db\": null, \""], "secs": 232}
+GATEDONE

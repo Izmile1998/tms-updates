@@ -9500,6 +9500,7 @@ function v30DeleteWO(wid){
 
 /* ===== V972: note dates and sync ===== */
 (function(){const st=document.createElement('style');st.id='v972-css';st.textContent="\n.v972-nd{flex:0 0 86px;width:86px;height:28px;box-sizing:border-box;border:1px solid #a9a9a9;padding:2px 5px;font:12px Tahoma,Arial,sans-serif;margin-right:4px}\n.v80-pop .v972-nd,.li-notep .v972-nd{height:36px;border-radius:18px;padding:0 10px;border-color:#cdd8e6;background:#f6f8fb}\nbody.v14-dark .v972-nd{background:#0f1b2d;border-color:#3b567d;color:#d6e0ee}\n.v972-nd.bad{outline:2px solid #d9382d}\n.v30-n .v94-ded{display:inline-flex;gap:3px;align-items:center}\n.v30-n .v94-ded input{width:86px;font:12px Tahoma,Arial,sans-serif;padding:1px 4px}\n";(document.head||document.documentElement).appendChild(st);})();
+function v972Same(a,b){if(a===b)return true;if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;try{return v102DeepEqual(JSON.parse(a),JSON.parse(b));}catch(e){return false;}}
 function v972Ms(ts){const t=Date.parse(ts);return isNaN(t)?0:t;}
 function v972Cmp(a,b){return v972Ms(b.ts)-v972Ms(a.ts);}
 function v972Sort(ns){return ns.map((n,i)=>({n,i})).sort((x,y)=>v972Cmp(x.n,y.n)||(x.i-y.i)).map(x=>x.n);}
@@ -9536,11 +9537,13 @@ function v972IsNotes(a){return Array.isArray(a)&&a.every(n=>n&&typeof n==='objec
 function v972WoBlocks(s){const out=[];String(s||'').split('\n').forEach(line=>{if(/^\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2} [AP]M — /.test(line)||!out.length)out.push(line);else out[out.length-1]+='\n'+line;});return out.filter(x=>x.trim());}
 function v972WoKey(x){const m=/(\d+)\/(\d+)\/(\d+) (\d+):(\d+) ([AP])M/.exec(x);if(!m)return -1;let h=(+m[4])%12;if(m[6]==='P')h+=12;return new Date(+m[3],+m[1]-1,+m[2],h,+m[5]).getTime();}
 function v972MergeWo(b,l,r){const B=new Set(v972WoBlocks(b)),L=v972WoBlocks(l),R=v972WoBlocks(r),Ls=new Set(L),out=[];
+ /* only stamped note entries are combined; a hand-edited text changed on both computers stays a conflict */
+ const st=x=>/^\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2} [AP]M — /.test(x);for(const x of [...L,...R,...B])if(!(B.has(x)&&Ls.has(x)&&R.includes(x))&&!st(x))return undefined;
  for(const x of R){if(!Ls.has(x)&&B.has(x))continue;out.push(x);}const Rs=new Set(R);for(const x of L){if(Rs.has(x)||B.has(x))continue;out.push(x);}
  return out.map((x,i)=>({x,i})).sort((a,c)=>(v972WoKey(c.x)-v972WoKey(a.x))||(a.i-c.i)).map(o=>o.x).join('\n');}
 /* --- per-entry date change (Citations family and Invoice disputes) --- */
 function v972Ctx(nb){if(!nb)return null;const id=nb.dataset.id;
- if(nb.classList.contains('li-nb')){const d=(typeof DSP==='function'?DSP():[]).find(x=>x.id===id);if(!d)return null;return {rec:d,done:()=>{try{dispSyncUpd(d);}catch(e){}try{LI.notesRefresh(id);}catch(e){}save();try{cloudFlushNow();}catch(e){}}};}
+ if(nb.classList.contains('li-nb')){const d=(Array.isArray(db.leaseDisp)?db.leaseDisp:[]).find(x=>x.id===id);if(!d)return null;return {rec:d,done:()=>{const nw=v972Newest(d.notes);if(nw&&v972Day(nw.ts))d.upd=v972Day(nw.ts);try{window.LI.notesRefresh(id);}catch(e){}save();try{cloudFlushNow();}catch(e){}try{if(typeof paint==='function')paint();}catch(e){}}};}
  const c=typeof v80Get==='function'?v80Get(id):null;if(!c)return null;return {rec:c,done:()=>{v80Save();v80NotesRefresh(id);}};}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.v80-nb .v30-n .v972-dt');if(!b)return;e.stopPropagation();e.preventDefault();
  const row=b.closest('.v30-n'),nb=row.closest('.v80-nb'),X=v972Ctx(nb);if(!X)return;const n=(X.rec.notes||[]).find(x=>x.ts===row.dataset.ts);if(!n)return;
@@ -10476,7 +10479,7 @@ function cloudMerge(base,local,remote,key){
      }
      if(fld==='notes'&&typeof v972MergeNotes==='function'&&!v102DeepEqual(lf,bf)&&!v102DeepEqual(rf,bf)&&!v102DeepEqual(lf,rf)){
       if(v972IsNotes(lf)&&v972IsNotes(rf)&&(bf===undefined||v972IsNotes(bf))){merged[fld]=v972MergeNotes(bf||[],lf,rf);continue;}
-      if(key==='db:workorders'&&typeof lf==='string'&&typeof rf==='string'&&(bf===undefined||typeof bf==='string')){merged[fld]=v972MergeWo(bf||'',lf,rf);continue;}}
+      if(key==='db:workorders'&&typeof lf==='string'&&typeof rf==='string'&&(bf===undefined||typeof bf==='string')){const mw=v972MergeWo(bf||'',lf,rf);if(mw!==undefined){merged[fld]=mw;continue;}}}
      const localChanged=!v102DeepEqual(lf,bf),remoteChanged=!v102DeepEqual(rf,bf);
      if(localChanged&&!remoteChanged)merged[fld]=v[fld];
      else if(localChanged&&remoteChanged&&!v102DeepEqual(lf,rf)){/* V962: newest save wins, objects combined */const p=v963Pick(bf,lf,rf,[String(k),fld],key);if(p===undefined)delete merged[fld];else merged[fld]=p;touched.push(fld);}
@@ -19618,7 +19621,7 @@ function estSaveShared(S){
   else if(S.settings[k]===undefined)delete cur[k];else cur[k]=estClone(S.settings[k]);ch=true;}
  if(ch){ws.settings=cur;ws.version=S.version||2;db.estWs=ws;}
  const merge=(arr,base,list,keyOf)=>{let c=false;const out=Array.isArray(arr)?arr.slice():[];const now=new Map(list.map(x=>[keyOf(x),x]));
-  for(const [k,x] of now){const j=JSON.stringify(x);if(base.get(k)===j)continue;const i=out.findIndex(y=>y&&keyOf(y)===k);if(i<0)out.push(estClone(x));else out[i]=estClone(x);c=true;}
+  for(const [k,x] of now){const j=JSON.stringify(x);if(v972Same(base.get(k),j))continue;const i=out.findIndex(y=>y&&keyOf(y)===k);if(i<0)out.push(estClone(x));else out[i]=estClone(x);c=true;}
   for(const k of base.keys())if(!now.has(k)){const i=out.findIndex(y=>y&&keyOf(y)===k);if(i>=0){out.splice(i,1);c=true;}}return c?out:null;};
  const t2=merge(db.estTpl,B.tpl,S.templates.filter(t=>!t.hidden),t=>t.id);if(t2){db.estTpl=t2;ch=true;}
  const p2=merge(db.estPrices,B.pr,S.priceList,p=>p&&p.id||'#'+JSON.stringify(p));if(p2){db.estPrices=p2;ch=true;}
@@ -19652,7 +19655,7 @@ async function estLoadAll(){
   const items=d&&d.v937&&d.items||{};let alive=false;const ok=[];
   const live=!!(d&&estLocalState(d.session)==='alive'&&await estConfirmAlive(d.session));
   for(const id of Object.keys(items)){const it=items[id],r=EST.recs.get(id);if(!it||!it.e)continue;
-   if(r&&estRecPay(r)===JSON.stringify({e:it.e,w:it.w||null}))continue;
+   if(r&&v972Same(estRecPay(r),JSON.stringify({e:it.e,w:it.w||null})))continue;
    let L=null;try{L=await ESTB.lockGet(id);}catch(e){}
    if(live){alive=true;continue;} /* that window is still open (it answered) */
    if(L&&L.s!==d.session&&L.s!==EST.session&&Date.now()-Date.parse(L.at)<60000)continue; /* someone else is editing it right now */
@@ -19734,7 +19737,7 @@ async function estAccessAction(k,e){
 function estConflict(id,cur){EST.conf.set(id,{id,remote:cur?Object.assign(estClone(cur.e),{_rev:cur.m.rev}):null,rec:cur,by:cur?(cur.m.modByName||cur.m.ownerName||''):''});}
 async function estWriteOne(S,e){
  const known=EST.recs.get(e.id),pay=estPayload(S,e);
- if(known&&estRecPay(known)===pay)return;
+ if(known&&v972Same(estRecPay(known),pay))return;
  if(known&&!estOwn(known)&&!EST.adminEdit.has(e.id))return; /* never someone else's */
  const L=EST.lock.get(e.id);if(known&&L&&(L.st==='held'||L.st==='lost'))return;
  const base=EST.draftBase&&EST.draftBase.has(e.id)?EST.draftBase.get(e.id):known?known.m.rev:0;
@@ -19767,7 +19770,7 @@ async function estSaveAll(S,co0){
  }catch(e){EST.lastErr=e&&e.message||'error';throw e;}finally{EST.busy--;}
 }
 /* the editor's copy on this computer: only estimates with unsaved changes, each with the version it was changed on */
-function estDraftOf(S){const items={};for(const e of S.estimates){const r=EST.recs.get(e.id),pay=estPayload(S,e);if(r&&estRecPay(r)===pay)continue;const p=JSON.parse(pay);items[e.id]={e:p.e,w:p.w,base:r?(EST.draftBase&&EST.draftBase.has(e.id)?EST.draftBase.get(e.id):r.m.rev):0};}
+function estDraftOf(S){const items={};for(const e of S.estimates){const r=EST.recs.get(e.id),pay=estPayload(S,e);if(r&&v972Same(estRecPay(r),pay))continue;const p=JSON.parse(pay);items[e.id]={e:p.e,w:p.w,base:r?(EST.draftBase&&EST.draftBase.has(e.id)?EST.draftBase.get(e.id):r.m.rev):0};}
  return {v937:1,session:EST.session,at:ESTB.now(),current:S.current||'',items};}
 /* after a crash or a lost connection: put the unsaved changes back, estimate by estimate. If someone saved the same estimate
    in the meantime, saving asks which version to keep. */

@@ -1,0 +1,59 @@
+{
+ "label": "b972",
+ "checks": [
+  {
+   "check": "work order: date box next to Add",
+   "ok": true,
+   "got": null
+  },
+  {
+   "check": "work order: entry stamped with the typed date",
+   "ok": true,
+   "got": "10/27/2026 5:01 PM \u2014 Izzy: wo dated entry\norig nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+  },
+  {
+   "check": "work order: saved with the typed date",
+   "ok": true,
+   "got": "10/27/2026 5:01 PM \u2014 Izzy: wo dated entry\norig nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+  },
+  {
+   "check": "dispute: date box next to Add",
+   "ok": true,
+   "got": null
+  },
+  {
+   "check": "dispute: one entry re-dated alone",
+   "ok": true,
+   "got": 1
+  },
+  {
+   "check": "dispute: groups newest first",
+   "ok": true,
+   "got": [
+    "Update 10/05/2026",
+    "Update 09/01/2026"
+   ]
+  },
+  {
+   "check": "dispute: server has both dates, Last update = newest",
+   "ok": true,
+   "got": {
+    "upd": "2026-10-05",
+    "notes": [
+     {
+      "ts": "2026-09-01T15:00:00.000Z",
+      "text": "older entry",
+      "user": "Izzy"
+     },
+     {
+      "ts": "2026-10-05T17:01:28.328Z",
+      "nid": "nmxey4vpkbuz0r",
+      "text": "dispute dated",
+      "user": "Izzy"
+     }
+    ]
+   }
+  }
+ ],
+ "errs": []
+}

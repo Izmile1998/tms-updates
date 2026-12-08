@@ -1,0 +1,10 @@
+8765 True 8766 True
+tsafety {"rc": 0, "pass_lines": 15, "fail_lines": ["G3c FAIL S-05 Same field changed on both computers | {\"server_after_merge\": \"A-VALUE\\nB-VALUE\", \"B_review_has_both_values\": false, \"B_status\": \"\\u2601 All changes saved\", \"server_after_use_mine\": null", "G3f FAIL lock A and B open the same work order at the same moment (before either sees the other) | {\"A_editable\": true, \"B_editable\": 
+tsyncaudit {"rc": 0, "pass_lines": 14, "fail_lines": ["S6 FAIL Both users edit the same field of the same record | {'server': 'A-S6\\nB-S6', 'A_sees': 'A-S6\\nB-S6', 'B_sees': 'A-S6\\nB-S6', 'conflict_rows': [], 'local_conflict_log': '[]'}"], "secs": 114}
+tsyncaudit2 {"rc": 0, "pass_lines": 1, "fail_lines": ["S16 FAIL A has work order AUD-21 open; B opens the same work order | {'B_notices': '[]', 'lock_rows_on_server': []}"], "secs": 32}
+tinv {"rc": 0, "pass_lines": 0, "fail_lines": [], "secs": 40}
+trepro2 {"rc": 0, "pass_lines": 3, "fail_lines": [], "secs": 26}
+tsave2 {"rc": 1, "pass_lines": 5, "fail_lines": ["FAIL Refresh right after typing: the change is there after reopening (and saved)"], "secs": 78}
+tmulti_estimates {"rc": 1, "pass_lines": 12, "fail_lines": ["FAIL    \u2026no conflict popups \u2014 ([], ['Estimate #40 was also changed on another computer (by Wade) while you were editing it here. Which version should be kept?'])"], "secs": 76}
+t963 {"rc": 0, "pass_lines": 15, "fail_lines": ["R2 FAIL Invoice list missing while the database cannot be reached, then it can | {\"during\": {\"status\": \"\\u2601 Cannot reach the database \\u2014 3 changes kept on this computer, will upload\", \"here\": 1"], "secs": 247}
+t964 {"rc": 0, "pass_lines": 15, "fail_lines": [], "secs": 224}

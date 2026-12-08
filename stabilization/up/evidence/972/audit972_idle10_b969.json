@@ -1,0 +1,55 @@
+{
+ "label": "b969",
+ "build": "1.0.969",
+ "seconds": 600,
+ "uploads": {
+  "db:citations": 150,
+  "db:estTpl": 149,
+  "db:truckLast": 149,
+  "synclog:wphexb3hg27mxe": 75
+ },
+ "cumulative_by_minute": [
+  {
+   "db:citations": 15,
+   "db:estTpl": 15
+  },
+  {
+   "db:citations": 29,
+   "db:estTpl": 29
+  },
+  {
+   "db:citations": 45,
+   "db:estTpl": 45
+  },
+  {
+   "db:citations": 59,
+   "db:estTpl": 59
+  },
+  {
+   "db:citations": 75,
+   "db:estTpl": 75
+  },
+  {
+   "db:citations": 89,
+   "db:estTpl": 89
+  },
+  {
+   "db:citations": 105,
+   "db:estTpl": 105
+  },
+  {
+   "db:citations": 119,
+   "db:estTpl": 119
+  },
+  {
+   "db:citations": 135,
+   "db:estTpl": 135
+  },
+  {
+   "db:citations": 150,
+   "db:estTpl": 149
+  }
+ ],
+ "citations_local": 67,
+ "errs": []
+}

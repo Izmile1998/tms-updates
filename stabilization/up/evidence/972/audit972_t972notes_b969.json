@@ -1,0 +1,219 @@
+{
+ "label": "b969",
+ "build": "1.0.969",
+ "checks": [
+  {
+   "check": "add with a typed date",
+   "ok": false,
+   "got": null
+  },
+  {
+   "check": "one entry re-dated alone",
+   "ok": false,
+   "got": null
+  },
+  {
+   "check": "invalid date: nothing added, text kept",
+   "ok": true,
+   "got": "should not be added"
+  },
+  {
+   "check": "A: each entry keeps its own date",
+   "ok": false,
+   "got": [
+    [
+     "2026-10-05",
+     "first note"
+    ],
+    [
+     "2026-10-05",
+     "second note"
+    ],
+    [
+     "2026-12-08",
+     "fourth note"
+    ]
+   ]
+  },
+  {
+   "check": "groups newest first",
+   "ok": false,
+   "got": [
+    "Update 12/08/2026",
+    "Update 10/05/2026"
+   ]
+  },
+  {
+   "check": "server has the same dates and times",
+   "ok": true,
+   "got": [
+    [
+     [
+      "2026-10-05T19:12:00.000Z",
+      "first note"
+     ],
+     [
+      "2026-10-05T19:18:00.000Z",
+      "second note"
+     ],
+     [
+      "2026-12-08T15:30:40.271Z",
+      "fourth note"
+     ]
+    ],
+    [
+     [
+      "2026-10-05T19:12:00.000Z",
+      "first note"
+     ],
+     [
+      "2026-10-05T19:18:00.000Z",
+      "second note"
+     ],
+     [
+      "2026-12-08T15:30:40.271Z",
+      "fourth note"
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "B (other computer) has the same dates",
+   "ok": false,
+   "got": [
+    [
+     "2026-10-05",
+     "first note"
+    ],
+    [
+     "2026-10-05",
+     "second note"
+    ],
+    [
+     "2026-12-08",
+     "fourth note"
+    ]
+   ]
+  },
+  {
+   "check": "Last update = newest entry day",
+   "ok": true,
+   "got": "2026-12-08"
+  },
+  {
+   "check": "entries in real time order (mixed stored formats)",
+   "ok": true,
+   "got": [
+    [
+     "evening (next UTC day)",
+     "later same day",
+     "imported (no zone)"
+    ],
+    [
+     "evening (next UTC day)",
+     "later same day",
+     "imported (no zone)"
+    ]
+   ]
+  },
+  {
+   "check": "Last update is the local day",
+   "ok": true,
+   "got": [
+    "2026-03-18",
+    "2026-03-18"
+   ]
+  },
+  {
+   "check": "both changes kept on A",
+   "ok": false,
+   "got": [
+    [
+     "2026-11-01",
+     "base note"
+    ]
+   ]
+  },
+  {
+   "check": "both changes kept on B",
+   "ok": false,
+   "got": [
+    [
+     "2026-11-01",
+     "base note"
+    ]
+   ]
+  },
+  {
+   "check": "both changes kept on the server",
+   "ok": false,
+   "got": [
+    [
+     "2026-11-01T15:00:00.000Z",
+     "base note"
+    ]
+   ]
+  },
+  {
+   "check": "idle 60 s: no citation uploads",
+   "ok": false,
+   "got": {
+    "db:citations": 7,
+    "db:truckLast": 14,
+    "synclog:m144tbznbtkmxe": 7,
+    "synclog:36dyiapphr6mxe": 7
+   }
+  },
+  {
+   "check": "same computer, app opened again: same dates",
+   "ok": false,
+   "got": [
+    [
+     "2026-10-05",
+     "first note"
+    ],
+    [
+     "2026-10-05",
+     "second note"
+    ],
+    [
+     "2026-12-08",
+     "fourth note"
+    ]
+   ]
+  },
+  {
+   "check": "another computer: same dates",
+   "ok": false,
+   "got": [
+    [
+     "2026-10-05",
+     "first note"
+    ],
+    [
+     "2026-10-05",
+     "second note"
+    ],
+    [
+     "2026-12-08",
+     "fourth note"
+    ]
+   ]
+  },
+  {
+   "check": "another computer: same groups",
+   "ok": true,
+   "got": [
+    "Update 12/08/2026",
+    "Update 10/05/2026"
+   ]
+  }
+ ],
+ "idle60": {
+  "db:citations": 7,
+  "db:truckLast": 14,
+  "synclog:m144tbznbtkmxe": 7,
+  "synclog:36dyiapphr6mxe": 7
+ },
+ "errs": []
+}

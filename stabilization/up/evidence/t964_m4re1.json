@@ -1,0 +1,20 @@
+[
+ {
+  "id": "M4",
+  "test": "Browser storage full; a change cannot reach the database; the app is closed and reopened",
+  "expected": "963: change only in memory, lost after restart. 964: the queue is kept in the local database and the change reaches the database after restart",
+  "actual": {
+   "963": {
+    "FAILED": "Page.evaluate: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'classic_tms_demo_v2_westmore_trucks' exceeded the quota.",
+    "server_po_after_restart": ""
+   },
+   "964": {
+    "status_while_db_refuses": "\u2601 Uploading 10 changes\u2026",
+    "queue_in_local_db": true,
+    "server_po_after_restart": "PO-QUEUED-964",
+    "status_after_restart": "\u2601 All changes saved"
+   }
+  },
+  "result": "PASS"
+ }
+]

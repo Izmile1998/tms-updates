@@ -9,8 +9,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LOCK = threading.Lock()
 ROWS = {}          # (company,key) -> row
 EVENTS = []        # list of dicts
-CFG = {'delay': 0, 'lose_next': 0, 'echo_delay': 0, 'fail_writes': 0, 'fail_all': 0, 'race_next': 0, 'late_full_select': 0, 'max_rows': 0, 'fail_reads': 0}
+CFG = {'delay': 0, 'lose_next': 0, 'echo_delay': 0, 'fail_writes': 0, 'fail_all': 0, 'race_next': 0, 'late_full_select': 0, 'max_rows': 0, 'fail_reads': 0, 'jsonb': 0}
 STATS = {'q': 0, 'writes': 0}
+def jb(v):
+    # like Postgres jsonb: object keys come back sorted by length, then bytewise (and the last duplicate wins)
+    if isinstance(v, dict): return {k: jb(v[k]) for k in sorted(v, key=lambda k: (len(k.encode()), k.encode()))}
+    if isinstance(v, list): return [jb(x) for x in v]
+    return v
+def jrow(r):
+    if CFG.get('jsonb') and isinstance(r, dict) and 'value' in r: r = dict(r); r['value'] = jb(r['value'])
+    return r
 
 def path_get(row, col):
     # 'value->m->>rev' style JSON paths
@@ -96,13 +104,13 @@ def run(q):
             if k in ROWS and op == 'insert':
                 return {'data': None, 'error': {'code': '23505', 'message': 'duplicate key value violates unique constraint'}}
             old = ROWS.get(k)
-            ROWS[k] = dict(v)
+            v = jrow(v); ROWS[k] = dict(v)
             EVENTS.append({'eventType': 'UPDATE' if old else 'INSERT', 'new': dict(v), 'old': dict(old) if old else None, 'at': now, 'commit_timestamp': time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(now)) + ('%.3fZ' % (now % 1))[1:]})
             data.append(dict(v)); STATS['writes'] += 1
     elif op == 'update':
         data = []
         for r in rows:
-            nr = dict(r); nr.update(q['v']); ROWS[(r['company'], r['key'])] = nr
+            nr = dict(r); nr.update(q['v']); nr = jrow(nr); ROWS[(r['company'], r['key'])] = nr
             EVENTS.append({'eventType': 'UPDATE', 'new': dict(nr), 'old': dict(r), 'at': now, 'commit_timestamp': time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(now)) + ('%.3fZ' % (now % 1))[1:]}); data.append(dict(nr)); STATS['writes'] += 1
     elif op == 'delete':
         data = []
@@ -158,10 +166,10 @@ class H(BaseHTTPRequestHandler):
             with LOCK:
                 if body.get('reset'): ROWS.clear(); EVENTS.clear(); STATS['race'] = 0
                 if body.get('reset') or body.get('zero'): STATS['sel_bytes'] = 0; STATS['sel_n'] = 0
-                for k in ('delay', 'lose_next', 'echo_delay', 'fail_writes', 'fail_all', 'race_next', 'late_full_select', 'max_rows', 'fail_reads'):
+                for k in ('delay', 'lose_next', 'echo_delay', 'fail_writes', 'fail_all', 'race_next', 'late_full_select', 'max_rows', 'fail_reads', 'jsonb'):
                     if k in body: CFG[k] = body[k]
                 if 'rows' in body:
-                    for r in body['rows']: ROWS[(r['company'], r['key'])] = r
+                    for r in body['rows']: ROWS[(r['company'], r['key'])] = jrow(r)
                 for ck in body.get('drop', []): ROWS.pop((ck[0], ck[1]), None)  # removed with no live event (a missed DELETE)
             return self.send({'ok': 1, 'cfg': CFG})
         d = CFG['delay']
