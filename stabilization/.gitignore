@@ -4,3 +4,7 @@ real/env.json
 *.env
 .env*
 __pycache__/
+
+# development/debug test runs (not evidence)
+up/evidence/*_dev*
+up/evidence/*_dbg*
