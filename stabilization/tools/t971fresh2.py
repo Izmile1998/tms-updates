@@ -35,6 +35,11 @@ async def main():
     await cl('mgmt_logs'); await op('mgmt_logs'); d2 = await ev("v59Filter+'/'+v59When+'/'+v59Scope"); await cl('mgmt_logs')
     rec('Logs filters reset on close', d1 != d0 and d2 == d0, f'fresh {d0}, set {d1}, after reopen {d2}')
     rec('Logs filters kept on minimize', dm == d1, f'after restore {dm}')
+    # Fuel Reports: period chips and dates
+    q = "JSON.stringify(v31S.fuelreports||null)"
+    await op('fuelreports'); a0 = await ev(q); await ev("TMSV31.chip('fuelreports','lastmonth')"); await w(300); a1 = await ev(q)
+    await cl('fuelreports'); await op('fuelreports'); a2 = await ev(q); await cl('fuelreports')
+    rec('Fuel Reports period resets on close', a1 != a0 and a2 == a0, f'fresh {a0[:40]} set {a1[:40]} reopen {a2[:40]}')
     # Work orders: type + status
     wq = "(()=>{const e=mdiWindows.get('workorders').el;return [...e.querySelectorAll('select')].slice(0,2).map(s=>s.value).join('/')})()"
     await op('workorders'); d0 = await ev(wq)
