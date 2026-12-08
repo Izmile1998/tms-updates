@@ -1,0 +1,28 @@
+PASS C3 applies twice
+PASS C3 functions present
+PASS wade opens 108
+PASS damon refused
+PASS guard keeps server copy for locked 108
+PASS mirror row lock:108
+PASS admin (damon) cannot unlock
+PASS master unlock -> master holds
+PASS unlock logged
+PASS C4 backup runs twice
+PASS backup keys
+PASS backup kept first copy
+PASS app cannot read backup
+PASS merged trucks count
+PASS C3_rollback runs twice
+PASS lock objects gone
+PASS lock mirror rows removed
+PASS data untouched by C3_rollback
+PASS C4 restore runs (mass-delete guard emulated)
+PASS trucks back to the copy
+PASS fleetOff back to the copy
+PASS WO 108 unit back
+PASS WO 123 unit+truck back, later notes kept
+PASS WO 200 later change kept
+PASS new WO 201 (no copy) kept as is
+PASS WO order and count kept
+PASS C3 re-applies after rollback
+TOTAL pass=27 fail=0

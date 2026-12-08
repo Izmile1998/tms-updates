@@ -39,6 +39,11 @@ A computer only moves to a higher build number, so going back means publishing t
 
 1.0.962 works with the merged "273006 Sub", so step 6 is normally not needed.
 
+Step 6 notes (tested on a local copy of the database setup, `releaseC/tests/C3_C4_local_test.sh`, 27/27):
+- Work-order changes made after publishing are kept; only the unit/truck name of work orders that existed at the copy goes back.
+- A work order CREATED after publishing for "273006 Sub" keeps that name, but after step 6 the Trucks list no longer has
+  "273006 Sub"; change its unit by hand to one of the three old names.
+
 ## Check right after publishing (10 minutes)
 
 1. **Sign-in:** master, one Admin and one standard user each sign in; the title bar shows v1.0.969.
