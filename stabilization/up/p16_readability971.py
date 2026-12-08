@@ -1,0 +1,122 @@
+"""1.0.971 - Readability, on top of 1.0.969 (owner's report of 8 Dec 2026 about the Sync details panel, then the
+whole app checked window by window in Classic and Modern Compact, light and dark).
+
+(1) Sync details panel: one background with readable text in light and dark (before, in dark mode the lower part was
+    dark text on a dark background, the close X and "Copy diagnostics" were light grey on almost white).
+(2) "Last background check" shows the time of the last check. Before, for 15 minutes after sign-in only quick checks
+    ran, and a quick check that found nothing new ended before recording its time, so it said "not yet".
+(3) Sizes in GB / MB ("71 GB available"), whole numbers with thousands separators, and no "(s)" plurals in the app's
+    own texts: "1 item", "3 items" (a count before the word decides; without a count the plural is used). Quoted
+    regulation texts (e.g. "lamp(s)", "placard(s)") are left as written.
+(4) Contrast: every text, icon and button measured below 4.5:1 (3:1 for large text, icons and buttons) gets a
+    slightly darker (light mode) or lighter (dark mode) colour of the same hue; light text on a coloured button or
+    title bar keeps its colour and the background is made slightly darker instead. Rules are generated from the
+    1.0.969 scan (audit971) and apply only to the app window: printouts are unchanged.
+(5) Buttons look like what they are: "Delete all" looks unavailable until something is chosen; "Edit profile" on an
+    inactive company is no longer faded; title-bar Minimize / Maximize are white on the blue bar like Close.
+(6) Tolls: amounts with thousands separators ($1,595.09); searching works with or without the comma.
+Not changed (by design): the Dashboard Simulator draws warning lamps that are off as dim symbols, like a real
+dashboard; clicking one turns it on.
+"""
+import json, os
+
+def rep(s, a, b, n=1):
+    assert s.count(a) == n, ('anchor count', s.count(a), a[:90])
+    return s.replace(a, b)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+CSS_HAND = r"""
+/* (1) Sync details: light */
+html.v971 .v963-x{color:#4b5563}
+html.v971 .v963-chip.g{color:#146b43}
+html.v971 .v963-ft{color:#5b6675}
+html.v971 .v963-sd .v955-ch span{color:#5f6b7a}
+/* (1) Sync details: dark - one background, readable text, visible X, normal buttons */
+html.v971 body.v14-dark .v963-sd{background:#1b2433!important;color:#e2e9f2;border-color:#3a4a61!important}
+html.v971 body.v14-dark .v963-hd,html.v971 body.v14-dark .v963-ft{background:#222d3f;border-color:#3a4a61}
+html.v971 body.v14-dark .v963-hd b{color:#f1f5fa}
+html.v971 body.v14-dark .v963-sd .v963-x{color:#d5deea!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html.v971 body.v14-dark .v963-sd .v963-x:hover{background:#3a4a61!important;color:#fff!important}
+html.v971 body.v14-dark .v963-grp,html.v971 body.v14-dark .v963-sd .v955-c{background:#222d3f;border-color:#3a4a61}
+html.v971 body.v14-dark .v963-row{border-bottom-color:#2e3b4f}
+html.v971 body.v14-dark .v963-lbl b,html.v971 body.v14-dark .v963-sec{color:#e8eef6}
+html.v971 body.v14-dark .v963-lbl span,html.v971 body.v14-dark .v963-sec em,html.v971 body.v14-dark .v963-none,html.v971 body.v14-dark .v963-ft,html.v971 body.v14-dark .v963-sd .v955-ch span{color:#b4c0cf}
+html.v971 body.v14-dark .v963-sd .v955-cv,html.v971 body.v14-dark .v963-tt{color:#d3dbe6}
+html.v971 body.v14-dark .v963-ref>summary,html.v971 body.v14-dark .v963-tech>summary{color:#cfd9e6}
+html.v971 body.v14-dark .v963-chip{background:#2e3b4f;color:#d3dbe6}
+html.v971 body.v14-dark .v963-chip.g{background:#163a2b;color:#86dbb0}
+html.v971 body.v14-dark .v963-chip.w{background:#3d2e12;color:#f3c472}
+html.v971 body.v14-dark .v963-chip.r{background:#42201d;color:#ffa79c}
+html.v971 body.v14-dark .v963-chip.b{background:#1c3152;color:#9cc2f7}
+html.v971 body.v14-dark .v963-sd .v963-btn,html.v971 body.v14-dark .v963-sd .v955-cb button,html.v971 body.v14-dark .v963-sd .v963-lbl button{background:#2d3c53!important;color:#eef3f9!important;border:1px solid #6a80a0!important;opacity:1!important}
+html.v971 body.v14-dark .v963-sd .v963-btn:hover,html.v971 body.v14-dark .v963-sd .v955-cb button:hover,html.v971 body.v14-dark .v963-sd .v963-lbl button:hover{background:#3a4e6d!important}
+html.v971 body.v14-dark .v963-sd .v955-cb button[data-how=mine],html.v971 body.v14-dark .v963-sd [data-v962retry]{background:#2f6fd0!important;border-color:#2f6fd0!important;color:#fff!important}
+html.v971 body.v14-dark .v963-sd .v955-t th,html.v971 body.v14-dark .v963-sd .v955-t td{color:#e2e9f2;border-color:#3a4a61}
+/* (5) buttons that look like what they are */
+html.v971 .docdel-go:disabled{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(.5)}
+html.v971 .v89-cc.off{opacity:1}
+html.v971 .v89-cc.off>:not(.v89-cc-f),html.v971 .v89-cc.off .v89-cc-f>:not(.v89-ed){opacity:.7}
+html.v971 .mdi-title .mdi-title-actions button[data-action=min],html.v971 .mdi-title .mdi-title-actions button[data-action=max]{color:#fff!important}
+html.v971 .mdi-child:not(.active) .mdi-title .mdi-title-actions button[data-action=min],html.v971 .mdi-child:not(.active) .mdi-title .mdi-title-actions button[data-action=max]{color:#fff!important}
+/* (4) hand-set: Save buttons (gradient), glossary chips with orange / grey, ribbon orange icons */
+html.v971 .v9-editor-actions button[type=submit]{background:linear-gradient(#3f7bc4,#3168ad)!important}
+html.v971 .g2-chip[style*="#d9822b"] b{background:#a85d14!important}
+html.v971 .g2-chip[style*="#8a96a6"] b{background:#677385!important}
+html.v971 body:not(.v14-dark) .g2-time div[style*="#d9822b"] span{color:#a85d14!important}
+html.v971 body:not(.v14-dark) .g2-time div[style*="#8a96a6"] span{color:#647081!important}
+html.v971 body:not(.v14-dark) .rb-ico.rb-orange svg{stroke:#b3600f}
+html.v971 body:not(.v14-dark) .trn-tile[style*="#f57c00"]{color:#b85c00}
+html.v971 body.v14-dark .trn-tile[style*="#546e7a"]{color:#9fb4be}
+html.v971 body.v14-dark .trn-tile[style*="#d81b60"]{color:#f0699a}
+html.v971 body.v14-dark .trn-tile[style*="#2e7d32"]{color:#6cc070}
+html.v971 body.v14-dark .trn-tile[style*="#5e35b1"]{color:#ab8ff0}
+"""
+
+JS = r"""
+/* ===== V971: readability (contrast, plurals, sizes); see the 1.0.971 notes ===== */
+document.documentElement.classList.add('v971');
+(function(){const st=document.createElement('style');st.id='v971css';st.textContent=%s;(document.head||document.documentElement).appendChild(st);})();
+function v971Size(b){b=+b||0;const mb=b/1048576;if(mb<1024)return Math.round(mb).toLocaleString('en-US')+' MB';const gb=mb/1024;return (gb<10?gb.toFixed(1).replace(/\.0$/,''):Math.round(gb).toLocaleString('en-US'))+' GB';}
+/* "(s)" plurals in what the app shows: a count before the word decides; without a count, everyday words take the plural */
+const V971_RE=/((?:^|[^\w.,])(\d[\d,]*)(?:\.\d+)?((?:\s+[A-Za-z][\w'\-]*){0,3}?\s+))?([A-Za-z]+)\((s|es)\)/g;
+const V971_UI=/^(record|file|item|day|row|invoice|order|work order|truck|unit|trailer|driver|document|month|point|violation|change|conflict|problem|duplicate|line|name|value|setting|window|number|table|label|flag|inspection|match|account|user|company|copy|week|hour|minute|entry|key|page|photo|attachment|time|car)$/i;
+function v971Fix(t,prevNum){if(t.indexOf('(s)')<0&&t.indexOf('(es)')<0)return t;
+ return t.replace(V971_RE,(all,pre,num,mid,word,suf,off)=>{let n=num!=null?Number(String(num).replace(/,/g,'')):null;
+  if(n==null&&prevNum!=null&&/^\s*(?:[A-Za-z][\w'\-]*\s+){0,3}$/.test(t.slice(0,off)))n=prevNum;
+  if(n==null&&!V971_UI.test(word))return all;
+  return (pre||'')+(n===1?word:word+suf);});}
+const V971_SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE)$/;
+function v971PrevNum(node){let p=node.previousSibling;while(p&&p.nodeType===3&&!p.nodeValue.trim())p=p.previousSibling;if(!p)return null;const s=(p.textContent||'').trim();return /^\d[\d,]*$/.test(s)?Number(s.replace(/,/g,'')):null;}
+function v971Walk(root){try{if(!root)return;
+ if(root.nodeType===3){const v=root.nodeValue;if(v&&(v.indexOf('(s)')>=0||v.indexOf('(es)')>=0)){const p=root.parentNode;if(p&&p.nodeType===1&&(V971_SKIP.test(p.tagName)||p.isContentEditable||p.closest('.g2,.v82-gl,[data-v971keep]')))return;const nv=v971Fix(v,v971PrevNum(root));if(nv!==v)root.nodeValue=nv;}return;}
+ if(root.nodeType!==1||V971_SKIP.test(root.tagName))return;
+ if(root.title&&root.title.indexOf('(s)')>=0)root.title=v971Fix(root.title,null);
+ const tc=root.textContent;if((!tc||(tc.indexOf('(s)')<0&&tc.indexOf('(es)')<0))&&!root.querySelector('[title*="(s)"]'))return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;const L=[];
+ while((n=w.nextNode()))L.push(n);
+ for(const x of L){if(x.nodeType===1){if(x.title&&x.title.indexOf('(s)')>=0)x.title=v971Fix(x.title,null);continue;}v971Walk(x);}
+}catch(e){}}
+{const Q=new Set();let T=0;const run=()=>{T=0;const a=[...Q];Q.clear();for(const n of a)if(n.isConnected!==false)v971Walk(n);};
+ const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')Q.add(m.target);else for(const n of m.addedNodes)Q.add(n);}if(!T)T=setTimeout(run,0);});
+ const go=()=>{try{mo.observe(document.body,{childList:true,subtree:true,characterData:true});v971Walk(document.body);}catch(e){}};
+ if(document.body)go();else document.addEventListener('DOMContentLoaded',go);}
+"""
+
+
+def patch(s):
+    css = CSS_HAND + '\n' + open(os.path.join(HERE, 'v971_contrast.css'), encoding='utf-8').read()
+    s = rep(s, "/* what the Google Sheet brings in: alternate names become the truck number;",
+               (JS % json.dumps(css)) + "/* what the Google Sheet brings in: alternate names become the truck number;")
+    # (2) a quick check that finds nothing new is still a completed check
+    s = rep(s, "if(!want.length)return;", "if(!want.length){st.okAt=Date.now();return;}")
+    # (3) storage in GB / MB
+    s = rep(s, "el.textContent=Math.round((e.usage||0)/1048576)+' MB used of about '+Math.round(e.quota/1048576)+' MB available to the app.'",
+               "el.textContent=v971Size(e.usage)+' used of about '+v971Size(e.quota)+' available to the app.'")
+    # (6) Tolls amounts with thousands separators; search matches both forms
+    s = rep(s, "const n2=v=>(Math.round((+v||0)*100)/100).toFixed(2);",
+               "const n2r=v=>(Math.round((+v||0)*100)/100).toFixed(2),n2=v=>(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});")
+    s = rep(s, "if(q)r=r.filter(x=>[x.dev,x.equip,n2(x.svc),n2(x.ptc),n2(x.tag),n2(x.toll),n2(x.total)].join(' ')",
+               "if(q)r=r.filter(x=>[x.dev,x.equip,n2(x.svc),n2(x.ptc),n2(x.tag),n2(x.toll),n2(x.total),n2r(x.svc),n2r(x.ptc),n2r(x.tag),n2r(x.toll),n2r(x.total)].join(' ')")
+    assert s.count('V971: readability') == 1
+    return s
