@@ -1,0 +1,20 @@
+{
+ "b": "1.0.976",
+ "d": "Dec 11",
+ "h": "Fuel: one window for the report, purchases and state mileage",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "FLEET › Fuel: one Fuel window with three tabs – Report, Purchases and State Mileage. It replaces the Fuel Purchases and Fuel Reports buttons; your existing fuel records are still there."
+  },
+  {
+   "t": "new",
+   "x": "Report: weekly fuel cost, mileage, gallons, MPG and cost per mile for every truck, with a condition for each truck, Financial Details and a truck window for findings, explanations and history."
+  },
+  {
+   "t": "new",
+   "x": "Import: weekly fuel report PDF, Excel or CSV, with a preview before anything is saved. Importing the same file twice does not add it twice."
+  }
+ ]
+}

@@ -1,0 +1,1151 @@
+/* ===== PCS Fuel module 1.0.976 – built from the approved Fuel Audit V9 design =====
+   One mount per open Fuel window. Everything is created inside mount() and released by unmount(). */
+window.FA9=(function(){let CUR=null;
+function mount(ROOT,HOST){
+const CLEAN=[];let __d=null;
+const onKey=(fn,cap)=>{const h=e=>{if(HOST.active())fn(e);};window.addEventListener('keydown',h,true);CLEAN.push(()=>window.removeEventListener('keydown',h,true));};
+/* Fuel module (from the approved Fuel Audit V9 design). No sample records: everything shown is read from the company data. */
+/* ---- review triggers: every threshold lives here. They start a review; they never change a total. ---- */
+const RULES = { mpgMin:5.0, mpgMax:10.0, costPerMileMax:2.00, periodGallonsPerWeek:1500, singlePurchaseGallons:300, noFuelMinMiles:100 };
+const REPORT_TZ = 'America/New_York';
+const REASONS = { FILLED_END:'Filled up at end of week', HALF_TANK:'Ended week on half tank', OTHER_CARD:'Fuelled on another card / cash',
+                  TRUCK_CHANGED:'Truck changed', DRIVER_LEFT:'Driver left / swapped', OTHER:'Other (see note)' };
+const SEVERE = { LARGE_TXN:1, DUPLICATE:1, UNMAPPED:1 };   // transaction flags that stay open until verified with evidence
+
+/* ---- helpers ---- */
+const $=id=>ROOT.querySelector('#fa9-'+id), fid=el=>String(el&&el.id||'').replace(/^fa9-/,'');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NA='<span class="mut">N/A</span>', DASH='<span class="mut">—</span>';
+const n=(x,d=0)=>x==null?null:x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fN=(x,d=0)=>x==null?DASH:n(x,d);
+const usdC=c=>c==null?DASH:(c<0?'−$':'$')+n(Math.abs(c)/100,2);       // integer cents -> $1,234.56
+const usd=x=>x==null?NA:(x<0?'−$':'$')+n(Math.abs(x),2);
+const galT=t=>t==null?'—':(t/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});   // integer thousandths of a gallon (source precision kept)
+const gal=t=>t==null?DASH:galT(t);
+const miT=x=>x==null?'—':n(x,Math.abs(x-Math.round(x))<5e-7?0:2), miF=x=>x==null?DASH:miT(x);
+const ratio=(a,b)=>(a!=null&&b>0)?a/b:null;                            // zero / missing denominator -> null (shown as N/A)
+const sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+const D=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
+const plus=(s,k)=>iso(new Date(+D(s)+k*864e5)), days=p=>Math.round((D(p.end)-D(p.start))/864e5)+1;
+const md=s=>D(s).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const dow=s=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][D(s).getUTCDay()];
+const monthOf=s=>{const d=D(s);return{start:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1))),end:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)))}};
+const weekOf=s=>{const a=plus(s,-((D(s).getUTCDay()+6)%7));return{start:a,end:plus(a,6)}};   // Monday–Sunday
+const within=(x,p)=>x.date>=p.start&&x.date<=p.end;
+const label=p=>md(p.start)+' – '+md(p.end);
+
+/* ===================== SOURCE TABLES (filled from the PCS company data; read-only to every calculation) ===================== */
+const VEHICLES=[], PURCHASES=[], MILEAGE=[], SUMMARIES=[], BATCHES=[], AUDIT=[];
+const EXPLANATIONS={};   // 'vehicleKey|start|end' -> {reasons:[codes],note,by,at}      (user input)
+const VERIFIED={};       // purchase id -> {evidence,by,at}                              (user input)
+const CORRECTIONS={};    // purchase id -> [{qtyK,kind:'confirmed'|'estimate',reason,by,at}]  (user input; source line never edited)
+/* ============================ CALCULATIONS (pure; never write to the source tables) ============================
+   Rules carried over unchanged from V5:  billed dollars come from the source; retail − discount (+ known fees) is only an
+   expectation; flags, filters, explanations, corrections and the truck's active setting never change a dollar total.
+   V6 additions: gallons kept in thousandths (source precision), "not on the source" is null (never $0), and approved
+   weekly summaries can fill a period that has no transaction lines – they are never added on top of transactions. */
+/* V7: an expectation exists only when BOTH retail and discount are on the source. A missing discount is unknown, not $0.
+   A missing fee is also unknown: the expectation is then "before unknown fees" and the line counts as incomplete (expFull). */
+const expectedC=p=>p.retailC==null||p.discC==null?null:p.retailC-p.discC+(p.feeC==null?0:p.feeC);
+const expFull=p=>p.retailC!=null&&p.discC!=null&&p.feeC!=null;
+const diffC=p=>{const e=expectedC(p);return e==null?null:p.netC-e;};        // billed − expected (null when retail is not on the source)
+const confirmed=p=>(CORRECTIONS[p.id]||[]).filter(c=>c.kind==='confirmed').slice(-1)[0]||null;
+const effQtyK=p=>{if(p.summary)return p.qtyK;const c=confirmed(p);return c?c.qtyK:p.qtyK;}; // gallons used for MPG; dollars are never touched
+const explKey=(key,p)=>key+'|'+p.start+'|'+p.end;
+const live=x=>!x.void;
+const overlaps=(a,b)=>a.start<=b.end&&a.end>=b.start, inside=(a,p)=>a.start>=p.start&&a.end<=p.end;
+const inPeriod=(x,p)=>x.span?inside(x.span,p):within(x,p);                 // mileage given for a whole period counts only when that period is fully selected
+const mKey=x=>x.vehicleId||('U:'+x.unitRaw);
+const normUnit=u=>String(u??'').trim().toUpperCase();
+const vehicleByUnit=u=>{const k=normUnit(u);if(!k)return null;const id=HOST.findVehicle(String(u).trim());return id?VEHICLES.find(v=>v.id===id)||null:null;};   /* PCS truck identity rules (one truck per number, Sub naming) */
+const COMBINED='Combined weekly summary';
+const nsum=(a,f)=>a.every(x=>f(x)!=null)&&a.length?sum(a,f):null;          // null-aware: unknown on any part = unknown total
+
+/* Which approved summaries may feed a period. A summary supplies fuel figures only when the ledger has no purchase
+   lines in its period, and mileage only when the ledger has no mileage there. Otherwise it is shown for reconciliation only. */
+function summaryPlan(p){
+  const ok=SUMMARIES.filter(s=>s.status==='approved'&&overlaps(s.period,p));
+  const partial=ok.filter(s=>!inside(s.period,p)), full=ok.filter(s=>inside(s.period,p));
+  const periods=[...new Map(full.map(s=>[s.period.start+'|'+s.period.end,s.period])).values()].sort((a,b)=>days(a)-days(b)||(a.start<b.start?-1:1));
+  const taken=[], entries=[];
+  periods.forEach(q=>{
+    const here=full.filter(s=>s.period.start===q.start&&s.period.end===q.end);
+    const rowsS=here.filter(s=>s.kind==='weekly').slice(-1)[0]||null;
+    const fl=here.flatMap(s=>s.kind==='fleet'?[{...s.fleet,source:s.source,sid:s.id}]:(s.blocks||[]).map(b=>({...b,sid:s.id})));
+    const comb=fl.filter(f=>!f.source||f.source===COMBINED).slice(-1)[0];
+    const figs=comb?[comb]:[...new Map(fl.filter(f=>f.source&&f.source!==COMBINED).map(f=>[f.source,f])).values()];
+    const F=figs.length?{sources:figs.map(f=>f.source||COMBINED),retailC:nsum(figs,f=>f.retailC),discC:nsum(figs,f=>f.discC),billedC:nsum(figs,f=>f.billedC),qtyK:nsum(figs,f=>f.qtyK),feeC:nsum(figs,f=>f.feeC)}:null;
+    const clash=taken.some(t=>overlaps(t,q));
+    /* V7: a summary is never switched off as a whole. Ledger DIESEL lines for the same dates are treated as itemised detail
+       of the summary (per truck for a per-truck report, per provider for provider figures); the summary then supplies only
+       the remainder that is not itemised. Total = ledger lines + remainder: nothing disappears, nothing is counted twice.
+       DEF / reefer / fee lines never displace a diesel summary. */
+    const led=PURCHASES.filter(x=>live(x)&&within(x,q)&&x.product==='Diesel'), ledM=MILEAGE.filter(x=>live(x)&&(x.span?overlaps(x.span,q):within(x,q)));
+    const uK=x=>x.vehicleId||('U:'+normUnit(x.unitRaw)), rem=(tot,part)=>tot==null?null:Math.max(0,tot-part);
+    const ledgerFuel=led.length>0, ledgerMiles=ledM.length>0;
+    const rowsBilledC=rowsS?sum(rowsS.rows,r=>r.costC):null, rowsQtyK=rowsS?sum(rowsS.rows,r=>r.qtyK):null, rowsMiles=rowsS?sum(rowsS.rows,r=>r.mi):null;
+    let parts=[],remC=0,remQ=0,remMi=0,untouched=!ledgerFuel,useFuel=false,useMiles=false;
+    if(rowsS){parts=rowsS.rows.map(r=>{const v=vehicleByUnit(r.unitRaw),k=v?v.id:'U:'+normUnit(r.unitRaw),L=led.filter(x=>uK(x)===k&&(!rowsS.source||rowsS.source===COMBINED||x.provider===rowsS.source)),M=ledM.filter(x=>uK(x)===k);
+        const costC=rem(r.costC,sum(L,x=>x.netC)),qtyK=rem(r.qtyK,sum(L,effQtyK)),mi=rem(r.mi,sum(M,x=>x.miles));
+        return {r,k,hasL:L.length>0,hasM:M.length>0,costC,qtyK,mi,fuel:!clash&&(!L.length||costC>0||qtyK>0),miles:!clash&&(!M.length||mi>0)};});
+      remC=sum(parts.filter(x=>x.fuel),x=>x.costC);remQ=sum(parts.filter(x=>x.fuel),x=>x.qtyK);remMi=sum(parts.filter(x=>x.miles),x=>x.mi);
+      useFuel=parts.some(x=>x.fuel);useMiles=parts.some(x=>x.miles);}
+    else if(F&&!clash){figs.forEach(f=>{const sc=!f.source||f.source===COMBINED?led:led.filter(x=>x.provider===f.source);const c=rem(f.billedC,sum(sc,x=>x.netC)),g=rem(f.qtyK,sum(sc,effQtyK));
+        if(!sc.length||c>0||g>0){useFuel=true;remC+=c||0;remQ+=g||0;}});}
+    const ledgerC=ledgerFuel?sum(led,x=>x.netC):null;
+    if(!clash)taken.push(q);
+    entries.push({period:q,rowsS,F,clash,ledgerFuel,ledgerMiles,ledgerC,useFuel,useMiles,untouched,parts,remC,remQ,remMi,rowsBilledC,rowsQtyK,rowsMiles});
+  });
+  return {entries,partial};
+}
+
+function derive(p){
+  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)), ms=MILEAGE.filter(x=>live(x)&&inPeriod(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
+  // transaction-level flags
+  const tf={}, add=(id,code,text)=>(tf[id]=tf[id]||[]).push({code,text});
+  // raised on the SOURCE quantity: a correction never clears a flag, only verification with evidence does
+  diesel.forEach(x=>{ if(x.qtyK>RULES.singlePurchaseGallons*1000) add(x.id,'LARGE_TXN','Large single purchase: '+galT(x.qtyK)+' gal on the statement – verify against the statement'); });
+  const groups={}; lines.forEach(x=>{if(x.credit)return;const k=[x.vehicleId||x.unitRaw,x.ts,x.product,x.qtyK,x.netC].join('|');(groups[k]=groups[k]||[]).push(x);});
+  Object.values(groups).filter(g=>g.length>1).forEach(g=>g.forEach(x=>add(x.id,'DUPLICATE','Possible duplicate: same '+(x.ts.length>10?'time':'date')+', quantity and amount as '+g.filter(y=>y!==x).map(y=>y.txn||('line '+y.line)).join(', '))));
+  lines.filter(x=>!x.vehicleId).forEach(x=>add(x.id,'UNMAPPED','Unit "'+x.unitRaw+'" on the statement is not matched to a truck'));
+  const openFlags=id=>VERIFIED[id]?[]:(tf[id]||[]);
+  // approved weekly summaries that fill gaps in the ledger
+  const plan=summaryPlan(p), contrib={}, slines=[]; let sumMiles=0;
+  plan.entries.forEach(e=>{
+    if(e.rowsS) e.parts.forEach(pt=>{if(!(pt.fuel||pt.miles))return;(contrib[pt.k]=contrib[pt.k]||[]).push({...pt.r,costC:pt.costC,qtyK:pt.qtyK,mi:pt.mi,fuel:pt.fuel,miles:pt.miles,remainder:pt.hasL||pt.hasM,sid:e.rowsS.id,period:e.period});});
+    if(e.useMiles) sumMiles+=e.remMi||0;
+    if(e.useFuel){const whole=e.untouched&&e.F;   // retail / discount of the summary apply only when no part of it is itemised; otherwise they are unknown for the remainder
+      slines.push({summary:true,product:'Diesel',provider:(e.F&&e.F.sources.length===1&&e.F.sources[0]!==COMBINED?e.F.sources[0]:'Weekly summary'),netC:e.remC||0,qtyK:e.remQ||0,
+        retailC:whole?e.F.retailC:null,discC:whole?e.F.discC:null,feeC:whole?e.F.feeC:null,period:e.period,remainder:!e.untouched});}
+  });
+  // one row per vehicle with activity or on the roster, plus one row for unmatched purchase lines
+  const keys=[...new Set([...VEHICLES.map(v=>v.id),...lines.map(x=>x.vehicleId||'UNMAPPED'),...ms.map(mKey),...Object.keys(contrib)])];
+  const lim=RULES.periodGallonsPerWeek*days(p)/7;
+  const rows=keys.map(key=>{
+    const v=VEHICLES.find(v=>v.id===key)||null, L=lines.filter(x=>(x.vehicleId||'UNMAPPED')===key), f=L.filter(x=>x.product==='Diesel'), m=ms.filter(x=>mKey(x)===key);
+    const Sx=contrib[key]||[], Sm=Sx.filter(r=>r.miles&&r.mi!=null), Sq=Sx.filter(r=>r.fuel&&r.qtyK!=null), Sc=Sx.filter(r=>r.fuel&&r.costC!=null);
+    const unitLevel=!!v||key.startsWith('U:');
+    const mi=(m.length||Sm.length)?sum(m,x=>x.miles)+sum(Sm,r=>r.mi):null, gK=(f.length||Sq.length)?sum(f,effQtyK)+sum(Sq,r=>r.qtyK):(Sx.some(r=>r.fuel)?null:0), /* no purchases = 0 gal (as V5); a summary row with an unreadable quantity = not available */
+          costC=(f.length||Sc.length)?sum(f,x=>x.netC)+sum(Sc,r=>r.costC):null, otherC=sum(L.filter(x=>x.product!=='Diesel'),x=>x.netC);
+    const g=gK==null?null:gK/1000, mpg=ratio(mi,g), cpm=ratio(costC==null?null:costC/100,mi);
+    const drivers=[...new Set([...[...m,...L].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(x=>x.driver),...Sx.map(r=>/^inactive$/i.test(r.name||'')?'':r.name)].filter(Boolean))];
+    const findings=[];
+    L.forEach(x=>(tf[x.id]||[]).forEach(fl=>findings.push({...fl,txnId:x.id,open:!VERIFIED[x.id]})));
+    if(unitLevel){
+      if(g>lim) findings.push({code:'PERIOD_GAL',text:'High diesel volume for the period: '+n(g,0)+' gal'});
+      if(mi>=RULES.noFuelMinMiles&&!(g>0)) findings.push({code:'NO_FUEL',text:n(mi,0)+' miles recorded, no fuel purchases'});
+      Sx.filter(r=>/check/i.test((r.raw&&r.raw.CONDITION)||'')).forEach(r=>findings.push({code:'REPORT_FLAG',text:'Marked “'+String(r.raw.CONDITION).replace(/[,\s]+$/,'')+'” on the weekly report'}));
+      if(g>0&&mi==null) findings.push({code:'NO_MILES',text:'Diesel purchased, mileage missing'});
+      if(mpg!=null&&mpg<RULES.mpgMin) findings.push({code:'MPG_LOW',text:'Purchase MPG below '+RULES.mpgMin.toFixed(1)});
+      if(mpg!=null&&mpg>RULES.mpgMax) findings.push({code:'MPG_HIGH',text:'Purchase MPG above '+RULES.mpgMax.toFixed(1)});
+      if(cpm!=null&&cpm>RULES.costPerMileMax) findings.push({code:'CPM_HIGH',text:'Diesel cost above $'+RULES.costPerMileMax.toFixed(2)+' per mile'});
+      if(v&&!v.active&&(L.length||m.length||Sx.length)) findings.push({code:'INACTIVE_ACTIVITY',text:'Truck is marked inactive but has activity in this period'});
+    }
+    const active=findings.filter(x=>x.open!==false), ex=EXPLANATIONS[explKey(key,p)]||null, severeOpen=active.some(x=>SEVERE[x.code]);
+    const status=(!L.length&&!m.length&&!Sx.length)?(v&&v.active?'No data':'Inactive'):!active.length?'OK':(ex&&ex.reasons.length&&!severeOpen)?'Explained':'Review';
+    return {key,v,unitLevel,note:[...new Set(Sx.map(r=>String(r.note||'').trim()).filter(Boolean))].join('; '),rcond:[...new Set(Sx.map(r=>String((r.raw&&r.raw.CONDITION)||'').replace(/[,\s]+$/,'')).filter(Boolean))].join('; '),unit:v?v.unit:key.startsWith('U:')?key.slice(2):'Unmatched',driver:drivers.join(', ')||(v&&v.driver)||'',drivers,mi,gK,g,costC,otherC,mpg,cpm,L,f,m,S:Sx,findings,active,ex,status,
+            finding:status==='Explained'?ex.reasons.map(r=>REASONS[r]).join('; '):(active[0]||findings[0]||{}).text||(ex&&(ex.reasons.map(r=>REASONS[r]).join('; ')||ex.note))||''};
+  });
+  // ledger totals: every in-period line, whatever its status, flag, explanation or the truck's active setting
+  const prod=k=>{const a=lines.filter(x=>k==='Credits'?x.credit:(!x.credit&&x.product===k));return{k,n:a.length,netC:sum(a,x=>x.netC),gK:sum(a,effQtyK)};};
+  const products=[...new Set(lines.filter(x=>!x.credit).map(x=>x.product))].sort((a,b)=>a==='Diesel'?-1:b==='Diesel'?1:a.localeCompare(b)).map(prod); if(lines.some(x=>x.credit)) products.push(prod('Credits'));
+  if(slines.length) products.push({k:'Fuel · weekly summary (product not itemised)',n:0,summary:true,netC:sum(slines,x=>x.netC),gK:sum(slines,x=>x.qtyK)});
+  const dAll=diesel.concat(slines);
+  const agg=(k,a)=>{const kn=a.filter(x=>x.retailC!=null), dk=a.filter(x=>x.discC!=null), ke=a.filter(x=>x.retailC!=null&&x.discC!=null);
+    return{k,n:a.filter(x=>!x.summary).length,cnt:a.length,gK:sum(a,effQtyK),retailC:kn.length?sum(kn,x=>x.retailC):null,discC:dk.length?sum(dk,x=>x.discC):null,
+      discOnRetailC:sum(ke,x=>x.discC),retailBothC:ke.length?sum(ke,x=>x.retailC):null,expN:ke.length,incomplete:a.length-a.filter(expFull).length,gDiscK:sum(dk,effQtyK),gRetailK:sum(ke,effQtyK),retailMiss:a.length-kn.length,feeC:sum(a,x=>x.feeC),feeMiss:a.filter(x=>x.feeC==null).length,
+      netC:sum(a,x=>x.netC),expC:ke.length?sum(ke,expectedC):null,difC:ke.length?sum(ke,diffC):null};};
+  const providers=[...new Set(dAll.map(x=>x.provider))].sort().map(k=>agg(k,dAll.filter(x=>x.provider===k))), dz=agg('All providers',dAll);
+  // performance cohorts (same trucks in numerator and denominator)
+  const cohort=(name,a)=>({name,n:a.length,mi:sum(a,r=>r.mi),gK:sum(a,r=>r.gK),costC:sum(a,r=>r.costC),units:a.map(r=>r.unit)});
+  const both=rows.filter(r=>r.unitLevel&&r.mi>0&&r.g>0);
+  const C={screened:cohort('Screened: OK trucks',both.filter(r=>r.status==='OK')),flagged:cohort('Review / Explained (both values present)',both.filter(r=>r.status!=='OK')),
+           missing:cohort('Miles or diesel missing',rows.filter(r=>r.unitLevel&&(r.L.length||r.m.length||r.S.length)&&!(r.mi>0&&r.g>0))),unmatched:cohort('Not matched to a truck',rows.filter(r=>r.key==='UNMAPPED')),matched:cohort('All trucks with both values',both)};
+  const flaggedLines=lines.filter(x=>openFlags(x.id).length);
+  return {p,lines,ms,diesel,rows,tf,openFlags,products,providers,dz,C,flaggedLines,plan,slines,
+    spendC:sum(lines,x=>x.netC)+sum(slines,x=>x.netC),otherC:sum(lines.filter(x=>x.product!=='Diesel'),x=>x.netC),miles:sum(ms,x=>x.miles)+sumMiles,mileTrucks:rows.filter(r=>r.mi!=null).length,
+    mpg:ratio(C.screened.mi,C.screened.gK/1000),cpm:ratio(C.screened.costC/100,C.screened.mi),mpgAll:ratio(C.matched.mi,C.matched.gK/1000),cpmAll:ratio(C.matched.costC/100,C.matched.mi),
+    notListed:rows.filter(r=>!r.v&&r.key.startsWith('U:')).length,
+    corrected:diesel.filter(confirmed).length,mileDays:new Set(ms.map(x=>x.date)).size,hasData:lines.length>0||ms.length>0||slines.length>0||sumMiles>0};
+}
+
+function comparePeriod(){const p=S.p;
+  if(S.compare==='off')return null;
+  if(S.compare==='custom')return S.cmp.start&&S.cmp.end&&S.cmp.start<=S.cmp.end?S.cmp:null;
+  if(S.compare==='avg4')return{start:plus(p.start,-28),end:plus(p.start,-1)};
+  if(S.compare==='lastMonth'||S.mode==='month')return monthOf(plus(monthOf(p.start).start,-1));
+  return{start:plus(p.start,-days(p)),end:plus(p.start,-1)};}
+
+/* =================================== UI =================================== */
+const PREF=HOST.prefs()||{}; let pref=PREF.compare||'off';   // per-user preference only, never shared data
+const S={tab:'report',mode:'week',p:weekOf(iso(new Date())),compare:pref,cmp:PREF.cmp||{start:plus(weekOf(iso(new Date())).start,-7),end:plus(weekOf(iso(new Date())).start,-1)},filter:'all',q:'',
+  drawer:null,sort:'priority',dir:1,child:null,dirty:false,pf:{provider:'all',product:'all',unit:'all',flag:'all'},mUnit:'all',demoBy:HOST.user()};
+const stColor=s=>s==='Review'?'red':s==='Explained'?'amber':s==='OK'?'green':'mut';
+const stat=s=>`<span class="state ${stColor(s)}"><i class="dot"></i>${s}</span>`;
+const metric=(l,v,sub,cmp='')=>`<div class="metric"><label>${l}</label><b>${v}</b><small title="${esc(sub)}">${sub}</small>${cmp?`<small class="cmp" title="${esc(cmp)}">${cmp}</small>`:''}</div>`;
+const th=(cols)=>`<thead><tr>${cols.map(([k,l,w,num,tip])=>`<th data-sort="${k}" ${w?`style="width:${w}"`:''} class="${num?'num':''}" ${tip?`title="${tip}"`:''} aria-sort="${S.sort===k?(S.dir===1?'ascending':'descending'):'none'}">${l}${S.sort===k?(S.dir===1?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>`;
+const RANK={Review:0,Explained:1,OK:2,'No data':3,Inactive:4};
+const now=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+
+function render(){
+  const keep=$('gridwrap').scrollTop, d=derive(S.p), cp=comparePeriod(), c=cp?derive(cp):null, cOK=c&&c.hasData;
+  $('date').textContent=S.mode==='month'?D(S.p.start).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(S.p);
+  $('start').value=S.p.start;$('end').value=S.p.end;$('cs').value=S.cmp.start;$('ce').value=S.cmp.end;
+  $('custom').hidden=S.mode!=='custom';$('compare').hidden=!(S.tab==='report'&&(S.cmpOn||S.compare!=='off'));$('customCompare').hidden=S.compare!=='custom'||S.tab!=='report';$('compare').value=S.compare;
+  $('addBtn').hidden=$('importBtn').hidden=false;$('addBtn').classList.toggle('off',!PERM.write);$('importBtn').classList.toggle('off',!PERM.write);
+  ROOT.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('primary',b.dataset.mode===S.mode);b.setAttribute('aria-pressed',b.dataset.mode===S.mode);});
+  ROOT.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===S.tab);b.setAttribute('aria-selected',b.dataset.tab===S.tab);});
+  $('printHead').textContent='Fuel · '+({report:'Report',purchases:'Purchases',mileage:'State mileage'}[S.tab])+' · '+label(S.p)+', '+D(S.p.end).getUTCFullYear();
+  $('foot2').textContent='Week = Mon–Sun · '+REPORT_TZ+' · '+(d.plan.entries.some(e=>e.useMiles)?'mileage from weekly summary':'mileage on '+d.mileDays+' of '+days(S.p)+' days')
+  if(S.tab==='report') renderReport(d,c,cp,cOK); else if(S.tab==='purchases') renderPurchases(d); else renderMileage(d);
+  $('gridwrap').scrollTop=keep;
+  __d=d; v7after(); savePrefs();
+}
+
+function renderReport(d,c,cp,cOK){
+  const same=cp&&days(cp)===days(S.p), dn=days(S.p), cn=cp?days(cp):1;
+  // comparison text is neutral: actual totals when the spans match, otherwise clearly-labelled daily rates
+  const cmpTot=(cur,old,fmt)=>!cp?'':!cOK?'vs '+label(cp)+': N/A':same?`${cur-old>=0?'+':'−'}${fmt(Math.abs(cur-old))} vs ${label(cp)} (${fmt(old)})`:`per day ${fmt(cur/dn)} vs ${fmt(old/cn)} (${label(cp)})`;
+  const matched=cOK?d.rows.filter(r=>r.unitLevel&&r.status==='OK'&&r.mi>0&&r.g>0&&c.rows.some(o=>o.key===r.key&&o.status==='OK'&&o.mi>0&&o.g>0)):[];
+  const mm=(rows,f)=>{const a=rows.map(f);return{mi:sum(a,r=>r.mi),g:sum(a,r=>r.gK)/1000,cost:sum(a,r=>r.costC)/100};}, A=mm(matched,r=>r), B=cOK?mm(matched,r=>c.rows.find(o=>o.key===r.key)):null;
+  const cmpRatio=(x,y,fmt)=>!cp?'':(!cOK||x==null||y==null)?'vs '+label(cp)+': N/A':`${x-y>=0?'+':'−'}${fmt(Math.abs(x-y))} on the same ${matched.length} trucks (${fmt(y)})`;
+  const s=d.C.screened, money0=v=>'$'+n(v,2), int=v=>miT(v), g1=v=>n(v,2);
+  const z=d.dz, dif=z.difC, reviews=d.rows.filter(r=>r.status==='Review').length, gz=z.gK/1000;
+  const sumNote=d.slines.length?(d.lines.length?' · part from weekly summary':' · from weekly summary'):'';
+  const feeTxt=!z.cnt?'':z.feeMiss===z.cnt?'fees not on the source':z.feeMiss?'fees known for part of the lines':'includes billed fees';
+  const pct=z.retailC?z.discOnRetailC/z.retailC*100:null, expDisc=z.retailC==null?null:z.retailC-z.discOnRetailC;
+  // V6: four cards only – Discounted Price (billed), Quantity, DPPU, Discount
+  let h=`<div class="summary v6">`+
+    metric('Discounted Price · billed diesel',z.cnt?usdC(z.netC):NA,z.cnt?'Amount billed by providers · '+feeTxt+sumNote:'No diesel recorded for this period',cmpTot(z.netC/100,c?c.dz.netC/100:0,money0))+
+    metric('Quantity · diesel gallons',z.cnt?gal(z.gK):NA,`${z.n} diesel line${z.n===1?'':'s'}${d.corrected?' · '+d.corrected+' corrected':''}${sumNote}`,cmpTot(gz,c?c.dz.gK/1000:0,g1))+
+    metric('DPPU · billed $ per gallon',z.gK?usd(z.netC/100/gz):NA,'Billed diesel ÷ diesel gallons')+
+    metric('Discount',z.discC==null?NA:usdC(z.discC),z.discC==null?(z.cnt?'Not on the source data':'No diesel recorded'):`${pct==null?'Discount % N/A':n(pct,2)+'% of retail'} · before fees${z.retailMiss&&z.retailC!=null?' · retail missing on '+z.retailMiss+' line(s)':''}`)+`</div>`;
+  h+=`<div class="ops">`+
+    metric('Total mileage',d.mileTrucks?miF(d.miles):NA,`${d.mileTrucks} truck${d.mileTrucks===1?'':'s'} reporting`,cmpTot(d.miles,c?c.miles:0,int))+
+    metric('MPG · screened',d.mpg==null?NA:n(d.mpg,2),`${s.n} OK truck${s.n===1?'':'s'} · purchase-based`,cmpRatio(ratio(A.mi,A.g),B&&ratio(B.mi,B.g),v=>n(v,2)))+
+    metric('PM · screened',d.cpm==null?NA:usd(d.cpm),`${s.n} OK truck${s.n===1?'':'s'} · cost per mile`,cmpRatio(ratio(A.cost,A.mi),B&&ratio(B.cost,B.mi),v=>usd(v)))+
+    metric('Trucks to review',n(reviews),`${d.rows.length} row${d.rows.length===1?'':'s'}${d.rows.some(r=>r.key==='UNMAPPED')?' including unmatched':''}`)+`</div>`;
+  h+=`<div class="finance"><span class="mut">Total recorded spend</span><b>${usdC(d.spendC)}</b><span class="mut">· all products</span>`+
+    (dif?`<button class="linkbtn" id="fa9-reconBtn" title="Billed differs from retail − discount + known fees. This is a difference to check against the statements, not a confirmed overcharge.">${usdC(dif)} to reconcile${z.feeMiss?' · before unknown fees':''}</button>`:'')+
+    (d.slines.length?`<span class="tag mut" title="No transaction lines exist for ${d.slines.length>1?'these weeks':'this week'}; the figures come from an approved weekly summary.">Weekly summary data</span>`:'')+
+    (d.plan.entries.some(e=>!e.useFuel&&!e.useMiles)?`<span class="tag mut" title="Transaction lines exist for the same dates, so the approved weekly summary is not added to the totals. Open Financial details to compare.">Weekly summary: comparison only</span>`:'')+
+    (d.notListed?`<span class="tag amber" title="These unit numbers are on the weekly report or mileage file but not in the truck list.">${d.notListed} unit${d.notListed>1?'s':''} not in truck list</span>`:'')+
+    (d.plan.partial.length?`<span class="tag amber" title="A weekly summary covers only part of the selected dates, so it is left out rather than split.">${d.plan.partial.length} summary only partly inside these dates – not included</span>`:'')+
+    `<span class="sp"></span><button id="fa9-cohortBtn" aria-expanded="${S.drawer==='cohort'}">MPG coverage ${S.drawer==='cohort'?'▴':'▾'}</button><button id="fa9-providerBtn" aria-expanded="${S.drawer==='providers'}">Financial details ${S.drawer==='providers'?'▴':'▾'}</button></div>`;
+  if(d.flaggedLines.length) h+=`<div class="notice"><strong>${d.flaggedLines.length} purchase${d.flaggedLines.length>1?'s':''} to verify · ${usdC(sum(d.flaggedLines,x=>x.netC))}</strong><span>Included in totals.</span><span class="sp"></span><button id="fa9-reviewBtn">Open ${d.flaggedLines.length>1?'these purchases':'this purchase'} ›</button></div>`;
+  const fv=(l,v,cls='',tip='')=>`<div ${tip?`title="${tip}"`:''}><small>${l}</small><b class="${cls}">${v}</b></div>`, part=z.retailMiss&&z.retailC!=null?' · lines with retail':'';
+  h+=`<div class="drawer" id="fa9-provDrawer" ${S.drawer==='providers'?'':'hidden'}><div><h4>Diesel financial breakdown · recorded amounts come from the source, calculated ones are marked</h4><div class="finance-values" id="fa9-finValues">`+
+    fv('Retail Price',z.retailC==null?NA:usdC(z.retailC),'','Recorded: price before discount, from the provider')+
+    fv('Discount',z.discC==null?NA:usdC(z.discC),'green','Recorded: provider savings')+
+    fv('Expected price · calc.',expDisc==null?NA:usdC(expDisc),'','Calculated: retail − discount'+part)+
+    fv('Fees',z.feeMiss===z.cnt&&z.cnt?'<span class="mut">unknown</span>':usdC(z.feeC)+(z.feeMiss?' <span class="mut">+ unknown</span>':''),'','Recorded where the source lists them')+
+    fv('Expected + fees · calc.',z.expC==null||(z.feeMiss===z.cnt&&z.cnt)?NA:usdC(z.expC),'',z.feeMiss===z.cnt&&z.cnt?'Cannot be calculated: the source does not list fees':'Calculated: retail − discount + known fees'+part)+
+    fv('Actual billed',z.cnt?usdC(z.netC):NA,'strong','Recorded: what the providers charged for diesel')+
+    fv(z.feeMiss?'Diff. before unknown fees':'Billed − expected',dif==null?NA:usdC(dif),dif?'warntext':'','Difference to check against the statements – not a confirmed overcharge'+part)+
+    fv('DPPU · billed',z.gK?usd(z.netC/100/gz):NA,'','Actual billed ÷ diesel gallons')+
+    fv('DPPU · expected',expDisc!=null&&z.gRetailK?usd(expDisc/100/(z.gRetailK/1000)):NA,'','(Retail − discount) ÷ gallons')+
+    fv('Quantity',z.cnt?gal(z.gK)+' gal':NA)+
+    fv('Discount per gallon',z.discC!=null&&z.gDiscK?usd(z.discC/100/(z.gDiscK/1000)):NA)+
+    fv('Discount %',pct==null?NA:n(pct,2)+'%','','Discount ÷ retail × 100')+
+    fv('Other products',usdC(d.otherC),'','DEF, reefer, fees, shop items and credits – not in the diesel figures')+
+    `</div><h4>By provider</h4>${providerTable(d)}${d.plan.entries.length?`<h4 style="margin-top:8px">Weekly summaries for this period · never added on top of transaction lines</h4>${summaryTable(d)}`:''}</div><div style="flex:0 1 350px"><h4>All products · recorded spend</h4>${productTable(d)}</div></div>`;
+  h+=`<div class="drawer" ${S.drawer==='cohort'?'':'hidden'}><div><h4>Which trucks are in each figure · every row is sum of miles ÷ sum of gallons for the same trucks</h4>${cohortTable(d)}</div></div>`;
+  $('top').innerHTML=h;
+
+
+  const prev=new Map(cOK?c.rows.map(r=>[r.key,r]):[]);
+  d.rows.forEach(r=>{const o=prev.get(r.key);r.delta=(r.mpg!=null&&o&&o.mpg!=null)?r.mpg-o.mpg:null;r.priority=RANK[r.status];});
+  const cnt=s=>d.rows.filter(r=>r.status===s).length;
+  const rows=d.rows.filter(r=>(r.unit+' '+r.driver).toLowerCase().includes(S.q)&&(S.filter==='all'||r.status===S.filter)).sort((a,b)=>{
+    const k=S.sort; if(k==='priority') return a.priority-b.priority||a.unit.localeCompare(b.unit,undefined,{numeric:true});
+    const x=a[k],y=b[k]; if(x==null||x==='')return (y==null||y==='')?0:1; if(y==null||y==='')return -1;
+    return (typeof x==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}))*S.dir;});
+  $('filters').innerHTML=`<b>Truck audit</b><span class="mut">${cnt('Review')} to review · ${cnt('Explained')} explained · review rows first</span><span class="sp"></span>`+
+    `<select id="fa9-filter" aria-label="Status">${['all','Review','Explained','OK','Inactive','No data'].map(s=>`<option value="${s}" ${S.filter===s?'selected':''}>${s==='all'?'All':s} (${s==='all'?d.rows.length:cnt(s)})</option>`).join('')}</select>`;
+  const cols=[['unit','Unit','94px'],['driver','Driver','176px'],['mi','Miles','76px',1],['g','QTY (gal)','86px',1],['costC','Fuel cost','104px',1],['cpm','PM','64px',1],['mpg','MPG (purch.)','98px',1,'Miles ÷ diesel gallons purchased'],
+    ...(cp?[['delta','Δ MPG','70px',1,'Change vs '+label(cp)]]:[]),['priority','Status','96px'],['finding','Audit finding','']];
+  $('gridwrap').innerHTML=`<table class="grid" id="fa9-grid">${th(cols)}<tbody>${rows.map(r=>{
+    const out=r.mpg!=null&&(r.mpg<RULES.mpgMin||r.mpg>RULES.mpgMax), more=r.status==='Review'&&r.active.length>1?`<span class="more">+${r.active.length-1}</span>`:'';
+    return `<tr data-row="${r.key}" tabindex="0" class="${S.child&&S.child.type==='truck'&&S.child.key===r.key?'f9sel':''}"><td class="strong num" style="text-align:left">${esc(r.unit)}${!r.v&&r.unitLevel?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td title="${esc(r.driver)}">${esc(r.driver)||DASH}</td>`+
+      `<td class="num">${miF(r.mi)}</td><td class="num">${gal(r.gK)}</td><td class="num">${usdC(r.costC)}</td><td class="num${r.cpm>RULES.costPerMileMax?' red':''}">${r.cpm==null?DASH:usd(r.cpm)}</td><td class="num${out?' red strong':''}">${r.mpg==null?DASH:n(r.mpg,2)}</td>`+
+      (cp?`<td class="num mut">${r.delta==null?'N/A':(r.delta>=0?'+':'−')+n(Math.abs(r.delta),2)}</td>`:'')+
+      `<td>${stat(r.status)}</td><td title="${esc(r.findings.map(f=>f.text).join(' · ')||r.finding)}">${esc(r.finding)||DASH}${more}</td></tr>`;}).join('')||`<tr><td colspan="${cols.length}" class="empty">${d.hasData?'No trucks match.':'No purchases or mileage recorded for '+label(S.p)+'. Use Import Data or Manual Entry'+'.'}</td></tr>`}</tbody></table>`;
+  $('foot').textContent=`Showing ${rows.length} of ${d.rows.length} rows · Recorded spend ${usdC(d.spendC).replace(/<[^>]+>/g,'')} is every line in the period and does not change with filters, status or explanations`;
+}
+function providerTable(d){const row=(x,t)=>{const g=x.gK/1000;return `<tr class="${t?'tot':''}"><td>${esc(x.k)}</td><td class="num">${gal(x.gK)}</td><td class="num">${x.retailC==null?NA:usdC(x.retailC)}</td><td class="num green">${x.discC==null?NA:usdC(x.discC)}</td><td class="num">${x.cnt&&x.feeMiss===x.cnt?'<span class="mut">unknown</span>':usdC(x.feeC)}</td><td class="num strong">${usdC(x.netC)}</td><td class="num">${x.gK?usd(x.netC/100/g):NA}</td><td class="num">${x.discC!=null&&x.gDiscK?usd(x.discC/100/(x.gDiscK/1000)):NA}</td><td class="num">${x.retailBothC?n(x.discOnRetailC/x.retailBothC*100,2)+'%':NA}</td><td class="num ${x.difC?'amber strong':'mut'}">${x.difC==null?'N/A':x.difC?usdC(x.difC):'0.00'}</td></tr>`;};
+  return `<table class="mini" id="fa9-provTable"><thead><tr><th>Provider</th><th class="num">QTY (gal)</th><th class="num">Retail Price</th><th class="num">Discount</th><th class="num">Fees</th><th class="num" title="Discounted Price as billed by the provider">Billed</th><th class="num">DPPU</th><th class="num">Disc./gal</th><th class="num">Disc. %</th><th class="num" title="Billed − (retail − discount + known fees)">Difference</th></tr></thead><tbody>${d.providers.map(x=>row(x)).join('')}${row(d.dz,1)}</tbody></table>`;}
+function productTable(d){return `<table class="mini" id="fa9-prodTable"><thead><tr><th>Product</th><th class="num">Lines</th><th class="num">Gallons</th><th class="num">Billed</th></tr></thead><tbody>${d.products.map(x=>`<tr><td>${esc(x.k)}</td><td class="num">${x.summary?'—':x.n}</td><td class="num">${x.gK?gal(x.gK):DASH}</td><td class="num">${usdC(x.netC)}</td></tr>`).join('')}<tr class="tot"><td>Total recorded spend</td><td class="num">${d.lines.length}</td><td></td><td class="num">${usdC(d.spendC)}</td></tr></tbody></table>`;}
+/* difference stated by the weekly summaries themselves (billed − (retail − discount + known fees)); null when no summary carries those figures */
+function sumDifC(d){let t=0,k=false;d.plan.entries.forEach(e=>{const F=e.F||{},bil=F.billedC??e.rowsBilledC;if(!e.clash&&F.retailC!=null&&F.discC!=null&&bil!=null){t+=bil-(F.retailC-F.discC+(F.feeC==null?0:F.feeC));k=true;}});return k?t:null;}
+function summaryTable(d){const dC=(a,b)=>a==null||b==null?'N/A':usdC(a-b);
+  return `<table class="mini" id="fa9-sumTable"><thead><tr><th>Period</th><th>Source</th><th class="num">Retail Price</th><th class="num">Discount</th><th class="num" title="Retail − discount">Expected</th><th class="num">Reported billed</th><th class="num" title="Reported billed − expected, before unknown fees">Difference</th><th class="num">Summary QTY</th><th class="num">Truck rows billed</th><th class="num">Truck rows QTY</th><th>Used for</th></tr></thead><tbody>${d.plan.entries.map(e=>{const F=e.F||{},exp=F.retailC==null||F.discC==null?null:F.retailC-F.discC+(F.feeC==null?0:F.feeC),bil=F.billedC??e.rowsBilledC;
+    return `<tr><td>${md(e.period.start)} – ${md(e.period.end)}</td><td>${esc(e.F?e.F.sources.join(' + '):e.rowsS.source)}</td><td class="num">${F.retailC==null?NA:usdC(F.retailC)}</td><td class="num">${F.discC==null?NA:usdC(F.discC)}</td><td class="num">${exp==null?NA:usdC(exp)}</td><td class="num">${F.billedC==null?NA:usdC(F.billedC)}</td><td class="num ${exp!=null&&bil!=null&&bil-exp?'amber strong':''}">${dC(bil,exp)}${exp!=null&&F.feeC==null?' <span class="mut">before fees</span>':''}</td><td class="num">${F.qtyK==null?NA:gal(F.qtyK)}</td><td class="num">${e.rowsS?usdC(e.rowsBilledC):DASH}</td><td class="num ${e.rowsS&&F.qtyK!=null&&F.qtyK!==e.rowsQtyK?'amber':''}">${e.rowsS?gal(e.rowsQtyK):DASH}</td>
+      <td>${e.clash?'Not used – overlaps another summary':e.useFuel&&e.untouched?'Report figures (no diesel lines for these dates)':e.useFuel?'Partly itemised: '+usdC(e.ledgerC)+' in ledger lines + '+usdC(e.remC)+' from the summary (not itemised)':'Comparison only – ledger lines cover it ('+usdC(e.ledgerC)+' diesel)'}</td></tr>`;}).join('')}</tbody></table>`;}
+function cohortTable(d){
+  // Ratios are shown only where miles and gallons come from the SAME trucks. Mixed groups show N/A, never a made-up ratio.
+  const row=(x,o={})=>`<tr class="${o.tot?'tot':''}"><td>${x.name}</td><td class="num">${x.n}</td><td class="num">${o.noMiles?DASH:miF(x.mi)}</td><td class="num">${gal(x.gK)}</td><td class="num">${usdC(x.costC)}</td><td class="num">${o.noRatio||ratio(x.mi,x.gK/1000)==null?NA:n(ratio(x.mi,x.gK/1000),2)}</td><td class="num">${o.noRatio||ratio(x.costC/100,x.mi)==null?NA:usd(ratio(x.costC/100,x.mi))}</td><td class="mut units">${esc((x.units||[]).join(', '))}</td></tr>`;
+  const m=d.C.matched;
+  return `<table class="mini" id="fa9-cohTable"><thead><tr><th>Group</th><th class="num">Trucks</th><th class="num">Miles</th><th class="num">QTY (gal)</th><th class="num">Fuel cost</th><th class="num">MPG (purch.)</th><th class="num">PM</th><th>Units</th></tr></thead><tbody>${row(d.C.screened)}${row(d.C.flagged)}${row({...m,name:'Subtotal: trucks with both miles and diesel',units:[]},{tot:1})}${row(d.C.missing,{noRatio:1})}${row(d.C.unmatched,{noRatio:1,noMiles:1})}${row({name:'All recorded',n:d.C.screened.n+d.C.flagged.n+d.C.missing.n+d.C.unmatched.n,mi:d.miles,gK:d.dz.gK,costC:d.dz.netC,units:['ratio not shown: miles and gallons are not from the same trucks']},{tot:1,noRatio:1})}</tbody></table>`;}
+
+
+function renderPurchases(d){
+  const f=S.pf, flagOf=x=>VERIFIED[x.id]&&(d.tf[x.id]||[]).length?'verified':d.openFlags(x.id).length?'open':(CORRECTIONS[x.id]||[]).length?'corrected':'';
+  let a=d.lines.filter(x=>(f.provider==='all'||x.provider===f.provider)&&(f.product==='all'||x.product===f.product)&&(f.unit==='all'||(x.vehicleId||'UNMAPPED')===f.unit)&&(f.flag==='all'||flagOf(x)===f.flag)&&(x.unitRaw+' '+x.driver+' '+x.vendor+' '+x.txn+' '+x.provider).toLowerCase().includes(S.q));
+  const key=S.sort, get=x=>key==='netgal'?(effQtyK(x)?x.netC/effQtyK(x):null):key==='qty'?effQtyK(x):key==='flag'?flagOf(x):x[key];
+  a.sort((x,y)=>{const u=get(x),v=get(y);if(u==null)return v==null?x.seq-y.seq:1;if(v==null)return -1;return (typeof u==='number'?u-v:String(u).localeCompare(String(v),undefined,{numeric:true}))*S.dir||x.seq-y.seq;});
+  const dz=a.filter(x=>x.product==='Diesel');
+  $('top').innerHTML=`<div class="finance"><span class="mut">Shown</span><b>${a.length} of ${d.lines.length} lines</b><i class="f9split"></i><span class="mut">Total <b>${usdC(sum(a,x=>x.netC))}</b></span><span class="mut">Diesel <b>${gal(sum(dz,effQtyK))} gal</b></span><span class="mut">Discounts <b class="green">${usdC(sum(a,x=>x.discC))}</b></span><span class="mut">Fees <b>${usdC(sum(a,x=>x.feeC))}</b></span><span class="sp"></span><span class="mut">${d.slines&&d.slines.length?'Period total incl. weekly summary':'Period total, all lines'}: <b>${usdC(d.spendC)}</b></span></div>`;
+  const opt=(v,l,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
+  const units=[...new Set(d.lines.map(x=>x.vehicleId||'UNMAPPED'))].map(k=>[k,k==='UNMAPPED'?'Unmatched':VEHICLES.find(v=>v.id===k).unit]).sort((x,y)=>x[1].localeCompare(y[1],undefined,{numeric:true}));
+  $('filters').innerHTML=`<b>Purchase ledger</b><span class="mut">source lines · read-only</span><span class="sp"></span>`+
+    `<select id="fa9-pfUnit" aria-label="Unit">${opt('all','All units',f.unit)}${units.map(([k,l])=>opt(k,'Unit '+l,f.unit)).join('')}</select>`+
+    `<select id="fa9-pfProvider" aria-label="Provider">${opt('all','All providers',f.provider)}${[...new Set(d.lines.map(x=>x.provider))].sort().map(k=>opt(k,k,f.provider)).join('')}</select>`+
+    `<select id="fa9-pfProduct" aria-label="Product">${opt('all','All products',f.product)}${[...new Set(d.lines.map(x=>x.product))].sort().map(k=>opt(k,k,f.product)).join('')}</select>`+
+    `<select id="fa9-pfFlag" aria-label="Flag">${opt('all','All lines',f.flag)}${opt('open','To verify',f.flag)}${opt('verified','Verified',f.flag)}${opt('corrected','Corrected',f.flag)}</select>`+
+    (Object.values(f).some(v=>v!=='all')?'<button id="fa9-pfClear">Clear filters</button>':'');
+  const cols=[['ts','Date','136px'],['unitRaw','Unit','74px'],['driver','Driver','140px'],['state','State','58px'],['qty','Gallons','78px',1],['netgal','Price/Gal','76px',1,'Billed amount ÷ gallons'],['netC','Total','94px',1,'Amount billed by the provider'],['discC','Saved','86px',1,'Provider discount'],['vendor','Vendor',''],['odometer','Odometer','82px',1],['provider','Card','88px',0,'Card / provider'],['product','Classification','98px',0,'Diesel, DEF, reefer, fee, credit…'],['txn','Ref','104px'],['flag','Flag','84px']];
+  $('gridwrap').innerHTML=`<table class="grid" id="fa9-pur" style="min-width:1180px">${th(cols)}<tbody>${a.map(x=>{const c=confirmed(x), fl=flagOf(x);
+    return `<tr data-purchase="${esc(x.id)}" tabindex="0" class="${S.selP===x.id||(S.child&&S.child.type==='purchase'&&S.child.id===x.id)?'f9sel':''}"><td>${dow(x.date)} ${md(x.date)} ${x.ts.slice(11,16)}</td><td class="strong${x.vehicleId?'':' amber'}">${esc(x.unitRaw)}${x.vehicleId?'':' ?'}</td><td>${esc(x.driver)||DASH}</td><td>${esc(x.state)}</td>`+
+      `<td class="num" ${c?`title="Source quantity ${galT(x.qtyK)} gal; confirmed correction ${galT(c.qtyK)} gal"`:''}>${x.qtyK||c?gal(effQtyK(x))+(c?'*':''):DASH}</td><td class="num">${effQtyK(x)?usd(x.netC*10/effQtyK(x)):DASH}</td><td class="num strong" ${x.netCalc?'title="Calculated – the source has no billed amount"':''}>${usdC(x.netC)}${x.netCalc?'<span class="amber">°</span>':''}</td><td class="num green">${x.discC?usdC(x.discC):DASH}</td>`+
+      `<td title="${esc(x.vendor)}">${esc(x.vendor)}</td><td class="num">${fN(x.odometer)}</td><td>${esc(x.provider)}</td><td>${x.credit?'Credit':esc(x.product)}</td><td class="mut">${esc(x.txn||(x.manual?'manual':'row '+x.line))}</td>`+
+      `<td>${fl==='open'?'<span class="tag amber">To verify</span>':fl==='verified'?'<span class="tag green">Verified</span>':fl==='corrected'?'<span class="tag mut">Corrected</span>':''}</td></tr>`;}).join('')||`<tr><td colspan="14" class="empty">${d.slines&&d.slines.length&&!d.lines.length?'Summary only: '+label(S.p)+' is recorded as a weekly summary ('+usdC(d.spendC)+'). No individual purchase transactions have been imported for it.':'No purchase lines match in '+label(S.p)+'.'}</td></tr>`}</tbody></table>`;
+  $('foot').textContent=`${a.length} of ${d.lines.length} lines · double-click a line to open / edit · * = confirmed quantity correction (billed amount unchanged) · ° = billed amount calculated, not on the source`;
+}
+
+const unitLabel=k=>{const v=VEHICLES.find(v=>v.id===k);return v?v.unit:String(k).replace(/^U:/,'');};
+function renderMileage(d){
+  const a=d.ms.filter(x=>(S.mUnit==='all'||mKey(x)===S.mUnit)&&(unitLabel(mKey(x))+' '+x.driver).toLowerCase().includes(S.q)), numSort=(x,y)=>unitLabel(x).localeCompare(unitLabel(y),undefined,{numeric:true});
+  const states=[...new Set(d.ms.map(x=>x.state||'—'))].sort(), ids=[...new Set(a.map(mKey))].sort(numSort), st=x=>x.state||'—';
+  const tot=sum(a,x=>x.miles), byState=sum(states,s=>sum(a.filter(x=>st(x)===s),x=>x.miles)), same=Math.abs(byState-tot)<1e-6, fromSum=d.plan.entries.filter(e=>e.useMiles);
+  $('top').innerHTML=`<div class="finance"><b>${miT(tot)} recorded miles</b><span class="mut">${ids.length} truck${ids.length===1?'':'s'} · ${states.length} state${states.length===1?'':'s'}</span><i class="f9split"></i><span class="${same?'green':'red'}">State columns add up to ${miT(byState)} ${same?'✓ matches':'≠ recorded miles'}</span>`+
+    (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut">Mileage on ${d.mileDays} of ${days(S.p)} days</span></div>`;
+  $('filters').innerHTML=`<b>State mileage</b><span class="mut">miles per truck per state · states in alphabetical order</span><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.ms.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
+  if(!ids.length){$('gridwrap').innerHTML=`<div class="empty">No state mileage recorded${S.mUnit!=='all'?' for this unit':''} in ${label(S.p)}. Missing mileage is not treated as zero miles.</div>`;$('foot').textContent='';return;}
+  $('gridwrap').innerHTML=`<table class="grid milegrid" id="fa9-mil"><thead><tr><th class="stick">Unit</th><th>Driver</th>${states.map(s=>`<th class="num">${esc(s)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${ids.map(k=>{const r=a.filter(x=>mKey(x)===k);
+    return `<tr><td class="strong stick">${esc(unitLabel(k))}${k.startsWith('U:')?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td>${esc([...new Set(r.map(x=>x.driver).filter(Boolean))].join(', '))}</td>${states.map(s=>{const m=sum(r.filter(x=>st(x)===s),x=>x.miles);return `<td class="num">${m?miT(m):'<span class="mut">·</span>'}</td>`;}).join('')}<td class="num strong">${miT(sum(r,x=>x.miles))}</td></tr>`;}).join('')}`+
+    `<tr class="tot"><td class="stick">Total</td><td></td>${states.map(s=>`<td class="num">${miT(sum(a.filter(x=>st(x)===s),x=>x.miles))}</td>`).join('')}<td class="num">${miT(tot)}</td></tr></tbody></table>`;
+  $('foot').textContent='State totals reconcile to recorded mileage · scroll sideways inside the grid when there are many states';
+}
+
+
+/* ---------------- child windows: truck details, purchase details, weekly sheet ---------------- */
+function openChild(c){ if(S.dirty){HOST.ask('You have an unsaved explanation. Discard it?').then(ok=>{if(ok){S.dirty=false;openChild(c);}});return;} S.child=c; const el=$('child'); el.hidden=!c; el.classList.toggle('wide',!!c&&c.type==='sheet'); if(c&&!el.dataset.moved){el.style.left='';el.style.top='';} render(); if(c) drawChild(); }
+function drawChild(){ const c=S.child,d=__d; if(!c)return;
+  if(c.type==='truck'){const r=d.rows.find(r=>r.key===c.key); if(!r){openChild(null);return;} $('ctitle').textContent=(r.unitLevel?'Unit '+r.unit+(r.v?'':' (not in truck list)'):'Unmatched purchases')+' · '+label(S.p); $('cbody').innerHTML=truckBody(r,d);}
+  if(c.type==='purchase'){const x=PURCHASES.find(x=>x.id===c.id); if(!x){openChild(null);return;} $('ctitle').textContent='Purchase '+(x.txn||(x.manual?'(manual entry)':'row '+x.line)); $('cbody').innerHTML=purchaseBody(x,d);}
+  if(c.type==='sheet'){$('ctitle').textContent='Weekly report – spreadsheet layout'; $('cbody').innerHTML=sheetBody(d);} }
+function truckBody(r,d){
+  const p=S.p, ex=r.ex, multiWeek=days(p)>7, ro=PERM.write?'':'disabled';
+  const drv=r.drivers.map(nm=>{const a=[...r.m,...r.L].filter(x=>x.driver===nm).map(x=>x.date).sort();return esc(nm)+(a.length?' <span class="mut">('+md(a[0])+(a[0]!==a[a.length-1]?' – '+md(a[a.length-1]):'')+')</span>':'');}).join(' · ')||(r.v&&esc(r.v.driver))||'No driver on record';
+  const anchor=weekOf(p.end).start, hist=Array.from({length:8},(_,i)=>{const w={start:plus(anchor,-7*i),end:plus(anchor,-7*i+6)},o=derive(w).rows.find(x=>x.key===r.key)||{};return{w,mi:o.mi??null,g:o.g??null,mpg:o.mpg??null,e:EXPLANATIONS[explKey(r.key,w)]};});
+  const weekly=multiWeek?hist.filter(h=>h.e&&h.w.end>=p.start&&h.w.start<=p.end):[];
+  const states={}; r.m.forEach(x=>states[x.state||'—']=(states[x.state||'—']||0)+x.miles);
+  return `<p>${drv}${r.v?` <span class="mut">· ${r.v.vin?'VIN '+esc(r.v.vin):'in the truck list'}${r.v.active?'':' · marked inactive'}</span>`:r.unitLevel?' <span class="amber">· not in the truck list</span>':''}</p>
+    <p>${v7stat(r)}${r.status==='OK'?' <span class="mut">No audit findings</span>':''}</p>
+    <ul class="find">${r.findings.map(f=>`<li><span class="${f.open===false?'green':SEVERE[f.code]?'red':'amber'}">${f.open===false?'✓':'•'}</span><span>${esc(f.text)}${f.open===false?' <span class="mut">(verified)</span>':''}</span>${f.txnId?`<button data-open-purchase="${esc(f.txnId)}">Open purchase ›</button>`:''}</li>`).join('')}</ul>
+    <div class="four"><div><small>Miles</small><b>${miF(r.mi)}</b></div><div><small>Gallons</small><b>${gal(r.gK)}</b></div><div><small>Fuel cost</small><b>${usdC(r.costC)}</b></div><div><small>MPG</small><b>${r.mpg==null?NA:n(r.mpg,2)}</b></div><div><small>$/mi</small><b>${r.cpm==null?NA:usd(r.cpm)}</b></div></div>
+    <h3>Reason · ${multiWeek?'Review for this whole period':'Explanation'}</h3>
+    <div class="reasons">${Object.entries(REASONS).map(([k,v])=>`<label><input type="checkbox" data-reason="${k}" ${ex&&ex.reasons.includes(k)?'checked':''} ${ro}>${v}</label>`).join('')}</div>
+    <textarea id="fa9-note" placeholder="Evidence or note (English)" aria-label="Note" ${ro}>${esc(ex?ex.note:'')}</textarea>
+    <div class="row"><button class="primary" id="fa9-saveExpl" ${ro}>Save</button><span class="saved" id="fa9-savedMeta">${ex?'Saved by '+esc(ex.by)+' · '+ex.at:PERM.write?'Not saved yet':'View only'}</span></div>
+    <p class="saved">Saving an explanation never changes an amount or a total.${r.active.some(f=>SEVERE[f.code])?' Status stays <b>Review</b> until the flagged purchase is verified.':''}</p>
+    ${weekly.length?`<h3>Weekly explanations inside this period</h3>${weekly.map(h=>`<p><b>${md(h.w.start)}</b> · ${esc(h.e.reasons.map(x=>REASONS[x]).join('; ')||'Note only')}${h.e.note?' <span class="mut">– '+esc(h.e.note)+'</span>':''}</p>`).join('')}`:''}
+    <h3 id="fa9-secPur">Purchases in this period · ${r.L.length}${r.L.length?'<button id="fa9-goPurchases">Open in Purchases ›</button>':''}</h3>
+    ${r.L.length?`<table class="mini"><tbody>${r.L.map(x=>`<tr><td>${dow(x.date)} ${md(x.date)}</td><td>${x.credit?'Credit':esc(x.product)}</td><td class="num">${x.qtyK?gal(effQtyK(x)):''}</td><td class="num">${usdC(x.netC)}</td><td>${d.openFlags(x.id).length?'<span class="tag amber">To verify</span>':''}</td></tr>`).join('')}</tbody></table>`:`<p class="mut">${r.S.length?'No individual purchase lines – this period comes from a weekly summary.':'No purchase lines on any card.'}</p>`}
+    ${r.S.length?`<h3>From the weekly summary</h3><table class="mini"><thead><tr><th>Week</th><th class="num">Miles</th><th class="num">Fuel cost</th><th class="num">QTY</th><th>As written on the report</th></tr></thead><tbody>${r.S.map(x=>`<tr><td>${md(x.period.start)}</td><td class="num">${x.miles?miF(x.mi):'<span class="mut">not used</span>'}</td><td class="num">${x.fuel?usdC(x.costC):'<span class="mut">not used</span>'}</td><td class="num">${x.fuel?gal(x.qtyK):'<span class="mut">not used</span>'}</td><td class="mut" style="white-space:normal">${esc(Object.entries(x.raw||{}).filter(e=>!/^(UNIT|NAME)$/i.test(e[0])).map(e=>e[0]+': '+e[1]).join(' · '))}</td></tr>`).join('')}</tbody></table>`:''}
+    <h3>Mileage in this period${r.m.length?'<button id="fa9-goMileage">Open in State mileage ›</button>':''}</h3>
+    <p>${Object.keys(states).length?Object.keys(states).sort().map(s=>`${esc(s)} ${miT(states[s])}`).join(' · '):r.S.some(x=>x.miles&&x.mi!=null)?'<span class="mut">Weekly total only (no state split).</span>':'<span class="mut">No mileage recorded (not the same as zero miles).</span>'}</p>
+    ${r.unitLevel?`<h3 id="fa9-secHist">Fuel performance · last 8 weeks</h3><table class="mini"><thead><tr><th>Week of</th><th class="num">Miles</th><th class="num">Gallons</th><th class="num">MPG</th><th>Explanation</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${md(h.w.start)}</td><td class="num">${miF(h.mi)}</td><td class="num">${(h.g==null||(h.mi==null&&!h.g))?DASH:n(h.g,2)}</td><td class="num ${h.mpg!=null&&(h.mpg<RULES.mpgMin||h.mpg>RULES.mpgMax)?'red strong':''}">${h.mpg==null?NA:n(h.mpg,2)}</td><td class="mut">${h.e?esc(h.e.reasons.map(x=>REASONS[x]).join('; ')||'Note'):''}</td></tr>`).join('')}</tbody></table>`:''}`;
+}
+function purchaseBody(x,d){
+  const v=VEHICLES.find(v=>v.id===x.vehicleId), fl=d.tf[x.id]||[], ver=VERIFIED[x.id], cs=CORRECTIONS[x.id]||[], df=diffC(x), e=expectedC(x), ro=PERM.write?'':'disabled';
+  return `<div class="kv"><span>Provider · transaction</span><b>${esc(x.provider)} · ${esc(x.txn||'no transaction number on the source')}</b><span>${x.manual?'Entered by hand':'Import file · row'}</span><b>${x.manual?esc(x.by||'')+' · '+String(x.at||'').slice(0,16).replace('T',' '):esc(x.batchName||x.batch)+' · row '+x.line}</b><span>Date · time</span><b>${esc(x.ts.replace('T',' '))} <span class="mut">(${REPORT_TZ})</span></b>
+    <span>Card · unit on statement</span><b>${esc(x.card||'—')} · ${esc(x.unitRaw)}</b><span>Matched truck</span><b>${v?'Unit '+esc(v.unit)+(v.vin?' · VIN '+esc(v.vin):'')+(v.active?'':' · inactive'):'<span class="amber">Not matched – stays in the ledger total</span>'}</b>
+    <span>Driver · place</span><b>${esc(x.driver)||'—'} · ${esc([x.vendor,x.state].filter(Boolean).join(', '))||'—'}</b><span>Product</span><b>${x.credit?'Credit / refund ('+esc(x.product)+')':esc(x.product)}${x.productRaw&&x.productRaw!==x.product?' <span class="mut">– “'+esc(x.productRaw)+'” on the source</span>':''}</b></div>
+    <div class="four"><div><small>Source gallons</small><b>${x.qtyK?gal(x.qtyK):'—'}</b></div><div><small>Retail Price${x.retailCalc?' · calc.':''}</small><b>${x.retailC==null?NA:usdC(x.retailC)}</b></div><div><small>Discount</small><b>${x.discC==null?NA:usdC(x.discC)}</b></div><div><small>Billed${x.netCalc?' · calculated':''}</small><b class="${x.netCalc?'amber':''}">${usdC(x.netC)}</b></div></div>
+    <p class="saved">${x.netCalc?'<b class="amber">The source has no billed amount for this line.</b> The amount shown is calculated from retail − discount'+(x.feeC!=null?' + fees':'')+' and has to be checked against the statement. ':''}Fees ${x.feeC==null?'not on the source':usdC(x.feeC)} · ${e==null?'retail is not on the source, so no expected amount can be calculated':'retail − discount'+(x.feeC==null?'':' + fees')+' = '+usdC(e)+' · '+(df?`<b class="amber">billed differs by ${usdC(df)} – to reconcile with the statement</b>`:'matches the billed amount')}</p>
+    ${fl.length?`<h3>Flags</h3><ul class="find">${fl.map(f=>`<li><span class="${ver?'green':'red'}">${ver?'✓':'•'}</span><span>${esc(f.text)}</span></li>`).join('')}</ul>
+      ${ver?`<p class="saved">Verified by ${esc(ver.by)} · ${ver.at} – “${esc(ver.evidence)}”</p>`:`<textarea id="fa9-evidence" placeholder="What did you check? (statement page, receipt, call with driver…)" aria-label="Evidence" ${ro}></textarea><div class="row"><button id="fa9-verifyBtn" ${ro}>Mark verified</button><span class="saved">Needs evidence. The amount stays in the totals either way.</span></div>`}`:''}
+    ${x.product==='Diesel'&&!x.credit?`<h3>Quantity correction</h3>
+      ${cs.map(c=>`<p class="saved">${c.kind==='confirmed'?'<b class="green">Confirmed by source</b>':'<b class="amber">Estimate (not used in figures)</b>'}: ${gal(c.qtyK)} gal – ${esc(c.reason)} · ${esc(c.by)} · ${c.at}</p>`).join('')}
+      <div class="row"><span class="mut">Source</span><b>${gal(x.qtyK)}</b><span class="mut">→ corrected</span><input type="number" id="fa9-corrQty" step="0.001" min="0" style="width:92px" aria-label="Corrected gallons" ${ro}>
+      <select id="fa9-corrKind" aria-label="Kind" ${ro}><option value="confirmed">Confirmed by source</option><option value="estimate">Estimate</option></select></div>
+      <textarea id="fa9-corrReason" placeholder="Reason and where the corrected quantity comes from" aria-label="Correction reason" ${ro}></textarea>
+      <div class="row"><button id="fa9-corrBtn" ${ro}>Record correction</button><span class="saved">Adds a separate record. Source line and billed ${usdC(x.netC)} are not changed.</span></div>`:''}
+    <h3>Original source line</h3>${x.raw?`<div class="kv raw">${Object.entries(x.raw).filter(e=>String(e[1]).trim()!=='').map(([k,v])=>`<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>`:
+      `<p class="saved" style="font-family:Consolas,monospace;overflow-wrap:anywhere">${esc([x.txn,x.ts,x.card,x.unitRaw,x.product,(x.qtyK/1000).toFixed(1),(x.retailC/100).toFixed(2),(x.discC/100).toFixed(2),(x.feeC/100).toFixed(2),(x.netC/100).toFixed(2),x.vendor,x.state,x.odometer??''].join(','))}</p>`}`;
+}
+function sheetBody(d){
+  const rows=d.rows.filter(r=>r.unitLevel).sort((a,b)=>a.unit.localeCompare(b.unit,undefined,{numeric:true})), un=d.rows.find(r=>r.key==='UNMAPPED'), O='background:#f6b26b;font-weight:700';
+  const cond=r=>r.status==='OK'?['c-ok','Normal']:r.status==='Review'?['c-chk','Need to check']:r.status==='Explained'?['c-exp','Explained']:r.status==='Inactive'?['c-in','Inactive']:['c-nd','No data'];
+  const line=(r)=>{const [c,t]=cond(r);return `<tr><td class="u">${esc(r.unit)}</td><td class="n">${esc(r.driver.toUpperCase())}</td><td>${r.mi==null?'–':miT(r.mi)}</td><td>${r.costC==null?'–':'$'+n(r.costC/100,2)}</td><td>${r.gK==null?'–':galT(r.gK)}</td><td>${r.cpm==null?'–':'$'+n(r.cpm,2)}</td><td>${r.mpg==null?'–':n(r.mpg,2)}</td><td class="${c}">${t}</td><td style="text-align:left">${esc([r.status==='OK'?'':r.finding,r.note].filter(Boolean).join(' · '))}</td></tr>`;};
+  const sm=x=>`<tr><td style="background:#fff;font-weight:700;text-align:left">${esc(x.k)}</td><td>${x.retailC==null?'N/A':'$'+n(x.retailC/100,2)}</td><td>${x.discC==null?'N/A':'$'+n(x.discC/100,2)}</td><td>$${n(x.netC/100,2)}</td><td>${x.gK?'$'+n(x.netC/100/(x.gK/1000),2):'–'}</td><td>${galT(x.gK)}</td><td>${x.discC!=null&&x.gDiscK?'$'+n(x.discC/100/(x.gDiscK/1000),2):'–'}</td><td>${x.retailC?n(x.discOnRetailC/x.retailC*100,2)+'%':'–'}</td></tr>`;
+  return `<div class="row sheetactions" style="margin-bottom:8px"><button class="primary" id="fa9-printSheet">Print this sheet</button><span class="saved">Same columns and colours as the weekly spreadsheet. All ${rows.length} trucks and every provider, exact cents – built from the same figures as the Report.</span></div>
+  <div class="sheetwrap"><div class="sheetbar">${D(S.p.start).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',timeZone:'UTC'})} - ${D(S.p.end).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',timeZone:'UTC'})} ${D(S.p.end).getUTCFullYear()}</div>
+  <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap"><table class="sheet" id="fa9-sheetTable"><thead><tr><th>UNIT</th><th>NAME</th><th>TOTAL MILEAGE</th><th>TOTAL FUEL COST</th><th>QTY</th><th>PM</th><th>MPG</th><th>CONDITION</th><th class="nohead" aria-label="Notes"></th></tr></thead><tbody>${rows.map(line).join('')}
+    ${un?`<tr><td class="u">—</td><td class="n">NOT MATCHED TO A TRUCK</td><td>–</td><td>$${n(un.costC/100,2)}</td><td>${galT(un.gK)}</td><td>–</td><td>–</td><td class="c-chk">Need to check</td><td style="text-align:left">${esc(un.finding)}</td></tr>`:''}
+    <tr><td colspan="2" style="${O}">DIESEL TOTAL</td><td style="${O}">${miT(d.miles)}</td><td style="${O}">$${n(d.dz.netC/100,2)}</td><td style="${O}">${galT(d.dz.gK)}</td><td colspan="4" style="background:#f6b26b"></td></tr></tbody></table>
+  <table class="sheet sum" id="fa9-sheetSum"><thead><tr><th></th><th>Retail Price</th><th>Discount</th><th>Discounted Price</th><th>DPPU</th><th>Quantity</th><th>Discount per gallon</th><th>Discount %</th></tr></thead><tbody>${d.providers.map(sm).join('')}${sm({...d.dz,k:'ALL'})}</tbody></table></div>
+  <p style="font:11px Arial;margin:8px 0 0">Discounted Price is the amount billed by the provider. Other products (DEF, shop, credits): $${n(d.otherC/100,2)}. Total recorded spend: $${n(d.spendC/100,2)}.${(d.dz.difC||sumDifC(d))?' Reconciliation difference (recorded cost minus retail less discount): '+usdC(d.dz.difC||sumDifC(d))+' – requires reconciliation, fees unknown.':''}</p></div>`;
+}
+
+
+/* ================================ events ================================ */
+function switchTab(t){S.tab=t;S.sort=t==='report'?'priority':t==='purchases'?'ts':'unit';S.dir=1;S.q='';$('search').value='';if(S.child&&S.child.type!=='sheet'){S.child=null;$('child').hidden=true;}render();}
+ROOT.addEventListener('click',e=>{
+  const b=e.target.closest('button'), id=b&&fid(b);
+  if(!e.target.closest('#fa9-printBtn')&&!e.target.closest('#fa9-printMenu')) $('printMenu').hidden=true;
+  if(b&&b.dataset.tab){const tb=b.dataset.tab;if(S.dirty){HOST.ask('You have an unsaved explanation. Discard it?').then(ok=>{if(ok){S.dirty=false;switchTab(tb);}});return;}switchTab(tb);return;}
+  if(b&&b.dataset.mode){S.mode=b.dataset.mode;if(S.mode==='week')S.p=weekOf(S.p.start);if(S.mode==='month')S.p=monthOf(S.p.start);render();drawChild();return;}
+  if(b&&b.dataset.openPurchase){const pid=b.dataset.openPurchase;S.pf={provider:'all',product:'all',unit:'all',flag:'all'};S.child=null;S.dirty=false;switchTab('purchases');openChild({type:'purchase',id:pid});return;}
+  if(id==='prev'||id==='next'){const k=id==='prev'?-1:1;S.p=S.mode==='month'?monthOf(k<0?plus(S.p.start,-1):plus(S.p.end,1)):{start:plus(S.p.start,k*days(S.p)),end:plus(S.p.end,k*days(S.p))};render();drawChild();return;}
+    if(id==='printBtn'){$('printMenu').hidden=!$('printMenu').hidden;return;}
+  if(id==='printView'){$('printMenu').hidden=true;printDoc(false);return;}
+  if(id==='openSheet'){$('printMenu').hidden=true;openChild({type:'sheet'});return;}
+  if(id==='printSheet'){printDoc(true);return;}
+  if(id==='refreshBtn'){reload(true);return;}
+  if(id==='addBtn'||id==='importBtn'){openImport(id==='addBtn'?'manual':'file');return;}
+  if(id==='helpBtn'){dlgOpen($('guideDialog'));return;}
+  if(id==='providerBtn'||id==='reconBtn'){S.drawer=S.drawer==='providers'&&id!=='reconBtn'?null:'providers';render();return;}
+  if(id==='cohortBtn'){S.drawer=S.drawer==='cohort'?null:'cohort';render();return;}
+  if(id==='reviewBtn'){S.pf={provider:'all',product:'all',unit:'all',flag:'open'};switchTab('purchases');return;}
+  if(id==='pfClear'){S.pf={provider:'all',product:'all',unit:'all',flag:'all'};render();return;}
+  if(id==='cclose'){openChild(null);return;}
+  if(id==='goPurchases'||id==='goMileage'){const key=S.child.key;if(S.dirty){HOST.ask('You have an unsaved explanation. Discard it?').then(ok=>{if(ok){S.dirty=false;b.click();}});return;}S.child=null;$('child').hidden=true;
+    if(id==='goPurchases'){S.pf={provider:'all',product:'all',unit:key,flag:'all'};switchTab('purchases');}else{S.mUnit=key;switchTab('mileage');}return;}
+  if(id==='saveExpl'){const reasons=[...ROOT.querySelectorAll('[data-reason]:checked')].map(x=>x.dataset.reason),k=explKey(S.child.key,S.p),val={reasons,note:$('note').value.trim(),by:S.demoBy,at:now()};
+    saveNote('E',k,val,'explanation').then(()=>{EXPLANATIONS[k]=val;S.dirty=false;render();drawChild();}).catch(e=>HOST.notice('Not saved. '+e.message));return;}
+  if(id==='verifyBtn'){const ev=$('evidence').value.trim();if(!ev){$('evidence').focus();$('evidence').placeholder='Evidence is required to mark a purchase verified';return;}const pid=S.child.id,val={evidence:ev,by:S.demoBy,at:now()};saveNote('V',pid,val,'purchase verified').then(()=>{VERIFIED[pid]=val;render();drawChild();}).catch(e=>HOST.notice('Not saved. '+e.message));return;}
+  if(id==='corrBtn'){const q=decToInt($('corrQty').value,3),rs=$('corrReason').value.trim();if(!(q.v>=0)||!rs){(!(q.v>=0)?$('corrQty'):$('corrReason')).focus();return;}const pid=S.child.id,list=(CORRECTIONS[pid]||[]).concat({qtyK:q.v,kind:$('corrKind').value,reason:rs,by:S.demoBy,at:now()});
+    saveNote('C',pid,list,'quantity correction ('+$('corrKind').value+')').then(()=>{CORRECTIONS[pid]=list;render();drawChild();}).catch(e=>HOST.notice('Not saved. '+e.message));return;}
+  const h=e.target.closest('th[data-sort]'); if(h){const k=h.dataset.sort;S.dir=S.sort===k?-S.dir:1;S.sort=k;render();return;}
+  const r=e.target.closest('tr[data-row]'); if(r){const k=r.dataset.row,g=e.target.closest('td[data-go]');if(g&&g.classList.contains('f9lk')){openChild({type:'truck',key:k,focus:g.dataset.go});return;}S.sel=S.sel===k?null:k;ROOT.querySelectorAll('tr[data-row]').forEach(t=>t.classList.toggle('f9sel',t.dataset.row===S.sel));return;}
+  const pr=e.target.closest('tr[data-purchase]'); if(pr){const k=pr.dataset.purchase;S.selP=S.selP===k?null:k;ROOT.querySelectorAll('tr[data-purchase]').forEach(t=>t.classList.toggle('f9sel',t.dataset.purchase===S.selP));return;}
+});
+ROOT.addEventListener('change',e=>{const id=fid(e.target);
+  if(id==='compare'){S.compare=e.target.value;if(S.sort==='delta'&&S.compare==='off'){S.sort='priority';S.dir=1;}render();}
+  if(id==='filter'){S.filter=e.target.value;render();}
+  if(id==='pfUnit')S.pf.unit=e.target.value; if(id==='pfProvider')S.pf.provider=e.target.value; if(id==='pfProduct')S.pf.product=e.target.value; if(id==='pfFlag')S.pf.flag=e.target.value;
+  if(id.startsWith('pf'))render();
+  if(id==='mUnit'){S.mUnit=e.target.value;render();}
+  if(['start','end'].includes(id)){const a=$('start').value,b=$('end').value;if(a&&b&&a<=b){S.p={start:a,end:b};render();drawChild();}else HOST.notice('The start date has to be on or before the end date.');}
+  if(['cs','ce'].includes(id)){const a=$('cs').value,b=$('ce').value;if(a&&b&&a<=b){S.cmp={start:a,end:b};render();}}
+});
+ROOT.addEventListener('input',e=>{if(fid(e.target)==='search'){S.q=e.target.value.toLowerCase().trim();render();}if(fid(e.target)==='note'||e.target.dataset.reason){S.dirty=true;$('savedMeta').textContent='Unsaved changes';}});
+onKey(e=>{
+  if(e.key==='Escape'){if(ROOT.querySelector('dialog[open]'))return;if(!$('printMenu').hidden){$('printMenu').hidden=true;return;}if(S.child)openChild(null);return;}     // closes the active details only
+  if(e.key==='Enter'&&e.target.matches('tr[data-row]'))openChild({type:'truck',key:e.target.dataset.row});if(e.key==='Enter'&&e.target.matches('tr[data-purchase]'))openChild({type:'purchase',id:e.target.dataset.purchase});});
+// movable child window
+(function(){const el=$('child'),hd=$('chead');let o=null;hd.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=el.getBoundingClientRect(),w=$('win').getBoundingClientRect();o={x:e.clientX-r.left,y:e.clientY-r.top,w};hd.setPointerCapture(e.pointerId);});
+  hd.addEventListener('pointermove',e=>{if(!o)return;el.style.left=Math.max(0,Math.min(o.w.width-80,e.clientX-o.w.left-o.x))+'px';el.style.top=Math.max(28,Math.min(o.w.height-40,e.clientY-o.w.top-o.y))+'px';el.style.right='auto';el.dataset.moved=1;});
+  hd.addEventListener('pointerup',()=>o=null);})();
+
+/* ============================ PCS STORAGE (the company's shared fuel data) ============================
+   The Fuel window keeps no database of its own. Records live in the same company fuel store the Fuel Purchases
+   window has always used, so the existing PCS save, offline queue, version checks and merge rules apply unchanged.
+   New lists (one record per id, so two people changing different records never overwrite each other):
+     wk<year>  weekly fuel report summaries      led<year>  imported / hand-entered purchase lines
+     mil<year> imported / hand-entered mileage   fbatches   import files (name, size, fingerprint)
+     fnotes    explanations, verifications, quantity corrections        flog  who changed what
+   'purchases' and 'mileage' (the records entered in PCS before) are read as they are and never rewritten here.
+   Nothing is ever removed from a list: an undo marks records void. */
+const PERM={get write(){return !!HOST.canWrite();}};
+const YEARED={purchases:'led',mileage:'mil',summaries:'wk'}, FLAT={batches:'fbatches',notes:'fnotes',audit:'flog'};
+const nowIso=()=>new Date().toISOString();
+const yearOf=r=>String((r.period&&r.period.end)||r.date||(r.span&&r.span.end)||nowIso()).slice(0,4);
+let LASTRAW=null, LASTVEH='';
+const Store={mode:'pcs',failNext:false,
+  /* ops: [{s:store, put:record}] – written together with one history entry in a single save, or not at all */
+  commit(ops,auditEntry){
+    if(!PERM.write) return Promise.reject(new Error('You do not have permission to change fuel data.'));
+    const entry=auditEntry?{id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),...auditEntry,by:S.demoBy,at:nowIso()}:null;
+    try{
+      if(Store.failNext){Store.failNext=false;throw new Error('The save did not go through – nothing was written.');}
+      const o=HOST.read(), arr=k=>Array.isArray(o[k])?o[k]:(o[k]=[]);
+      ops.forEach(op=>{
+        if(!('put' in op)||op.s==='vehicles') return;                       /* nothing is deleted; trucks are never created here */
+        const rec=op.s==='notes'?{id:op.put.k,v:op.put.v}:op.put;
+        if(rec.batch==='pcs-live') return;                                  /* records entered in PCS are changed only in their own form */
+        const k=YEARED[op.s]?YEARED[op.s]+yearOf(rec):FLAT[op.s]; if(!k) throw new Error('Unknown fuel list: '+op.s);
+        const a=arr(k), i=a.findIndex(x=>x&&x.id===rec.id), clean=JSON.parse(JSON.stringify(rec));
+        if(i>=0)a[i]=clean; else a.push(clean);
+      });
+      if(entry) arr('flog').push(JSON.parse(JSON.stringify(entry)));
+      HOST.write(o);                                                        /* throws when this computer cannot store it */
+      LASTRAW=HOST.raw();
+    }catch(e){return Promise.reject(e);}
+    if(entry)AUDIT.push(entry);
+    return Promise.resolve(entry);
+  }};
+function clearMemory(){[VEHICLES,PURCHASES,MILEAGE,SUMMARIES,BATCHES,AUDIT].forEach(a=>a.length=0);[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}
+function loadAll(){
+  clearMemory(); const o=HOST.read(); LASTRAW=HOST.raw();
+  VEHICLES.push(...HOST.vehicles()); LASTVEH=JSON.stringify(VEHICLES);
+  const ys=p=>Object.keys(o).filter(k=>k.length===p.length+4&&k.indexOf(p)===0&&/^\d{4}$/.test(k.slice(p.length))).sort().flatMap(k=>Array.isArray(o[k])?o[k]:[]);
+  const own=x=>{const y={...x},v=vehicleByUnit(y.unitRaw);y.vehicleId=v?v.id:null;return y;};   /* truck identity always comes from the PCS truck list as it is now */
+  PURCHASES.push(...(Array.isArray(o.purchases)?o.purchases:[]).map(fromLivePurchase),...ys('led').map(own).sort((a,b)=>(a.seq||0)-(b.seq||0)));
+  MILEAGE.push(...(Array.isArray(o.mileage)?o.mileage:[]).map(fromLiveMileage),...ys('mil').map(own));
+  SUMMARIES.push(...ys('wk').map(x=>({...x})).sort((a,b)=>a.at<b.at?-1:1));
+  BATCHES.push(...(Array.isArray(o.fbatches)?o.fbatches:[]).map(b=>({...b})).sort((a,b)=>a.at<b.at?-1:1));
+  AUDIT.push(...(Array.isArray(o.flog)?o.flog:[]));
+  (Array.isArray(o.fnotes)?o.fnotes:[]).forEach(x=>{if(!x||typeof x.id!=='string')return;const t=x.id[0],k=x.id.slice(2);(t==='E'?EXPLANATIONS:t==='V'?VERIFIED:CORRECTIONS)[k]=x.v;});
+  SEQ=PURCHASES.reduce((m,x)=>Math.max(m,x.seq||0),1000)+1;
+}
+const latestWeek=()=>{const dates=[...PURCHASES.filter(live).map(x=>x.date),...MILEAGE.filter(live).map(x=>x.date),...SUMMARIES.filter(s=>s.status==='approved').map(s=>s.period.start)].filter(Boolean).sort();return weekOf(dates[dates.length-1]||iso(new Date()));};
+/* re-read after someone else's change arrived or a record was edited elsewhere in PCS; the view (period, tab, filters,
+   selection, open details, scroll position) is kept. Nothing is redrawn when nothing changed. */
+function reload(force){
+  const veh=JSON.stringify(HOST.vehicles());
+  if(!force&&HOST.raw()===LASTRAW&&veh===LASTVEH) return false;
+  if(S.dirty&&!force) return false;                                         /* never redraw under an explanation that is being typed */
+  S.demoBy=HOST.user(); loadAll(); render(); drawChild(); return true;
+}
+let PREFRAW='';
+function savePrefs(){const o={p:S.p,mode:S.mode,compare:S.compare,cmp:S.cmp,hid:S.hid,cw:S.cw,tab:S.tab},r=JSON.stringify(o);if(r===PREFRAW)return;PREFRAW=r;HOST.savePrefs(o);}
+/* non-dimming pop-ups that belong to the Fuel window */
+function dlgOpen(d){if(!d.open)d.show();const f=d.querySelector('input,select,textarea,button.primary');if(f)try{f.focus({preventScroll:true});}catch(e){}}
+function printDoc(sheet){const d=__d;if(!d)return;
+  const body=sheet?sheetBody(d).replace(/<div class="row sheetactions"[\s\S]*?<\/div>/,''):`<div class="printhead">${esc($('printHead').textContent)}</div>${$('top').innerHTML}<div class="gridwrap" id="fa9-gridwrap">${$('gridwrap').innerHTML}</div>`;
+  HOST.print('Fuel · '+label(S.p)+', '+D(S.p.end).getUTCFullYear(),`<div class="fa9 fa9-print${sheet?' print-sheet':''}" data-orient="landscape"><div class="win">${body}</div></div>`);}
+
+let SEQ=1001;
+/* per-record saves of user input: nothing else is rewritten */
+const saveNote=(type,key,value,what)=>Store.commit([{s:'notes',put:{k:type+'|'+key,v:value}}],{action:what,key,value});
+
+/* ============================ FILE READERS (pure functions; nothing is saved here) ============================
+   CSV and .xlsx are read with the browser's own features. PDF text is read with the same pdf.js version the live app
+   already loads. Files are read locally in the browser – nothing is uploaded or sent to any outside service. */
+function decToInt(raw,scale){            // "$1,234.56" -> {v:123456}; blank/dash -> {v:null}; unreadable -> {v:null,bad:true}
+  let s=String(raw??'').trim(); if(s===''||/^[-–—]$/.test(s)) return {v:null};
+  let neg=false; if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1);} s=s.replace(/[$,\s]|usd|gal(lons)?|mi(les)?$/gi,'');
+  if(/^[-−]/.test(s)){neg=!neg;s=s.slice(1);} if(/-$/.test(s)){neg=!neg;s=s.slice(0,-1);}
+  if(/^\d*\.?\d+e[-+]?\d+$/i.test(s)) s=Number(s).toFixed(scale+2);
+  if(!/^\d*\.?\d*$/.test(s)||s===''||s==='.') return {v:null,bad:true};
+  let [a,b='']=s.split('.'); const extra=b.slice(scale); b=(b+'0'.repeat(scale)).slice(0,scale);
+  let v=Number(a||'0')*10**scale+Number(b||'0'), rounded=false; if(/[1-9]/.test(extra)){rounded=true;if(Number(extra[0])>=5)v+=1;}
+  return {v:neg?-v:v,rounded};
+}
+const numOrNull=raw=>{const r=decToInt(raw,4);return r.v==null?r:{v:r.v/1e4};};
+const MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const p2=x=>String(x).padStart(2,'0');
+function tzDate(d){ // absolute instant -> date and time in the reporting time zone
+  const f=new Intl.DateTimeFormat('en-CA',{timeZone:REPORT_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d).reduce((o,p)=>(o[p.type]=p.value,o),{});
+  return {date:`${f.year}-${f.month}-${f.day}`,time:`${f.hour==='24'?'00':f.hour}:${f.minute}`,tz:true};}
+function parseDate(raw){                 // -> {date:'YYYY-MM-DD',time:'HH:MM'|''} or null. Plain dates are taken as written (reporting time zone).
+  const s=String(raw??'').trim(); if(!s) return null; let m;
+  const ok=(y,mo,d,h,mi,ap)=>{y=+y;mo=+mo;d=+d;if(y<100)y+=2000;if(!(mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100))return null;const t=new Date(Date.UTC(y,mo-1,d));if(t.getUTCDate()!==d)return null;
+    let time='';if(h!=null&&h!==''){h=+h;if(ap){if(/p/i.test(ap)&&h<12)h+=12;if(/a/i.test(ap)&&h===12)h=0;}if(h>23||+mi>59)return null;time=p2(h)+':'+p2(mi);}return{date:`${y}-${p2(mo)}-${p2(d)}`,time};};
+  if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/.exec(s)){
+    if(m[6]){const d=new Date(`${m[1]}-${p2(m[2])}-${p2(m[3])}T${p2(m[4])}:${m[5]}:00${m[6]==='Z'?'Z':m[6].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2')}`);return isNaN(d)?null:tzDate(d);}
+    return ok(m[1],m[2],m[3],m[4],m[5]);}
+  if(m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]\.?M\.?)?)?$/i.exec(s)){let a=+m[1],b=+m[2];if(a>12&&b<=12)[a,b]=[b,a];return ok(m[3],a,b,m[4],m[5],m[6]);}
+  if(m=/^(\d{1,2})[ \-]([A-Za-z]{3})[a-z]*[ \-,]+(\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s)){const mo=MONTHS[m[2].toLowerCase()];return mo?ok(m[3],mo,m[1],m[4],m[5]):null;}
+  if(m=/^([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})(?:[ T,]+(\d{1,2}):(\d{2})\s*([AP]M)?)?/i.exec(s)){const mo=MONTHS[m[1].toLowerCase()];return mo?ok(m[3],mo,m[2],m[4],m[5],m[6]):null;}
+  return null;
+}
+function parseCSV(text){
+  text=text.replace(/^﻿/,''); const head=text.split(/\r?\n/).slice(0,10).join('\n');
+  const delim=[',',';','\t','|'].map(d=>[d,head.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cur='',q=false,line=1,start=1;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else{if(c==='\n')line++;cur+=c;}}
+    else if(c==='"'&&cur==='')q=true; else if(c===delim){row.push(cur);cur='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';rows.push({n:start,c:row});row=[];line++;start=line;}
+    else cur+=c;}
+  if(cur!==''||row.length){row.push(cur);rows.push({n:start,c:row});}
+  return {sheets:[{name:'CSV',rows:rows.filter(r=>r.c.some(c=>String(c).trim()!==''))}],unterminated:q};
+}
+async function inflateRaw(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('This is not a valid .xlsx file. Old .xls files have to be saved as .xlsx or CSV first.');
+  const cnt=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const files={};
+  for(let i=0;i<cnt;i++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),el=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    const name=td.decode(u8.subarray(o+46,o+46+nl)),st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);files[name]={method,data:u8.subarray(st,st+cs)};o+=46+nl+el+cl;}
+  return {names:Object.keys(files),async text(name){const f=files[name];if(!f)return null;return td.decode(f.method===0?f.data:await inflateRaw(f.data));}};
+}
+async function readXLSX(buf){
+  const z=await unzip(buf),P=s=>new DOMParser().parseFromString(s,'application/xml'),wbx=await z.text('xl/workbook.xml');
+  if(!wbx)throw new Error('This file is not an Excel .xlsx workbook.');
+  const wb=P(wbx),rels=P(await z.text('xl/_rels/workbook.xml.rels')||'<r/>'),pr=wb.getElementsByTagName('workbookPr')[0],d1904=!!pr&&/^(1|true)$/.test(pr.getAttribute('date1904')||'');
+  const ss=[];const sst=await z.text('xl/sharedStrings.xml');if(sst)[...P(sst).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  const dateXf=[];const sty=await z.text('xl/styles.xml');
+  if(sty){const sd=P(sty),custom={};[...sd.getElementsByTagName('numFmt')].forEach(f=>custom[f.getAttribute('numFmtId')]=f.getAttribute('formatCode')||'');
+    const xfs=sd.getElementsByTagName('cellXfs')[0];if(xfs)[...xfs.getElementsByTagName('xf')].forEach(x=>{const id=+x.getAttribute('numFmtId');const code=custom[id];
+      dateXf.push((id>=14&&id<=22)||(id>=27&&id<=36)||(id>=45&&id<=47)||(id>=50&&id<=58)||(!!code&&/[dmyhs]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g,''))&&!/general/i.test(code)));});}
+  const serial=v=>{const ms=Date.UTC(1899,11,30)+Math.round((+v+(d1904?1462:0))*864e5),d=new Date(ms),t=p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());return d.toISOString().slice(0,10)+(t!=='00:00'?' '+t:'');};
+  const colIx=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1;};
+  const sheets=[];
+  for(const sh of [...wb.getElementsByTagName('sheet')]){
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rel=[...rels.getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===rid);if(!rel)continue;
+    let target=rel.getAttribute('Target');target=target.startsWith('/')?target.slice(1):'xl/'+target;const xml=await z.text(target);if(!xml)continue;
+    const rows=[];let rn=0;
+    for(const r of [...P(xml).getElementsByTagName('row')]){rn=+r.getAttribute('r')||rn+1;const c=[];let ci=-1;
+      for(const cell of [...r.getElementsByTagName('c')]){const ref=cell.getAttribute('r');ci=ref?colIx(ref):ci+1;const t=cell.getAttribute('t'),vn=cell.getElementsByTagName('v')[0],v=vn?vn.textContent:'';let val='';
+        if(t==='s')val=ss[+v]??'';else if(t==='inlineStr')val=[...cell.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(t==='str'||t==='e')val=v;else if(t==='b')val=v==='1'?'TRUE':'FALSE';
+        else if(v!==''){val=dateXf[+cell.getAttribute('s')||0]&&isFinite(+v)?serial(v):String(Number(v));}
+        c[ci]=val;}
+      for(let i=0;i<c.length;i++)if(c[i]==null)c[i]='';
+      if(c.some(x=>String(x).trim()!==''))rows.push({n:rn,c});}
+    sheets.push({name:sh.getAttribute('name'),rows});
+  }
+  if(!sheets.length)throw new Error('No readable worksheet was found in this workbook.');
+  return {sheets};
+}
+/* PDF – same reader and version the live app loads. A scanned PDF has no text and cannot be read this way. */
+const PDFJS={lib:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-src="'+src+'"]'))return res();const s=document.createElement('script');s.src=src;s.dataset.src=src;
+  s.onload=res;s.onerror=()=>{s.remove();rej(new Error('The PDF reader could not be loaded (is this computer online?). Nothing was imported.'));};document.head.appendChild(s);});}
+async function pdfLines(buf){
+  await loadScript(PDFJS.worker);await loadScript(PDFJS.lib);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJS.worker;
+  const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise,lines=[];
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),by={};
+    tc.items.forEach(i=>{if(!i.str.trim())return;const y=Math.round(i.transform[5]);(by[y]=by[y]||[]).push({x:Math.round(i.transform[4]),w:Math.round(i.width),s:i.str.trim()});});
+    Object.keys(by).map(Number).sort((a,b)=>b-a).forEach(y=>lines.push({page:n,y,items:by[y].sort((a,b)=>a.x-b.x)}));}
+  if(!lines.length)throw new Error('This PDF has no readable text (it looks like a scan). Use the Excel/CSV export or Manual Entry.');
+  return {lines,pages:doc.numPages};
+}
+/* The company's weekly fuel report PDF: week title, UNIT/NAME/TOTAL MILAGE/TOTAL FUEL COST/QTY header, one line per truck,
+   and the yellow Retail/Discount/Discounted Price/Quantity block. Columns are located from the header positions. */
+const WK_TITLE=/^(\d{1,2})\/(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\s*,?\s*(\d{4})$/;
+function weeklyFromPdf(lines){
+  const blocks=[],RX=340;let cur=null,cols=null,noteFrom=1e9,pend=null,orphans=0;   /* RX: the yellow summary block starts right of the truck table */
+  lines.forEach((ln,idx)=>{const it=ln.items,first=it[0],t=WK_TITLE.exec(first.s);
+    if(t&&it.length<=2){const [,sm,sd,em,ed,yy]=t.map(Number),ys=sm>em?yy-1:yy;
+      cur={title:first.s,period:{start:`${ys}-${p2(sm)}-${p2(sd)}`,end:`${yy}-${p2(em)}-${p2(ed)}`},rows:[],blocks:[],page:ln.page,yearGuess:sm>em};blocks.push(cur);return;}
+    if(it.some(i=>/^UNIT$/i.test(i.s))&&it.some(i=>/^NAME$/i.test(i.s))){const H=it.filter(i=>i.x<RX);cols=H.map((h,j)=>({name:h.s.toUpperCase(),from:j?(H[j-1].x+h.x)/2:0}));
+      const mpg=H.find(h=>/^MPG$/i.test(h.s)),cd=cols.find(c=>/CONDITION/.test(c.name));if(!cd&&mpg)cols.push({name:'CONDITION',from:mpg.x+10.5});noteFrom=(cols.find(c=>/CONDITION/.test(c.name))||{from:1e9}).from+36;if(!it.some(i=>i.x>=RX))return;}
+    if(!cur){if(cols&&first.x<cols[1].from&&/^\d{2,8}$/.test(first.s))orphans++;return;}
+    const right=it.filter(i=>i.x>=RX);
+    if(right.some(i=>/^Retail Price$/i.test(i.s))){const lab=lines.slice(Math.max(0,idx-4),idx).filter(l=>l.page===ln.page&&l.y>ln.y&&l.y-ln.y<=9).flatMap(l=>l.items.filter(i=>i.x>=RX&&/^[A-Za-z][A-Za-z ]*$/.test(i.s)))[0];pend={label:lab?lab.s:'',y:ln.y,page:ln.page};}
+    else if(pend&&ln.page===pend.page&&pend.y-ln.y<=9&&right.filter(i=>/\d/.test(i.s)).length>=5){const v=right.filter(i=>/\d/.test(i.s)).map(i=>i.s);
+      cur.blocks.push({label:pend.label,raw:{'Retail Price':v[0],'Discount':v[1],'Discounted Price':v[2],'DPPU':v[3],'Quantity':v[4],'Discount per gallon':v[5]||'','Discount %':v[6]||''}});pend=null;}
+    /* a truck row starts in the UNIT column; a unit cell that is not a plain number (two units, a typo) is still a row and is marked for checking – it is never dropped */
+    const L=it.filter(i=>i.x<RX);
+    if(cols&&first.x<cols[1].from&&(/^\d{2,8}$/.test(first.s)||L.length>=4&&L.slice(1).some(i=>/^\$?[\d,]+\.\d+$/.test(i.s)))){const raw={};
+      it.filter(i=>i.x<RX).forEach(i=>{let c=cols[0];cols.forEach(k=>{if(i.x>=k.from)c=k;});const key=i.x>=noteFrom?'NOTE':c.name;raw[key]=(raw[key]?raw[key]+' ':'')+i.s;});
+      cur.rows.push({page:ln.page,line:cur.rows.length+1,raw});}
+    else if(cols&&it.length===1&&cur.rows.length&&first.x>=cols[1].from&&first.x<(cols[3]||{from:1e9}).from&&/^[\d,]+\.\d+$/.test(first.s))cur.sheetTotal=first.s;
+  });
+  const pick=(raw,re)=>{const k=Object.keys(raw).find(k=>re.test(k));return k?raw[k]:'';};
+  blocks.forEach(b=>{b.rows=b.rows.map(r=>{const mi=numOrNull(pick(r.raw,/MIL/)),c=decToInt(pick(r.raw,/COST/),2),q=decToInt(pick(r.raw,/^QTY/),3),warn=[];
+      if(mi.bad)warn.push('mileage not readable');if(c.bad)warn.push('fuel cost not readable');if(q.bad)warn.push('quantity not readable');
+      if(!/^\d{2,8}$/.test(r.raw.UNIT||''))warn.push('unit "'+(r.raw.UNIT||'')+'" is not a plain unit number – check');if(c.rounded)warn.push('fuel cost has more than 2 decimals – stored to the cent, original kept');
+      if(c.v==null&&!c.bad)warn.push('fuel cost empty');if(q.v==null&&!q.bad)warn.push('quantity empty');if(mi.v==null&&!mi.bad)warn.push('mileage empty');
+      return {unitRaw:r.raw.UNIT,name:r.raw.NAME||'',mi:mi.v,costC:c.v,qtyK:q.v,note:r.raw.NOTE||'',raw:r.raw,line:r.line,page:r.page,warn};});
+    b.blocks=b.blocks.map(x=>({source:x.label?x.label.toUpperCase()==='EFS'?'EFS':x.label[0].toUpperCase()+x.label.slice(1).toLowerCase():COMBINED,retailC:decToInt(x.raw['Retail Price'],2).v,discC:decToInt(x.raw['Discount'],2).v,
+      billedC:decToInt(x.raw['Discounted Price'],2).v,qtyK:decToInt(x.raw['Quantity'],3).v,feeC:null,raw:x.raw}));
+    /* the sheet sometimes repeats the same block off to the side: identical figures are kept once (a labelled copy wins) */
+    const sig=x=>[x.retailC,x.discC,x.billedC,x.qtyK].join('|'),uniq=[];b.blocks.forEach(x=>{const i=uniq.findIndex(u=>sig(u)===sig(x));if(i<0)uniq.push(x);else{b.repeated=(b.repeated||0)+1;if(uniq[i].source===COMBINED&&x.source!==COMBINED)uniq[i]=x;}});b.blocks=uniq;
+
+    const seen={};b.rows.forEach(r=>{seen[r.unitRaw]=(seen[r.unitRaw]||0)+1;});b.dupUnits=Object.keys(seen).filter(k=>seen[k]>1);});
+  const out=blocks.filter(b=>b.rows.length),sigs={};
+  out.forEach(b=>b.blocks.forEach(x=>{const k=[x.source,x.retailC,x.discC,x.billedC,x.qtyK].join('|');if(sigs[k]){b.sameAs=(b.sameAs||[]).concat(x.source+' block has the same figures as week '+sigs[k]);}else sigs[k]=b.title;}));
+  out.orphans=orphans;return out;
+}
+/* Any other PDF with a header row: columns are located from the header positions, then it goes through the same
+   column-mapping and review steps as a spreadsheet. Cells that sit on a column edge are marked for checking. */
+function tableFromPdf(lines,allSyn){
+  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();let best=-1,score=2;
+  lines.forEach((l,i)=>{const sc=l.items.filter(it=>allSyn.has(norm(it.s))).length;if(sc>score){score=sc;best=i;}});
+  if(best<0)return null;
+  /* header cells may wrap over two or three lines ("Net" above "Amount"): text lines right next to the header line are joined per column */
+  const B=lines[best],band=lines.map((l,i)=>({l,i})).filter(({l})=>l.page===B.page&&Math.abs(l.y-B.y)<=16&&l.items.every(it=>!/\d/.test(it.s))),bi=new Set(band.map(x=>x.i)),H=[];
+  band.sort((a,b)=>b.l.y-a.l.y).forEach(({l})=>l.items.forEach(it=>{const c=H.find(c=>Math.abs(c.x-it.x)<6||Math.min(c.x+c.w,it.x+it.w)-Math.max(c.x,it.x)>Math.min(c.w,it.w)/2);if(c){c.s+=' '+it.s;c.w=Math.max(c.x+c.w,it.x+it.w)-Math.min(c.x,it.x);c.x=Math.min(c.x,it.x);}else H.push({x:it.x,w:it.w,s:it.s});}));
+  H.sort((a,b)=>a.x-b.x);const cols=H.map((h,j)=>({from:j?(H[j-1].x+H[j-1].w+h.x)/2:0})),htxt=B.items.map(h=>h.s).join('|'),last=Math.max(...bi);
+  const rows=[{n:0,c:H.map(h=>h.s)}];
+  lines.slice(last+1).forEach((l,i)=>{if(l.items.map(x=>x.s).join('|')===htxt)return;const c=H.map(()=>'');let edge=false;
+    l.items.forEach(it=>{let k=0;cols.forEach((col,j)=>{if(it.x+it.w/2>=col.from)k=j;});if(cols[k+1]&&Math.abs(it.x+it.w-cols[k+1].from)<2)edge=true;if(c[k])edge=true;c[k]=(c[k]?c[k]+' ':'')+it.s;});
+    rows.push({n:i+1,c,page:l.page,edge});});
+  return {sheets:[{name:'PDF table',rows}]};
+}
+
+/* ============================ IMPORT + MANUAL ENTRY ============================
+   read file -> choose columns -> review (counts, totals, errors, duplicates, unmatched units) -> confirm -> one atomic save.
+   Nothing is saved before the explicit Confirm. The original file and every original cell value are kept with the batch. */
+const FIELDS={
+  purchases:[['date','Date',1],['time','Time'],['txn','Transaction ID'],['unit','Unit / truck'],['card','Card'],['driver','Driver'],['product','Product'],['qty','Quantity (gal)',1],['ppg','Price per gallon'],
+    ['retail','Retail amount'],['discount','Discount amount'],['fees','Fees'],['billed','Billed / net amount'],['vendor','Vendor / location'],['city','City'],['state','State'],['odometer','Odometer']],
+  mileage:[['date','Date'],['unit','Unit / truck',1],['driver','Driver'],['state','State'],['miles','Miles',1]],
+  weekly:[['unit','Unit',1],['name','Name'],['miles','Total mileage'],['cost','Total fuel cost'],['qty','QTY (gal)']]};
+const SYN={date:['date','transaction date','trans date','tran date','purchase date','posted date','date time','transaction date time','fuel date','trip date'],time:['time','transaction time','trans time','tran time'],
+  txn:['transaction id','transaction number','transaction no','trans id','tran id','transaction','invoice','invoice number','reference','reference number','ref','ref number','control number','ticket'],
+  unit:['unit','unit number','unit no','truck','truck number','vehicle','vehicle number','vehicle name','vehicle id','tractor','equipment'],card:['card','card number','card no','card num'],driver:['driver','driver name'],
+  product:['product','product description','product name','item','item description','fuel type','category','product code','description'],qty:['quantity','qty','gallons','gal','volume','units','fuel quantity'],
+  ppg:['price','unit price','ppu','ppg','price per gallon','retail ppu','price per unit'],retail:['retail','retail amount','retail total','retail price','gross','gross amount','amount before discount','total retail'],
+  discount:['discount','discount amount','total discount','savings','rebate','discount total'],fees:['fee','fees','transaction fee','service fee','fee amount','total fees'],
+  /* "Total", "Total Amount", "Amount", "Cost" are NOT matched automatically: they can mean before or after discount, so the user chooses */
+  billed:['billed','billed amount','net','net amount','net total','amount due','discounted amount','discounted price','final amount','invoice amount'],
+  vendor:['vendor','location','location name','merchant','merchant name','truck stop','station','site','site name','fuel vendor','chain'],city:['city','location city'],state:['state','st','state prov','state province','jurisdiction','location state'],
+  odometer:['odometer','odo','hub','hubometer','odometer reading'],miles:['miles','distance','distance mi','total miles','state miles','mileage','total mileage','total milage','distance miles','miles driven'],
+  name:['name','driver','driver name'],cost:['total fuel cost','fuel cost','total cost','cost']};
+const ALLSYN=new Set(Object.values(SYN).flat());
+const normH=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function findHeader(rows,kind){let best=0,score=1;rows.slice(0,40).forEach((r,i)=>{const sc=r.c.filter(c=>ALLSYN.has(normH(c))).length;if(sc>score){score=sc;best=i;}});return score>1?best:-1;}
+function autoMap(header,kind){const map={},used=new Set(),H=header.map(normH);
+  FIELDS[kind].forEach(([f])=>{let pick=-1,rank=1e9;H.forEach((h,i)=>{if(used.has(i))return;let r=SYN[f].indexOf(h);if(r<0&&f==='unit'&&kind!=='purchases'&&h==='name')r=50;if(r>=0&&r<rank){rank=r;pick=i;}});map[f]=pick;if(pick>=0)used.add(pick);});return map;}
+const classify=label=>{const s=String(label||'').toLowerCase();return /credit|refund|reversal/.test(s)?'Credit':/\bdef\b|exhaust fluid/.test(s)?'DEF':/reefer|\brfr\b/.test(s)?'Reefer':/\bfee\b|fees/.test(s)?'Fee':/diesel|dsl|ulsd|#2|tractor fuel|\bfuel\b/.test(s)?'Diesel':'Other';};
+const PRODUCTS=['Diesel','DEF','Reefer','Fee','Credit','Other'];
+const IM={};
+function resetIM(tab){Object.assign(IM,{tab,step:'pick',kind:tab==='manual'?'m_purchase':'purchases',source:'',file:null,parsed:null,sheet:0,head:0,map:{},prodMap:{},defProduct:'',scope:'all',range:null,limit:false,confirmDates:false,addTrucks:false,res:null,weeks:null,sel:{},err:'',busy:false,done:null});}
+async function sha256(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return '';}}
+
+async function readChosenFile(file){
+  IM.err='';IM.busy=true;drawImport();
+  try{const buf=await file.arrayBuffer(),name=file.name.toLowerCase();IM.file=file;IM.hash=await sha256(buf);IM.weeks=null;IM.parsed=null;
+    if(name.endsWith('.pdf')){const {lines,pages}=await pdfLines(buf);IM.pdfPages=pages;const wk=weeklyFromPdf(lines);
+      if(wk.length){IM.weeks=wk;IM.kind='weekly';IM.sel={};IM.step='weeks';}
+      else{const t=tableFromPdf(lines,ALLSYN);if(!t)throw new Error('No table with a recognisable header row was found in this PDF. This statement layout is not supported yet – use the Excel/CSV export or Manual Entry, and send a sample so the layout can be added.');IM.parsed=t;IM.fromPdf=true;}}
+    else if(name.endsWith('.xlsx')||name.endsWith('.xlsm')){IM.parsed=await readXLSX(buf);}
+    else if(name.endsWith('.xls'))throw new Error('Old .xls files cannot be read. Open it in Excel and save as .xlsx or CSV.');
+    else{const p=parseCSV(new TextDecoder().decode(buf));if(p.unterminated)throw new Error('The CSV has an unclosed quotation mark, so rows cannot be separated safely. Nothing was imported.');IM.parsed=p;}
+    if(IM.parsed){if(!IM.parsed.sheets[0].rows.length)throw new Error('The file has no rows.');IM.sheet=0;setSheet();IM.step='map';}
+  }catch(e){IM.err=e.message||String(e);IM.step='pick';}
+  IM.busy=false;drawImport();
+}
+function setSheet(){const rows=IM.parsed.sheets[IM.sheet].rows;IM.head=Math.max(0,findHeader(rows,IM.kind));IM.header=rows[IM.head].c.map(c=>String(c));IM.map=autoMap(IM.header,IM.kind);IM.prodMap={};IM.res=null;}
+
+/* ---- review: every row gets a state; only rows in state "new" would be saved ---- */
+function buildPreview(){
+  const rows=IM.parsed.sheets[IM.sheet].rows.slice(IM.head+1),M=IM.map,get=(r,f)=>M[f]>=0?String(r.c[M[f]]??'').trim():'',out=[],occ={},kind=IM.kind,src=IM.source;
+  const existing=new Map((kind==='mileage'?MILEAGE:PURCHASES).map(x=>[x.id,x])),dupKeys=new Map();
+  if(kind==='purchases')PURCHASES.filter(live).forEach(x=>dupKeys.set([x.vehicleId||x.unitRaw,x.ts,x.product,x.qtyK,x.netC].join('|'),x.id));
+  rows.forEach(r=>{const o={n:r.n,raw:Object.fromEntries(IM.header.map((h,i)=>[h||('Column '+(i+1)),String(r.c[i]??'')])),errs:[],warns:[],bad:{},state:'new'};out.push(o);
+    const text=r.c.join(' ');if(r.edge)o.warns.push('PDF cell sits on a column edge – check the values');
+    const mark=(f,msg)=>{o.errs.push(msg);o.bad[f]=1;};
+    if(kind!=='weekly'){const fc=r.c.map(c=>String(c).trim()).find(Boolean)||'';if(/^(grand\s+)?(sub\s*)?totals?\b/i.test(fc)){o.state='skipped';o.why='total line';return;}}
+    if(kind==='weekly'){const unit=get(r,'unit');if(!/^\w[\w-]*$/.test(unit)||/total/i.test(text)&&!/^\d/.test(unit)){o.state='skipped';o.why='not a truck row';return;}
+      const mi=numOrNull(get(r,'miles')),c=decToInt(get(r,'cost'),2),q=decToInt(get(r,'qty'),3);if(mi.bad)o.warns.push('mileage not readable'),o.bad.miles=1;if(c.bad)o.warns.push('fuel cost not readable'),o.bad.cost=1;if(q.bad)o.warns.push('quantity not readable'),o.bad.qty=1;
+      o.rec={unitRaw:unit,name:get(r,'name'),mi:mi.v,costC:c.v,qtyK:q.v,raw:o.raw,line:r.n,warn:o.warns.slice()};return;}
+    const dRaw=get(r,'date'),d=dRaw?parseDate(dRaw):null;
+    if(kind==='purchases'||M.date>=0){if(!dRaw){if(/total|subtotal|summary|count/i.test(text)||r.c.filter(c=>String(c).trim()).length<=3){o.state='skipped';o.why='total or blank line';return;}mark('date','date is missing');}else if(!d)mark('date','date "'+dRaw+'" is not readable');}
+    const unit=get(r,'unit'),card=get(r,'card');
+    if(kind==='mileage'){const mi=numOrNull(get(r,'miles'));if(!unit){if(/total|summary/i.test(text)){o.state='skipped';o.why='total line';return;}mark('unit','unit is missing');}
+      if(mi.v==null)mark('miles',mi.bad?'miles "'+get(r,'miles')+'" is not a number':'miles are missing');else if(mi.v<0)mark('miles','miles are negative');
+      if(o.errs.length){o.state='error';return;}
+      const v=vehicleByUnit(unit),date=d?d.date:IM.range.start,key=[src,d?date:IM.range.start+'..'+IM.range.end,normUnit(unit),get(r,'state').toUpperCase(),mi.v].join('|');occ[key]=(occ[key]||0)+1;
+      o.rec={id:'M|'+key+'|'+occ[key],batch:'',line:r.n,date,unitRaw:unit,vehicleId:v?v.id:null,driver:get(r,'driver'),state:get(r,'state').toUpperCase().slice(0,2),miles:mi.v,provider:src,raw:o.raw};if(!d)o.rec.span={...IM.range};
+      if(!v)o.unmatched=1;}
+    else{
+      if(!unit&&!card)mark('unit','no unit or card number');
+      const q=decToInt(get(r,'qty'),3),ppg=numOrNull(get(r,'ppg')),ret=decToInt(get(r,'retail'),2),dis=decToInt(get(r,'discount'),2),fee=decToInt(get(r,'fees'),2),bil=decToInt(get(r,'billed'),2);
+      if(q.bad)mark('qty','quantity "'+get(r,'qty')+'" is not a number');if(ret.bad)mark('retail','retail amount is not a number');if(dis.bad)mark('discount','discount is not a number');if(fee.bad)mark('fees','fee is not a number');if(bil.bad)mark('billed','billed amount is not a number');
+      const pLabel=M.product>=0?get(r,'product'):'',pClass=M.product>=0?(IM.prodMap[pLabel]||classify(pLabel)):IM.defProduct;
+      if(!pClass)mark('product','product is not set');
+      let qtyK=q.v,retailC=ret.v,retailCalc=false,discC=dis.v==null?null:Math.abs(dis.v),feeC=fee.v,netC=bil.v,netCalc=false;
+      if(retailC==null&&ppg.v!=null&&qtyK!=null){retailC=Math.round(ppg.v*qtyK/10);retailCalc=true;}
+      if(netC==null&&!bil.bad){if(retailC!=null){netC=retailC-(discC||0)+(feeC||0);netCalc=true;o.warns.push('no billed amount on this line – calculated from retail − discount'+(feeC!=null?' + fees':''));}else mark('billed','no billed or retail amount');}
+      if(qtyK==null&&!q.bad){if(['Diesel','DEF','Reefer'].includes(pClass))mark('qty','quantity is missing');else qtyK=0;}
+      if(qtyK<0)mark('qty','quantity is negative');
+      if(q.rounded)o.warns.push('quantity has more than 3 decimals – stored to 0.001 gal, original kept');
+      if(o.errs.length){o.state='error';return;}
+      const credit=pClass==='Credit'||netC<0,product=pClass==='Credit'?(classify(pLabel.replace(/credit|refund|reversal/gi,''))==='Other'?'Other':classify(pLabel.replace(/credit|refund|reversal/gi,''))):pClass;
+      const v=(unit&&vehicleByUnit(unit))||(card&&VEHICLES.find(x=>x.card&&x.card===card))||null,time=get(r,'time')?((parseDate('2000-01-01 '+get(r,'time'))||{}).time||''):d.time,ts=d.date+(time?'T'+time:''),txn=get(r,'txn');
+      const key=txn?[src,txn].join('|'):[src,ts,card||normUnit(unit),product,qtyK,netC].join('|');occ[key]=(occ[key]||0)+1;
+      if(txn&&occ[key]>1)o.warns.push('transaction ID '+txn+' appears more than once in this file');
+      o.rec={id:'P|'+key+(txn&&occ[key]===1?'':'|'+occ[key]),txn,batch:'',line:r.n,ts,date:d.date,card,unitRaw:unit||card,vehicleId:v?v.id:null,driver:get(r,'driver'),state:get(r,'state').toUpperCase().slice(0,2),product,productRaw:pLabel,credit,
+        qtyK,retailC,retailCalc,discC,feeC,netC,netCalc,vendor:[get(r,'vendor'),get(r,'city')].filter(Boolean).join(' – '),odometer:(numOrNull(get(r,'odometer')).v)??null,provider:src,raw:o.raw};
+      if(!v)o.unmatched=1;
+      const dk=[o.rec.vehicleId||o.rec.unitRaw,ts,product,qtyK,netC].join('|');if(!credit){if(dupKeys.has(dk)&&dupKeys.get(dk)!==o.rec.id){o.dup=1;o.warns.push('possible duplicate of another line (same unit, time, quantity and amount)');}else dupKeys.set(dk,o.rec.id);}
+      if(IM.scope==='diesel'&&product!=='Diesel'){o.state='scope';o.why='not diesel (outside chosen scope)';return;}
+    }
+    const ex=existing.get(o.rec.id);if(ex&&!ex.void){o.state='existing';o.why='already imported';return;}
+    if(IM.limit&&d&&IM.range&&(d.date<IM.range.start||d.date>IM.range.end)){o.state='outside';o.why='outside the confirmed dates';}
+  });
+  const ok=out.filter(o=>o.state==='new'),cnt=s=>out.filter(o=>o.state===s).length,dates=out.filter(o=>o.rec&&o.rec.date&&!o.rec.span&&o.state!=='error').map(o=>o.rec.date).sort();
+  const res={rows:out,ok,kind,detected:dates.length?{start:dates[0],end:dates[dates.length-1]}:null,
+    counts:{read:out.length,new:ok.length,existing:cnt('existing'),errors:cnt('error'),skipped:cnt('skipped'),scope:cnt('scope'),outside:cnt('outside'),dup:ok.filter(o=>o.dup).length,unmatched:ok.filter(o=>o.unmatched).length,warn:ok.filter(o=>o.warns.length).length},
+    newUnits:[...new Map(ok.filter(o=>o.unmatched||kind==='weekly'&&!vehicleByUnit(o.rec.unitRaw)).map(o=>[normUnit(o.rec.unitRaw),{unit:o.rec.unitRaw,driver:o.rec.driver||o.rec.name||''}])).values()].filter(u=>u.unit)};
+  if(kind==='purchases'){const dz=ok.filter(o=>o.rec.product==='Diesel');res.totals={billedC:sum(ok,o=>o.rec.netC),dieselC:sum(dz,o=>o.rec.netC),dieselK:sum(dz,o=>o.rec.qtyK),retailC:nsum(dz.map(o=>o.rec),r=>r.retailC),discC:nsum(dz.map(o=>o.rec),r=>r.discC),
+      byProduct:PRODUCTS.map(p=>[p,ok.filter(o=>(o.rec.credit?'Credit':o.rec.product)===p)]).filter(x=>x[1].length).map(([p,a])=>({p,n:a.length,netC:sum(a,o=>o.rec.netC),qtyK:sum(a,o=>o.rec.qtyK)})),calc:ok.filter(o=>o.rec.netCalc).length};}
+  else if(kind==='mileage')res.totals={miles:sum(ok,o=>o.rec.miles),units:new Set(ok.map(o=>normUnit(o.rec.unitRaw))).size};
+  else res.totals={miles:sum(ok,o=>o.rec.mi),costC:sum(ok,o=>o.rec.costC),qtyK:sum(ok,o=>o.rec.qtyK)};
+  return res;
+}
+const testTruckOps=()=>[];   /* the Fuel window never creates trucks: the PCS truck list is the only truck list */
+const weeklyId=(src,p,rows,blocks)=>{let h=7;const s=JSON.stringify([rows.map(r=>[r.unitRaw,r.mi,r.costC,r.qtyK]),blocks.map(b=>[b.source,b.retailC,b.discC,b.billedC,b.qtyK])]);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return ['W',src,p.start,p.end,h.toString(36)].join('|');};
+function supersedeOps(kind,source,period,exceptId){return SUMMARIES.filter(s=>s.status==='approved'&&s.kind===kind&&s.id!==exceptId&&overlaps(s.period,period)&&(kind==='weekly'||s.source===source)).map(s=>({...s,status:'superseded',supersededAt:nowIso()}));}
+async function commitImport(){
+  const stamp=nowIso(),batch={id:'B'+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:IM.file?IM.file.name:'',size:IM.file?IM.file.size:0,sha256:IM.hash||'',blob:null,source:IM.source,kind:IM.kind,mapping:IM.weeks?null:Object.fromEntries(Object.entries(IM.map).filter(e=>e[1]>=0).map(([f,i])=>[f,IM.header[i]])),
+    range:IM.range,by:S.demoBy,at:stamp}, ops=[], mem={v:[],p:[],m:[],s:[],sup:[]};
+  if(IM.weeks){const picked=IM.weeks.filter((b,i)=>IM.sel[i]&&b.state!=='existing');
+    picked.forEach(b=>{const rec={id:b.id,kind:'weekly',source:IM.source,period:b.period,status:'approved',rows:b.rows,blocks:b.blocks,sheetTotal:b.sheetTotal||'',batch:batch.id,by:S.demoBy,at:stamp};mem.s.push(rec);mem.sup.push(...supersedeOps('weekly',IM.source,b.period,b.id));});
+    if(IM.addTrucks)mem.v=testTruckOps([...new Map(picked.flatMap(b=>b.rows).map(r=>[normUnit(r.unitRaw),{unit:r.unitRaw,driver:r.name}])).values()]);
+    batch.counts={weeks:picked.length,rows:sum(picked,b=>b.rows.length)};batch.range={start:picked.map(b=>b.period.start).sort()[0],end:picked.map(b=>b.period.end).sort().pop()};}
+  else{const R=IM.res;batch.counts=R.counts;batch.totals=R.totals&&{...R.totals,byProduct:undefined};
+    if(IM.addTrucks)mem.v=testTruckOps(R.newUnits);
+    const vOf=u=>vehicleByUnit(u)||mem.v.find(v=>normUnit(v.unit)===normUnit(u))||null;
+    if(IM.kind==='weekly'){const rows=R.ok.map(o=>o.rec),rec={id:weeklyId(IM.source,IM.range,rows,[]),kind:'weekly',source:IM.source,period:{...IM.range},status:'approved',rows,blocks:[],batch:batch.id,by:S.demoBy,at:stamp};
+      if(SUMMARIES.some(s=>s.id===rec.id&&s.status==='approved'))throw new Error('This weekly summary is already imported for the same period with the same values.');mem.s.push(rec);mem.sup.push(...supersedeOps('weekly',IM.source,rec.period,rec.id));}
+    else R.ok.forEach(o=>{const rec={...o.rec,batch:batch.id,batchName:batch.name,by:S.demoBy,at:stamp};if(!rec.vehicleId){const v=vOf(rec.unitRaw);if(v)rec.vehicleId=v.id;}if(IM.kind==='purchases'){rec.seq=SEQ+mem.p.length;mem.p.push(rec);}else mem.m.push(rec);});}
+  // unmatched lines already in the ledger are matched when their unit joins the TEST truck list (identity only – no amount changes)
+  const rematch=mem.v.length?[...PURCHASES,...MILEAGE].filter(x=>!x.vehicleId&&mem.v.some(v=>normUnit(v.unit)===normUnit(x.unitRaw))).map(x=>({rec:x,vid:mem.v.find(v=>normUnit(v.unit)===normUnit(x.unitRaw)).id})):[];
+  mem.v.forEach(v=>ops.push({s:'vehicles',put:v}));mem.p.forEach(r=>ops.push({s:'purchases',put:r}));mem.m.forEach(r=>ops.push({s:'mileage',put:r}));mem.s.forEach(r=>ops.push({s:'summaries',put:r}));mem.sup.forEach(r=>ops.push({s:'summaries',put:r}));
+  rematch.forEach(x=>ops.push({s:PURCHASES.includes(x.rec)?'purchases':'mileage',put:{...x.rec,vehicleId:x.vid}}));ops.push({s:'batches',put:batch});
+  await Store.commit(ops,{action:'import',batch:batch.id,file:batch.name,source:IM.source,kind:IM.kind,counts:batch.counts,testTrucksAdded:mem.v.length});
+  // memory is touched only after the save succeeded
+  VEHICLES.push(...mem.v);rematch.forEach(x=>x.rec.vehicleId=x.vid);
+  mem.p.forEach(r=>{const i=PURCHASES.findIndex(x=>x.id===r.id);if(i>=0)PURCHASES.splice(i,1);PURCHASES.push(r);});SEQ+=mem.p.length;
+  mem.m.forEach(r=>{const i=MILEAGE.findIndex(x=>x.id===r.id);if(i>=0)MILEAGE.splice(i,1);MILEAGE.push(r);});
+  mem.sup.forEach(r=>{const s=SUMMARIES.find(s=>s.id===r.id);if(s)Object.assign(s,r);});mem.s.forEach(r=>{const i=SUMMARIES.findIndex(s=>s.id===r.id);if(i>=0)SUMMARIES.splice(i,1);SUMMARIES.push(r);});BATCHES.push(batch);
+  const first=batch.range&&batch.range.start||(IM.res&&IM.res.detected&&IM.res.detected.start);if(first){S.mode='week';S.p=weekOf(first);}
+  return batch;
+}
+/* undo = mark the batch's records void (kept, auditable); nothing is physically deleted */
+async function undoBatch(id,reason){const b=BATCHES.find(b=>b.id===id),v={by:S.demoBy,at:nowIso(),reason};
+  const P=PURCHASES.filter(x=>x.batch===id&&!x.void),M=MILEAGE.filter(x=>x.batch===id&&!x.void),SS=SUMMARIES.filter(s=>s.batch===id&&s.status==='approved');
+  await Store.commit([...P.map(x=>({s:'purchases',put:{...x,void:v}})),...M.map(x=>({s:'mileage',put:{...x,void:v}})),...SS.map(s=>({s:'summaries',put:{...s,status:'void',void:v}})),{s:'batches',put:{...b,undone:v}}],{action:'undo import',batch:id,reason,lines:P.length+M.length,summaries:SS.length});
+  P.forEach(x=>x.void=v);M.forEach(x=>x.void=v);SS.forEach(s=>{s.status='void';s.void=v;});b.undone=v;}
+async function setSummaryStatus(id,status,reason){const s=SUMMARIES.find(s=>s.id===id),sup=status==='approved'?supersedeOps(s.kind,s.source,s.period,id):[],next={...s,status,statusBy:S.demoBy,statusAt:nowIso(),statusReason:reason||''};
+  await Store.commit([{s:'summaries',put:next},...sup.map(r=>({s:'summaries',put:r}))],{action:'summary '+status,id,period:s.period,source:s.source,reason:reason||'',superseded:sup.map(r=>r.id)});
+  Object.assign(s,next);sup.forEach(r=>Object.assign(SUMMARIES.find(x=>x.id===r.id),r));}
+
+/* ---------------------------------- wizard UI ---------------------------------- */
+const fmtP=p=>p?md(p.start)+' – '+md(p.end)+', '+p.end.slice(0,4):'';
+const SOURCES={purchases:['Relay','EFS','Other fuel card'],mileage:['Samsara','Other mileage source'],weekly:[COMBINED,'Relay','EFS']};
+function openImport(tab){if(!PERM.write){HOST.notice('View only: you can look at Fuel, but importing and adding records are not available to your account.');return;}resetIM(tab);IM.source=tab==='manual'?'Manual':'';IM.range={...S.p};drawImport();if(!$('importDialog').open)dlgOpen($('importDialog'));}
+const optList=(a,cur,blank)=>(blank!=null?`<option value="">${blank}</option>`:'')+a.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+function drawImport(){
+  ROOT.querySelectorAll('[data-im]').forEach(b=>{const on=b.dataset.im===IM.tab;b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',on);});
+  const C=$('importContent'),P=$('importPreview'),go=$('previewImport'),back=$('imBack');P.innerHTML='';back.hidden=true;go.hidden=false;go.disabled=false;$('importDialog').classList.toggle('wide',['map','preview','weeks'].includes(IM.step)||IM.tab==='history');
+  const err=IM.err?`<p class="red" role="alert">${esc(IM.err)}</p>`:'';
+  if(IM.tab==='history'){go.hidden=true;C.innerHTML=historyHtml();return;}
+  if(IM.tab==='manual'){drawManual(C,P,go,err);return;}
+  if(IM.step==='done'){go.hidden=true;C.innerHTML=`<div class="draft-preview"><b class="green">Saved.</b><p>${esc(IM.done)}</p><p>The report now shows ${label(S.p)}. The import is listed under History, where it can be undone.</p></div>`;return;}
+  if(IM.step==='pick'){const pdf=IM.tab==='pdf';
+    C.innerHTML=`<div class="fields"><label>What is in the file?<select id="fa9-imKind">${[['purchases','Fuel purchases (one line per fill-up)'],['mileage','Mileage'],['weekly','Weekly report (one line per truck)']].map(([k,l])=>`<option value="${k}" ${IM.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Source<select id="fa9-imSource">${optList(SOURCES[IM.kind],IM.source,'— choose —')}</select></label></div>
+      <div class="drop"><strong>Choose ${pdf?'a PDF statement or weekly report':'an Excel (.xlsx) or CSV export'}</strong><br><input id="fa9-imFile" type="file" accept="${pdf?'.pdf':'.xlsx,.xlsm,.csv,.txt,.tsv'}"></div>
+      <p class="inline-muted" style="margin-top:10px">The file is read on this computer only. Nothing is saved until you review the result and press Confirm.${pdf?' A PDF is read as text; unclear cells are marked for you to check.':''}</p>${IM.busy?'<p>Reading the file…</p>':''}${err}`;
+    go.textContent='Read file';return;}
+  if(IM.step==='weeks'){back.hidden=false;const any=IM.weeks.some((b,i)=>IM.sel[i]);
+    IM.weeks.forEach(b=>{b.id=weeklyId(IM.source||COMBINED,b.period,b.rows,b.blocks);const same=SUMMARIES.find(s=>s.id===b.id&&s.status==='approved'),other=SUMMARIES.find(s=>s.kind==='weekly'&&s.status==='approved'&&s.id!==b.id&&overlaps(s.period,b.period));b.state=same?'existing':other?'replaces':'new';});
+    const newUnits=[...new Set(IM.weeks.filter((b,i)=>IM.sel[i]).flatMap(b=>b.rows.map(r=>normUnit(r.unitRaw))))].filter(u=>!vehicleByUnit(u));
+    C.innerHTML=`<p><b>${esc(IM.file.name)}</b> · weekly fuel report · ${IM.weeks.length} week${IM.weeks.length>1?'s':''} found on ${IM.pdfPages} pages. Tick the weeks to import.</p>${IM.weeks.orphans?`<p class="amber" role="alert">${IM.weeks.orphans} truck row(s) at the start of the file come before the first week title, so their week is unknown. They are <b>not</b> imported – nothing is guessed.</p>`:''}
+      <div class="fields"><label>Source<select id="fa9-imSource">${optList(SOURCES.weekly,IM.source||COMBINED)}</select></label><label>&nbsp;<button id="fa9-imAllWeeks" type="button">${any?'Untick all':'Tick all new weeks'}</button></label></div>
+      <div class="scrollbox"><table class="mini"><thead><tr><th></th><th>Week</th><th class="num">Trucks</th><th class="num">Miles</th><th class="num">Fuel cost</th><th class="num">QTY</th><th>Yellow summary on the sheet</th><th>To check</th><th>Status</th></tr></thead><tbody>${IM.weeks.map((b,i)=>{
+        const w=b.rows.filter(r=>r.warn.some(x=>/not readable/.test(x))).length,odd=b.rows.filter(r=>r.warn.some(x=>/plain unit|decimals/.test(x))),cost=sum(b.rows,r=>r.costC),tot=b.sheetTotal?decToInt(b.sheetTotal,2).v:null,mi=sum(b.rows,r=>r.mi);
+        return `<tr><td><input type="checkbox" data-week="${i}" ${IM.sel[i]?'checked':''} ${b.state==='existing'?'disabled':''} aria-label="Import ${fmtP(b.period)}"></td><td><b>${fmtP(b.period)}</b>${b.yearGuess?' <span class="amber">check year</span>':''}</td><td class="num">${b.rows.length}</td><td class="num">${n(mi,2)}</td><td class="num">${usdC(cost)}</td><td class="num">${galT(sum(b.rows,r=>r.qtyK))}</td>
+          <td>${b.blocks.map(x=>`${esc(x.source===COMBINED?'All':x.source)}: retail ${usdC(x.retailC)}, discount ${usdC(x.discC)}, billed ${usdC(x.billedC)}, qty ${galT(x.qtyK)}`).join('<br>')||'<span class="mut">none found</span>'}</td>
+          <td>${[w?`<span class="amber">${w} unreadable cell row${w>1?'s':''} (#VALUE! etc.)</span>`:'',...odd.map(r=>`<span class="amber">row ${r.line}: ${esc(r.warn.filter(x=>/plain unit|decimals/.test(x)).join('; '))}</span>`),b.dupUnits.length?`<span class="amber">unit listed twice: ${esc(b.dupUnits.join(', '))}</span>`:'',tot!=null&&Math.abs(tot-Math.round(mi*100))>50?`<span class="amber">typed total ${esc(b.sheetTotal)} ≠ rows ${n(mi,2)}</span>`:'',...(b.sameAs||[]).map(t=>`<span class="amber">${esc(t)} – check the sheet</span>`),b.repeated?`<span class="mut">${b.repeated} repeated copy of a block ignored</span>`:''].filter(Boolean).join('<br>')||'<span class="mut">—</span>'}</td>
+          <td>${b.state==='existing'?'<span class="mut">Already imported</span>':b.state==='replaces'?'<span class="amber">Replaces the earlier import (kept in History)</span>':'New'}</td></tr>`;}).join('')}</tbody></table></div>
+      ${newUnits.length?`<p class="amber">${newUnits.length} unit number${newUnits.length>1?'s are':' is'} not in the truck list. They are kept and shown as not matched; no truck is created from fuel data.</p>`:''}
+      <label class="check"><input type="checkbox" id="fa9-imConfirm" ${IM.confirmDates?'checked':''}> I checked the weeks and totals above against the report.</label>
+      <p class="inline-muted">A weekly report is saved as a summary (one line per truck). It never creates individual purchases, and it is not added on top of transaction lines for the same week. Unreadable cells are imported as “not available”, never as zero.</p>${err}`;
+    go.textContent=`Confirm import of ${IM.weeks.filter((b,i)=>IM.sel[i]).length} week(s)`;go.disabled=!any||!IM.confirmDates;return;}
+  if(IM.step==='map'){back.hidden=false;const sh=IM.parsed.sheets,rows=sh[IM.sheet].rows,F=FIELDS[IM.kind],sample=i=>i<0?'':rows.slice(IM.head+1,IM.head+4).map(r=>String(r.c[i]??'')).filter(Boolean).join(' · ');
+    const prodLabels=IM.kind==='purchases'&&IM.map.product>=0?[...new Set(rows.slice(IM.head+1).map(r=>String(r.c[IM.map.product]??'').trim()).filter(Boolean))].slice(0,30):[];
+    const needDate=IM.kind!=='purchases'&&!(IM.map.date>=0);
+    C.innerHTML=`<p><b>${esc(IM.file.name)}</b> · ${rows.length-IM.head-1} data rows${IM.fromPdf?' · read from PDF text – please check carefully':''}</p>
+      <div class="fields three"><label>What is in the file?<select id="fa9-imKind">${[['purchases','Fuel purchases'],['mileage','Mileage'],['weekly','Weekly report (per truck)']].map(([k,l])=>`<option value="${k}" ${IM.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
+        <label>Source<select id="fa9-imSource">${optList(SOURCES[IM.kind],IM.source,'— choose —')}</select></label>
+        ${sh.length>1?`<label>Worksheet<select id="fa9-imSheet">${sh.map((s,i)=>`<option value="${i}" ${i===IM.sheet?'selected':''}>${esc(s.name)} (${s.rows.length} rows)</option>`).join('')}</select></label>`:`<label>Header row<select id="fa9-imHead">${rows.slice(0,15).map((r,i)=>`<option value="${i}" ${i===IM.head?'selected':''}>Row ${r.n}: ${esc(r.c.slice(0,4).join(' | ').slice(0,46))}</option>`).join('')}</select></label>`}</div>
+      <h4>Columns</h4><div class="scrollbox"><table class="mini maptable"><thead><tr><th>Field</th><th>Column in the file</th><th>First values</th></tr></thead><tbody>${F.map(([f,l,req])=>`<tr><td>${l}${req?' <span class="red">*</span>':''}</td><td><select data-map="${f}" aria-label="${l}">${`<option value="-1">— not in file —</option>`+IM.header.map((h,i)=>`<option value="${i}" ${IM.map[f]===i?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}</select></td><td class="mut">${esc(sample(IM.map[f]).slice(0,60))}</td></tr>`).join('')}</tbody></table></div>
+      ${IM.kind==='purchases'?`<div class="fields three">${IM.map.product>=0?'':`<label>No product column – every line is<select id="fa9-imDefProduct">${optList(PRODUCTS.slice(0,3).concat('Other'),IM.defProduct,'— choose —')}</select></label>`}
+        <label>Product scope<select id="fa9-imScope"><option value="all" ${IM.scope==='all'?'selected':''}>All products (kept separate from diesel)</option><option value="diesel" ${IM.scope==='diesel'?'selected':''}>Diesel lines only</option></select></label></div>`:''}
+      ${prodLabels.length?`<h4>Products found</h4><div class="chips">${prodLabels.map(pl=>`<label>${esc(pl)} → <select data-prod="${esc(pl)}">${optList(PRODUCTS,IM.prodMap[pl]||classify(pl))}</select></label>`).join('')}</div>`:''}
+      ${needDate?`<div class="fields"><label>Period these figures cover – from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label></div><p class="inline-muted">The file has no date column, so the period cannot be detected. Enter it; it is not guessed.</p>`:''}${err}`;
+    go.textContent='Review rows';return;}
+  if(IM.step==='preview'){back.hidden=false;const R=IM.res,c=R.counts,T=R.totals,bad=R.rows.filter(o=>o.state==='error'),show=[...bad,...R.ok.filter(o=>o.warns.length),...R.ok.filter(o=>!o.warns.length)].slice(0,60),cols=FIELDS[IM.kind].filter(([f])=>IM.map[f]>=0);
+    const stat=(l,v,cls='')=>`<div><small>${l}</small><b class="${cls}">${v}</b></div>`,needConfirm=IM.kind!=='purchases'&&!(IM.map.date>=0)?true:!!R.detected;
+    C.innerHTML=`<p><b>${esc(IM.file.name)}</b> · ${esc(IM.source)} · ${({purchases:'fuel purchases',mileage:'mileage',weekly:'weekly report'})[IM.kind]}</p>
+      <div class="finance-values six">${stat('Rows read',c.read)}${stat('Ready to import',c.new,'green')}${stat('Already imported',c.existing)}${stat('Errors (not imported)',c.errors,c.errors?'red':'')}${stat('Possible duplicates',c.dup,c.dup?'amber':'')}${stat('Unmatched units',IM.kind==='weekly'?R.newUnits.length:c.unmatched,(c.unmatched||R.newUnits.length)?'amber':'')}</div>
+      <p class="inline-muted">${[c.skipped?c.skipped+' total/blank line(s) skipped':'',c.scope?c.scope+' non-diesel line(s) left out by the chosen scope':'',c.outside?c.outside+' line(s) outside the confirmed dates left out':'',c.warn?c.warn+' line(s) with a note to check':'',T&&T.calc?T.calc+' line(s) have no billed amount on the file – calculated, marked as such':''].filter(Boolean).join(' · ')||'No lines skipped.'}</p>
+      <div class="finance-values six">${IM.kind==='purchases'?stat('Billed total, all products',usdC(T.billedC))+stat('Diesel billed',usdC(T.dieselC))+stat('Diesel gallons',galT(T.dieselK))+stat('Retail',T.retailC==null?'N/A':usdC(T.retailC))+stat('Discount',T.discC==null?'N/A':usdC(T.discC))+stat('Products',T.byProduct.map(x=>x.p+' '+x.n).join(' · ')||'—')
+        :IM.kind==='mileage'?stat('Miles',n(T.miles,1))+stat('Units',T.units):stat('Miles',n(T.miles,2))+stat('Fuel cost',usdC(T.costC))+stat('QTY',galT(T.qtyK))}</div>
+      <div class="fields three"><label>${R.detected?'Dates found in the file':'Period'}<input readonly value="${esc(R.detected?fmtP(R.detected):fmtP(IM.range))}"></label>
+        ${R.detected?`<label>Import from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label>`:''}</div>
+      ${R.detected&&(R.detected.start<IM.range.start||R.detected.end>IM.range.end)?`<label class="check"><input type="checkbox" id="fa9-imLimit" ${IM.limit?'checked':''}> Leave out lines dated outside ${fmtP(IM.range)}</label>`:''}
+      ${R.newUnits.length?`<p class="amber">${R.newUnits.length} unit number${R.newUnits.length>1?'s are':' is'} not in the truck list (${esc(R.newUnits.slice(0,8).map(u=>u.unit).join(', '))}${R.newUnits.length>8?'…':''}). They stay unmatched and visible; no truck is created from fuel data.</p>`:''}
+      <label class="check"><input type="checkbox" id="fa9-imConfirm" ${IM.confirmDates?'checked':''}> I checked the dates, counts and totals above.</label>
+      <h4>Rows ${bad.length?'· errors first':''} <span class="mut">(first ${show.length} of ${bad.length+R.ok.length})</span>${bad.length?'<button id="fa9-imErrCsv" type="button">Download error rows (CSV)</button>':''}</h4>
+      <div class="scrollbox tall"><table class="mini"><thead><tr><th>Row</th>${cols.map(([f,l])=>`<th>${l}</th>`).join('')}<th>Result</th></tr></thead><tbody>${show.map(o=>`<tr class="${o.state==='error'?'rowerr':''}"><td>${o.n}</td>${cols.map(([f])=>`<td class="${o.bad[f]?'cellbad':''}">${esc(String(o.raw[IM.header[IM.map[f]]||('Column '+(IM.map[f]+1))]??'').slice(0,28))}</td>`).join('')}<td class="${o.state==='error'?'red':o.warns.length?'amber':'green'}">${esc(o.state==='error'?o.errs.join('; '):o.warns.join('; ')||'OK')}</td></tr>`).join('')}</tbody></table></div>${err}`;
+    go.textContent=`Confirm import of ${c.new} ${IM.kind==='weekly'?'truck row(s)':'line(s)'}`;go.disabled=!c.new||!IM.confirmDates;return;}
+}
+function validateMap(){const M=IM.map,k=IM.kind;if(!IM.source)return 'Choose the source.';
+  if(k==='purchases'){if(M.date<0)return 'Choose the Date column.';if(M.qty<0)return 'Choose the Quantity column.';if(M.unit<0&&M.card<0)return 'Choose the Unit or the Card column.';if(M.billed<0&&M.retail<0&&M.ppg<0)return 'Choose at least one amount column (billed, retail or price per gallon).';if(M.product<0&&!IM.defProduct)return 'The file has no product column – choose what every line is.';}
+  if(k==='mileage'){if(M.unit<0)return 'Choose the Unit column.';if(M.miles<0)return 'Choose the Miles column.';}
+  if(k==='weekly'){if(M.unit<0)return 'Choose the Unit column.';if(M.miles<0&&M.cost<0&&M.qty<0)return 'Choose at least one of mileage, fuel cost or quantity.';}
+  if(k!=='purchases'&&M.date<0){if(!(IM.range.start&&IM.range.end&&IM.range.start<=IM.range.end))return 'Enter the period the file covers.';}
+  return '';}
+function errorCsv(){const R=IM.res,bad=R.rows.filter(o=>o.state==='error'),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const text=[['Row',...IM.header,'Problem'].map(q).join(','),...bad.map(o=>[o.n,...IM.header.map((h,i)=>o.raw[h||('Column '+(i+1))]??''),o.errs.join('; ')].map(q).join(','))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download='import-errors.csv';document.body.appendChild(a);a.click();a.remove();API.lastErrorCsv=text;}
+async function importNext(){
+  IM.err='';
+  try{
+    if(IM.tab==='manual'){await manualNext();return;}
+    if(IM.step==='pick'){const f=$('imFile').files[0];if(!f){IM.err='Choose a file first.';drawImport();return;}await readChosenFile(f);return;}
+    if(IM.step==='map'){const e=validateMap();if(e){IM.err=e;drawImport();return;}IM.confirmDates=false;IM.limit=false;IM.res=buildPreview();if(IM.res.detected&&(IM.kind==='purchases'||IM.map.date>=0))IM.range={...IM.res.detected};IM.step='preview';drawImport();return;}
+    if(IM.step==='preview'||IM.step==='weeks'){if(!IM.confirmDates)return;if(IM.step==='weeks'&&!IM.source)IM.source=COMBINED;
+      const b=await commitImport();IM.done=IM.weeks?`${b.counts.weeks} weekly summar${b.counts.weeks>1?'ies':'y'} (${b.counts.rows} truck rows) from ${b.name}.`:`${b.counts.new} ${IM.kind==='weekly'?'truck rows':'lines'} from ${b.name}. ${b.counts.existing?b.counts.existing+' were already imported and were not added again. ':''}${b.counts.errors?b.counts.errors+' rows with errors were not imported.':''}`;IM.step='done';render();drawImport();}
+  }catch(e){IM.err='Nothing was saved. '+(e.message||e);drawImport();}
+}
+/* ---------------------------------- manual entry ---------------------------------- */
+function drawManual(C,P,go,err){
+  const k=IM.kind,tabs=[['m_purchase','Purchase'],['m_mileage','Mileage'],['m_summary','Weekly summary']],units=`<datalist id="fa9-imUnits">${VEHICLES.map(v=>`<option value="${esc(v.unit)}">`).join('')}</datalist>`,f=(id,l,type='text',extra='')=>`<label>${l}<input id="fa9-${id}" type="${type}" ${extra}></label>`;
+  if(IM.step==='done'){go.hidden=true;C.innerHTML=`<div class="draft-preview"><b class="green">Saved.</b><p>${esc(IM.done)}</p></div><p><button id="fa9-imAgain" type="button">Add another</button></p>`;return;}
+  C.innerHTML=`<div class="f9seg" role="tablist" style="margin-bottom:12px">${tabs.map(([v,l])=>`<button data-mkind="${v}" class="${k===v?'primary':''}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>${units}`+
+   (k==='m_purchase'?`<div class="fields three">${f('mDate','Date *','date',`value="${S.p.start}"`)}${f('mTime','Time','time')}<label>Provider *<select id="fa9-mProvider">${optList(['Relay','EFS','Cash / other card'],'','— choose —')}</select></label>
+      ${f('mUnit','Unit *','text','list="fa9-imUnits" autocomplete="off"')}${f('mDriver','Driver')}<label>Product *<select id="fa9-mProduct">${optList(PRODUCTS.filter(p=>p!=='Credit'),'Diesel')}</select></label>
+      ${f('mQty','Quantity (gal)','number','min="0" step="0.001"')}${f('mRetail','Retail amount ($)','number','min="0" step="0.01"')}${f('mDiscount','Discount ($)','number','min="0" step="0.01"')}
+      ${f('mFees','Fees ($, blank if unknown)','number','min="0" step="0.01"')}${f('mBilled','Billed amount ($)','number','step="0.01" placeholder="blank = calculate"')}${f('mTxn','Receipt / transaction no.')}
+      ${f('mVendor','Vendor / location')}${f('mState','State','text','maxlength="2" style="text-transform:uppercase"')}${f('mOdo','Odometer','number','min="0"')}</div>
+      <p class="inline-muted">Adds one purchase line to the ledger, marked as entered by hand. If the billed amount is left blank it is calculated from retail − discount + fees and marked as calculated.</p>`
+   :k==='m_mileage'?`<div class="fields three">${f('mDate','Date *','date',`value="${S.p.start}"`)}${f('mUnit','Unit *','text','list="fa9-imUnits" autocomplete="off"')}${f('mState','State','text','maxlength="2" style="text-transform:uppercase"')}${f('mMiles','Miles *','number','min="0" step="0.1"')}${f('mDriver','Driver')}</div>
+      <p class="inline-muted">Adds one mileage record, marked as entered by hand.</p>`
+   :`<div class="fields three"><label>Source *<select id="fa9-mSource">${optList([COMBINED,'Relay','EFS'],COMBINED)}</select></label>${f('mFrom','Period from *','date',`value="${S.p.start}"`)}${f('mTo','to *','date',`value="${S.p.end}"`)}
+      ${f('imRetail','Retail Price ($) *','number','min="0" step="0.01" placeholder="0.00"')}${f('imDiscount','Discount ($) *','number','min="0" step="0.01" placeholder="0.00"')}${f('imBilled','Billed diesel ($) *','number','min="0" step="0.01" placeholder="0.00"')}
+      ${f('imQty','Quantity (gal) *','number','min="0" step="0.001" placeholder="0.00"')}${f('imFees','Fees ($, blank if unknown)','number','min="0" step="0.01"')}</div>
+      <p class="inline-muted">Summary only. It never creates truck purchases and is never added on top of transaction lines for the same period. It is saved as a draft and counts only after it is approved (History).</p>`)+err;
+  if(IM.draft&&IM.draft.kind===k){Object.entries(IM.draft.form).forEach(([id,v])=>{if($(id))$(id).value=v;});P.innerHTML=IM.draft.html;go.textContent=k==='m_summary'?'Save as draft':'Save';$('imBack').hidden=false;}
+  else go.textContent='Preview';
+}
+const readForm=()=>Object.fromEntries([...$('importContent').querySelectorAll('input[id],select[id]')].map(e=>[e.id,e.value]));
+function manualDraft(){
+  const F=readForm(),k=IM.kind,need=(c,m)=>{if(!c)throw new Error(m);},money=id=>decToInt(F[id],2),row=(a,b,cls='')=>`<tr><td>${a}</td><td class="num ${cls}">${b}</td></tr>`;let rec,html;
+  if(k==='m_purchase'){need(F.mDate,'Enter the date.');need(F.mProvider,'Choose the provider.');need(F.mUnit.trim(),'Enter the unit.');const q=decToInt(F.mQty,3),ret=money('mRetail'),dis=money('mDiscount'),fee=money('mFees'),bil=money('mBilled');
+    need(!q.bad&&!ret.bad&&!dis.bad&&!fee.bad&&!bil.bad,'One of the amounts is not a number.');if(['Diesel','DEF','Reefer'].includes(F.mProduct))need(q.v>0,'Enter the quantity.');need(bil.v!=null||ret.v!=null,'Enter the billed amount or the retail amount.');need(!(dis.v>ret.v),'The discount is larger than the retail amount.');
+    const netCalc=bil.v==null,netC=netCalc?ret.v-(dis.v||0)+(fee.v||0):bil.v,v=vehicleByUnit(F.mUnit),ts=F.mDate+(F.mTime?'T'+F.mTime:'');
+    rec={id:'P|Manual|'+Date.now().toString(36),txn:F.mTxn.trim()||'',batch:'manual',batchName:'Manual entry',line:0,ts,date:F.mDate,card:'',unitRaw:F.mUnit.trim(),vehicleId:v?v.id:null,driver:F.mDriver.trim(),state:F.mState.toUpperCase(),product:F.mProduct,productRaw:F.mProduct,credit:netC<0,
+      qtyK:q.v||0,retailC:ret.v,discC:dis.v,feeC:fee.v,netC,netCalc,vendor:F.mVendor.trim(),odometer:F.mOdo?+F.mOdo:null,provider:F.mProvider,manual:true,raw:{...F}};
+    const e=expectedC(rec);html=`<div class="draft-preview"><b>Draft · not saved yet</b><table class="mini">${row('Unit',esc(rec.unitRaw)+(v?'':' <span class="amber">– not in the truck list, will show as unmatched</span>'))}${row('Billed amount',usdC(netC)+(netCalc?' <span class="amber">calculated</span>':''))}${row('Expected (retail − discount'+(fee.v!=null?' + fees':'')+')',e==null?'N/A':usdC(e))}${row('Billed − expected',e==null?'N/A':usdC(netC-e),e!=null&&netC-e?'amber strong':'')}${row('$ per gallon (billed)',rec.qtyK?usd(netC*10/rec.qtyK):'N/A')}</table></div>`;}
+  else if(k==='m_mileage'){need(F.mDate,'Enter the date.');need(F.mUnit.trim(),'Enter the unit.');const mi=numOrNull(F.mMiles);need(mi.v>0,'Enter the miles.');const v=vehicleByUnit(F.mUnit);
+    rec={id:'M|Manual|'+Date.now().toString(36),batch:'manual',line:0,date:F.mDate,unitRaw:F.mUnit.trim(),vehicleId:v?v.id:null,driver:F.mDriver.trim(),state:F.mState.toUpperCase(),miles:mi.v,provider:'Manual',manual:true,raw:{...F}};
+    html=`<div class="draft-preview"><b>Draft · not saved yet</b><table class="mini">${row('Unit',esc(rec.unitRaw)+(v?'':' <span class="amber">– not in the truck list</span>'))}${row('Date',md(rec.date))}${row('Miles',n(rec.miles,1))}</table></div>`;}
+  else{need(F.mFrom&&F.mTo&&F.mFrom<=F.mTo,'Enter the period.');const r=money('imRetail'),d=money('imDiscount'),b=money('imBilled'),q=decToInt(F.imQty,3),fee=money('imFees');
+    need([r,d,b,q].every(x=>x.v!=null&&!x.bad&&x.v>=0),'Enter all four required amounts.');need(q.v>0&&d.v<=r.v&&!fee.bad,'Check quantity, discount and fees.');
+    const exp=r.v-d.v,expFee=exp+(fee.v||0),diff=b.v-expFee,period={start:F.mFrom,end:F.mTo},led=PURCHASES.filter(x=>live(x)&&within(x,period)&&x.product==='Diesel');
+    rec={id:'F|'+Date.now().toString(36),kind:'fleet',source:F.mSource,period,status:'draft',fleet:{retailC:r.v,discC:d.v,billedC:b.v,qtyK:q.v,feeC:fee.v},manual:true,raw:{...F},by:S.demoBy,at:nowIso()};
+    html=`<div class="draft-preview"><b>Draft only · ${esc(F.mSource)} · ${fmtP(period)}</b><table class="mini">${row('Retail Price',usdC(r.v))}${row('Discount',usdC(d.v))}${row('Expected discounted price',usdC(exp))}${fee.v!=null?row('Expected billed incl. fees',usdC(expFee)):''}${row('Billed diesel',usdC(b.v))}${row('DPPU (billed)',usd(b.v*10/q.v))}${row('DPPU (expected, before fees)',usd(exp*10/q.v))}${row('Quantity',galT(q.v)+' gal')}${row('Discount per gallon',usd(d.v*10/q.v))}${row('Discount %',r.v?n(d.v/r.v*100,2)+'%':'N/A')}${row(fee.v==null?'Difference before unknown fees':'Billed − expected incl. fees',usdC(diff),diff?'amber strong':'')}</table>
+      <p style="margin-top:8px">${diff?'Needs reconciliation against the original statements – this is not a confirmed overcharge. ':''}${led.length?`The ledger already has ${led.length} diesel line(s) for this period (${usdC(sum(led,x=>x.netC))}): this summary will be shown for comparison only and will not be added to the totals.`:'No transaction lines exist for this period: once approved, these figures fill the report for the period.'}</p></div>`;}
+  IM.draft={kind:k,form:F,rec,html};
+}
+async function manualNext(){
+  if(IM.step==='done')return;
+  if(!IM.draft||IM.draft.kind!==IM.kind||JSON.stringify(IM.draft.form)!==JSON.stringify(readForm())){try{manualDraft();}catch(e){IM.draft=null;IM.err=e.message;}drawImport();return;}
+  const rec=IM.draft.rec,k=IM.kind,stamp=nowIso();
+  if(k==='m_purchase'){rec.seq=SEQ;rec.by=S.demoBy;rec.at=stamp;await Store.commit([{s:'purchases',put:rec}],{action:'manual purchase',id:rec.id,unit:rec.unitRaw,netC:rec.netC,qtyK:rec.qtyK});SEQ++;PURCHASES.push(rec);S.mode='week';S.p=weekOf(rec.date);IM.done=`Purchase for unit ${rec.unitRaw}, ${usdC(rec.netC)}, added to the ledger for ${md(rec.date)}.`;}
+  else if(k==='m_mileage'){rec.by=S.demoBy;rec.at=stamp;await Store.commit([{s:'mileage',put:rec}],{action:'manual mileage',id:rec.id,unit:rec.unitRaw,miles:rec.miles});MILEAGE.push(rec);S.mode='week';S.p=weekOf(rec.date);IM.done=`${n(rec.miles,1)} miles for unit ${rec.unitRaw} on ${md(rec.date)}.`;}
+  else{await Store.commit([{s:'summaries',put:rec}],{action:'manual summary draft',id:rec.id,period:rec.period,source:rec.source,fleet:rec.fleet});SUMMARIES.push(rec);IM.done=`Weekly summary draft for ${fmtP(rec.period)} (${rec.source}). It is not in any total yet – approve it under History.`;}
+  IM.draft=null;IM.step='done';render();drawImport();
+}
+function historyHtml(){
+  const B=BATCHES.slice().reverse(),SS=SUMMARIES.slice().reverse(),man=PURCHASES.filter(x=>x.manual).length+MILEAGE.filter(x=>x.manual).length;
+  return `<h4>Imported files</h4>${B.length?`<div class="scrollbox"><table class="mini"><thead><tr><th>When</th><th>File</th><th>Source</th><th>Type</th><th>Dates</th><th>Saved</th><th>By</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.undone?'mut':''}"><td>${b.at.slice(0,16).replace('T',' ')}</td><td title="SHA-256 ${b.sha256}">${esc(b.name)}</td><td>${esc(b.source)}</td><td>${b.kind}</td><td>${fmtP(b.range)}</td><td>${b.counts.weeks!=null?b.counts.weeks+' week(s), '+b.counts.rows+' rows':b.counts.new+' lines'}</td><td>${esc(b.by)}</td>
+      <td>${b.undone?'Undone '+b.undone.at.slice(0,10):`<button data-undo="${b.id}" type="button">Undo import</button>`}${b.blob?` <button data-dl="${b.id}" type="button">Original file</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">No files imported yet.</p>'}
+    <h4>Weekly summaries</h4>${SS.length?`<div class="scrollbox"><table class="mini"><thead><tr><th>Period</th><th>Source</th><th>Type</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Billed</th><th class="num">QTY</th><th>Status</th><th></th></tr></thead><tbody>${SS.map(s=>{const f=s.kind==='fleet'?s.fleet:(s.blocks||[])[0]||{},rows=s.kind==='weekly';
+      return `<tr class="${s.status==='approved'||s.status==='draft'?'':'mut'}"><td>${fmtP(s.period)}</td><td>${esc(s.source)}</td><td>${rows?s.rows.length+' truck rows':'Manual figures'}</td><td class="num">${f.retailC==null?'—':usdC(f.retailC)}</td><td class="num">${f.discC==null?'—':usdC(f.discC)}</td><td class="num">${usdC(rows?sum(s.rows,r=>r.costC):f.billedC)}</td><td class="num">${galT(rows?sum(s.rows,r=>r.qtyK):f.qtyK)}</td><td>${s.status}</td>
+        <td>${s.status==='draft'?`<button data-sum-approve="${s.id}" type="button" class="primary">Approve</button> `:''}${s.status==='draft'||s.status==='approved'?`<button data-sum-void="${s.id}" type="button">Void</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="mut">No weekly summaries yet.</p>'}
+    <p class="inline-muted">${man} manual line(s) in the ledger · ${AUDIT.length} audit log entr${AUDIT.length===1?'y':'ies'} · Undo and Void keep the records and the reason; nothing is deleted.</p>`;
+}
+
+/* ---------------------------------- wizard events ---------------------------------- */
+(function(){const dlg=$('importDialog');
+  dlg.addEventListener('click',async e=>{const t=e.target,b=t.closest('button');
+    if(b&&b.dataset.im){resetIM(b.dataset.im);IM.source=IM.tab==='manual'?'Manual':'';IM.range={...S.p};drawImport();return;}
+    if(!b)return;
+    if(fid(b)==='imClose'||fid(b)==='imCancel'){dlg.close();return;}
+    if(fid(b)==='previewImport'){b.disabled=true;await importNext();return;}
+    if(fid(b)==='imBack'){IM.err='';if(IM.tab==='manual'){IM.draft=null;}else IM.step=IM.step==='preview'?'map':'pick';drawImport();return;}
+    if(fid(b)==='imAgain'){const k=IM.kind;resetIM('manual');IM.kind=k;IM.source='Manual';drawImport();return;}
+    if(b.dataset.mkind){IM.kind=b.dataset.mkind;IM.draft=null;IM.err='';IM.step='pick';drawImport();return;}
+    if(fid(b)==='imAllWeeks'){const any=IM.weeks.some((w,i)=>IM.sel[i]);IM.weeks.forEach((w,i)=>IM.sel[i]=!any&&w.state!=='existing');drawImport();return;}
+    if(fid(b)==='imErrCsv'){errorCsv();return;}
+    try{
+      if(b.dataset.undo){const r=await HOST.prompt('Undo this import? Its lines are marked void and leave the totals; they stay in the history.','Reason');if(!r||!r.trim())return;await undoBatch(b.dataset.undo,r.trim());render();drawImport();return;}
+      if(b.dataset.dl){const x=BATCHES.find(x=>x.id===b.dataset.dl),a=document.createElement('a');a.href=URL.createObjectURL(x.blob);a.download=x.name;document.body.appendChild(a);a.click();a.remove();return;}
+      if(b.dataset.sumApprove){if(!await HOST.ask('Approve this summary? It is used for the report only where no transaction lines exist for the same dates; an earlier approved summary for the same source and dates is replaced (kept in history).'))return;await setSummaryStatus(b.dataset.sumApprove,'approved');render();drawImport();return;}
+      if(b.dataset.sumVoid){const r=await HOST.prompt('Void this summary? It stays in the history.','Reason');if(!r||!r.trim())return;await setSummaryStatus(b.dataset.sumVoid,'void',r.trim());render();drawImport();return;}
+    }catch(x){HOST.notice('Nothing was changed. '+(x.message||x));}
+  });
+  dlg.addEventListener('change',e=>{const t=e.target,id=fid(t);
+    if(id==='imKind'){IM.kind=t.value;IM.source='';if(IM.parsed)setSheet();IM.err='';drawImport();return;}
+    if(id==='imSource'){IM.source=t.value;if(IM.step==='weeks')drawImport();return;}
+    if(id==='imSheet'){IM.sheet=+t.value;setSheet();drawImport();return;}
+    if(id==='imHead'){IM.head=+t.value;const r=IM.parsed.sheets[IM.sheet].rows;IM.header=r[IM.head].c.map(String);IM.map=autoMap(IM.header,IM.kind);drawImport();return;}
+    if(t.dataset.map){IM.map[t.dataset.map]=+t.value;drawImport();return;}
+    if(t.dataset.prod){IM.prodMap[t.dataset.prod]=t.value;return;}
+    if(id==='imDefProduct'){IM.defProduct=t.value;return;}
+    if(id==='imScope'){IM.scope=t.value;return;}
+    if(t.dataset.week!=null){IM.sel[t.dataset.week]=t.checked;drawImport();return;}
+    if(id==='imConfirm'){IM.confirmDates=t.checked;drawImport();return;}
+    if(id==='imLimit'){IM.limit=t.checked;IM.res=buildPreview();IM.confirmDates=false;drawImport();return;}
+    if(id==='imFrom'||id==='imTo'){const a=$('imFrom').value,b=$('imTo').value;if(a&&b&&a<=b){IM.range={start:a,end:b};if(IM.step==='preview'){IM.res=buildPreview();IM.confirmDates=false;drawImport();}}return;}
+    if(id==='imFile'&&t.files[0]){readChosenFile(t.files[0]);return;}
+  });
+  dlg.addEventListener('input',e=>{if(IM.tab==='manual'&&IM.draft&&e.target.closest('#fa9-importContent')){IM.draft=null;$('importPreview').innerHTML='';$('previewImport').textContent='Preview';$('imBack').hidden=true;}});
+  dlg.addEventListener('close',()=>{IM.busy=false;});
+})();
+/* adapter for the records the live Fuel Purchases window keeps today ({date,truck,driver,state,gallons,price,vendor,odometer}).
+   Read-only mapping used for comparison/testing: the live record has a price per gallon but no billed amount, so the
+   amount is calculated and marked as such; retail/discount are "not on the source" (null), never $0. */
+function fromLivePurchase(r,i){const q=decToInt(r.gallons,3).v||0,p=numOrNull(r.price).v,netC=p==null?0:Math.round(p*q/10),v=vehicleByUnit(r.truck);
+  return {id:'P|PCS|'+(r.id||i),seq:0,txn:'',batch:'pcs-live',batchName:'Entered in PCS',live:r.id||'',line:i+1,ts:r.date,date:r.date,card:'',unitRaw:String(r.truck||''),vehicleId:v?v.id:null,driver:r.driver||'',state:r.state||'',product:'Diesel',productRaw:'',credit:false,
+    qtyK:q,retailC:null,discC:null,feeC:null,netC,netCalc:true,vendor:r.vendor||'',odometer:r.odometer?+r.odometer:null,provider:'PCS manual',raw:{...r}};}
+/* state mileage entered in PCS before ({date,truck,state,miles}) – read as it is */
+function fromLiveMileage(r,i){const v=vehicleByUnit(r.truck),mi=numOrNull(r.miles).v;
+  return {id:'M|PCS|'+(r.id||i),batch:'pcs-live',batchName:'Entered in PCS',live:r.id||'',line:i+1,date:r.date,unitRaw:String(r.truck||''),vehicleId:v?v.id:null,driver:'',state:String(r.state||'').toUpperCase().slice(0,2),miles:mi==null?0:mi,provider:'PCS manual',raw:{...r}};}
+
+/* ============================ V7 · compact presentation layer ============================
+   Layout and interaction only. Figures come from derive() exactly as before; nothing here changes a total. */
+S.sel=null; S.cmpOn=false; S.hid={report:{'Report Cond.':1},purchases:{'Ref':1},mileage:{}}; S.cw={report:{},purchases:{},mileage:{}};
+const SHORT={MPG_LOW:'Low MPG',MPG_HIGH:'High MPG',NO_FUEL:'Miles, no fuel recorded',REPORT_FLAG:'Flagged on the weekly report',NO_MILES:'Missing mileage',LARGE_TXN:'Unusual fuel purchase',DUPLICATE:'Duplicate purchase',UNMAPPED:'Unit not matched',PERIOD_GAL:'High fuel volume',CPM_HIGH:'High cost per mile',INACTIVE_ACTIVITY:'Inactive truck has activity'};
+const v7stat=r=>{const sev=r.status==='Review'&&r.active.some(f=>SEVERE[f.code]);
+  const [cls,txt]=r.status==='OK'?['d-ok','Normal']:r.status==='Explained'?['d-exp','Explained']:r.status==='Review'?(sev?['d-bad','Data issue']:['d-rev','Review']):[r.status==='No data'?'d-nd':'d-in',r.status];
+  return `<span class="state ${cls}" title="${sev?'A purchase on this truck must be verified (duplicate, unusual size or unmatched unit)':''}"><i class="dot"></i>${txt}</span>`;};
+const v7finding=r=>{if(r.status==='Explained')return esc(r.finding);const a=[...new Set((r.active.length?r.active:r.findings).map(f=>SHORT[f.code]||f.text))];
+  return a.length?esc(a[0])+(a.length>1?`<span class="more">+${a.length-1}</span>`:''):(r.ex&&r.finding?esc(r.finding):'');};
+const v7match=r=>S.filter==='all'||(S.filter==='inactive'?(r.status==='Inactive'||r.status==='No data'):r.status===S.filter);
+
+function renderReport(d,c,cp,cOK){
+  const z=d.dz,gz=z.gK/1000,dif=z.difC,s=d.C.screened,pct=z.retailBothC?z.discOnRetailC/z.retailBothC*100:null;
+  const same=cp&&days(cp)===days(S.p), old=(v,fmt)=>cp?(cOK&&v!=null&&same?`<i>${fmt(v)}</i>`:''):'', cl=cp?' Small figure = '+label(cp)+(same?'':' (not shown: the two periods have different lengths)')+'.':'';
+  const sm=(l,v,tip,act,extra='')=>`<div class="sm" title="${esc(tip+cl)}" ${act?`data-act="${act}" role="button" tabindex="0"`:''}><label>${l}</label><b>${v}</b>${extra}</div>`;
+  const src=d.slines.length?(d.lines.length?' Part of this comes from an approved weekly summary.':' From an approved weekly summary.'):'';
+  let h=`<div class="strip" id="fa9-strip">`+
+    sm('Fuel Cost',z.cnt?usdC(z.netC):NA,`${d.slines.length?'Fuel cost as recorded. A weekly report gives one fuel total per truck and does not separate diesel from other products.':'Diesel as billed by the providers.'} All products incl. DEF, fees and credits: ${usdC(d.spendC).replace(/<[^>]+>/g,'')}.${src} Click for Financial Details.`,'fin',old(c&&c.dz.netC,usdC))+
+    sm('Total Mileage',d.mileTrucks?miF(d.miles):NA,`${d.mileTrucks} truck(s) reporting miles.`,'',old(c&&c.miles,miF))+
+    sm('Gallons',z.cnt?gal(z.gK):NA,`Diesel gallons purchased · ${z.n} line(s)${d.corrected?' · '+d.corrected+' corrected':''}.`,'fin',old(c&&c.dz.gK,gal))+
+    sm('Screened MPG',d.mpg==null?NA:n(d.mpg,2),`Total miles ÷ total gallons purchased for the same ${s.n} Normal truck(s) that have both. Purchase based, not fuel burned. Click to see which trucks are in.`,'cohort',old(c&&c.mpg,v=>n(v,2)))+
+    sm('Screened Cost / Mile',d.cpm==null?NA:usd(d.cpm),`Billed diesel ÷ miles for the same ${s.n} Normal truck(s).`,'cohort',old(c&&c.cpm,usd))+
+    sm('Price / Gallon',z.gK?usd(z.netC/100/gz):NA,'Billed diesel ÷ diesel gallons.','fin')+
+    sm('Discount',z.discC==null?NA:`<span class="green">${usdC(z.discC)}</span>`,z.discC==null?'Discount is not on the source data.':'Provider discount on diesel'+(pct==null?'':' · '+n(pct,2)+'% of retail')+(z.incomplete?` · ${z.incomplete} line(s) lack retail, discount or fees`:'')+'.','fin',pct==null?'':`<i>${n(pct,2)}%</i>`)+`</div>`;
+  const w=[];
+  if(!dif&&sumDifC(d)) w.push(`<span><b>${usdC(sumDifC(d))}</b> reconciliation difference (weekly summary) · fees unknown</span><button id="fa9-reconBtn">Financial Details</button>`);
+  if(dif) w.push(`<span><b>${usdC(dif)}</b> reconciliation difference${z.feeMiss?' · fees unknown':''}${z.incomplete&&z.expN<z.cnt?' · incomplete':''}</span><button id="fa9-reconBtn">Financial Details</button>`);
+  else if(z.cnt&&z.expN<z.cnt) w.push(`<span>Reconciliation incomplete: retail or discount unknown on ${z.cnt-z.expN} of ${z.cnt} diesel line(s)</span><button id="fa9-reconBtn">Financial Details</button>`);
+  if(d.flaggedLines.length) w.unshift(`<span title="These purchases stay in every total until someone verifies or corrects them."><b>${d.flaggedLines.length}</b> purchase${d.flaggedLines.length>1?'s':''} to verify · <b>${usdC(sum(d.flaggedLines,x=>x.netC))}</b> · included in totals</span><button id="fa9-reviewBtn">Review</button>`);
+  if(d.plan.partial.length) w.push(`<span>${d.plan.partial.length} weekly summary only partly inside these dates – not included</span>`);
+  if(w.length) h+=`<div class="warnstrip" id="fa9-warn">${w.join('<i class="vsep"></i>')}</div>`;
+  $('top').innerHTML=h; $('filters').innerHTML='';
+  const prev=new Map(cOK?c.rows.map(r=>[r.key,r]):[]);
+  d.rows.forEach(r=>{const o=prev.get(r.key);r.delta=(r.mpg!=null&&o&&o.mpg!=null)?r.mpg-o.mpg:null;r.priority=RANK[r.status]-(r.status==='Review'&&r.active.some(f=>SEVERE[f.code])?.5:0);});
+  const cnt=st=>d.rows.filter(r=>r.status===st).length;
+  const rows=d.rows.filter(r=>(r.unit+' '+r.driver).toLowerCase().includes(S.q)&&v7match(r)).sort((a,b)=>{
+    const k=S.sort; if(k==='priority') return (a.priority-b.priority)*S.dir||a.unit.localeCompare(b.unit,undefined,{numeric:true});
+    const x=a[k],y=b[k]; if(x==null||x==='')return (y==null||y==='')?0:1; if(y==null||y==='')return -1;
+    return (typeof x==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}))*S.dir;});
+  const cols=[['unit','Unit','96px'],['driver','Driver',ROOT.clientWidth<900?'118px':'152px'],['mi','Miles','78px',1],['g','Gallons','86px',1],['costC','Fuel Cost','100px',1,'Billed diesel · click a value to see the purchases'],['cpm','$/mi','62px',1,'Billed diesel ÷ miles'],['mpg','MPG','62px',1,'Miles ÷ gallons purchased · click a value for history'],
+    ...(cp?[['delta','Δ MPG','66px',1,'Change vs '+label(cp)]]:[]),['priority','Condition','106px'],['finding','Audit Finding',''],['rcond','Report Cond.','110px',0,'Condition as written on the weekly report'],['note','Report Note','190px',0,'Note as written on the weekly report']];
+  $('gridwrap').innerHTML=`<table class="grid" id="fa9-grid">${th(cols)}<tbody>${rows.map(r=>{
+    const out=r.mpg!=null&&(r.mpg<RULES.mpgMin||r.mpg>RULES.mpgMax), full=r.findings.map(f=>f.text).join(' · ')||r.finding;
+    return `<tr data-row="${r.key}" tabindex="0" class="${S.sel===r.key||(S.child&&S.child.type==='truck'&&S.child.key===r.key)?'f9sel':''}"><td class="strong">${esc(r.unit)}${!r.v&&r.unitLevel?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td title="${esc(r.driver)}">${esc(r.driver)||DASH}</td>`+
+      `<td class="num">${miF(r.mi)}</td><td class="num">${gal(r.gK)}</td><td class="num f9lk" data-go="pur">${usdC(r.costC)}</td><td class="num${r.cpm>RULES.costPerMileMax?' red':''}">${r.cpm==null?DASH:usd(r.cpm)}</td><td class="num f9lk${out?' red':''}" data-go="hist">${r.mpg==null?DASH:n(r.mpg,2)}</td>`+
+      (cp?`<td class="num mut">${r.delta==null?'N/A':(r.delta>=0?'+':'−')+n(Math.abs(r.delta),2)}</td>`:'')+
+      `<td>${v7stat(r)}</td><td class="${full?'f9lk':''}" data-go="inv" title="${esc(full)}">${v7finding(r)||DASH}</td><td class="mut" title="${esc(r.rcond)}">${esc(r.rcond)}</td><td title="${esc(r.note)}">${esc(r.note)}</td></tr>`;}).join('')||`<tr><td colspan="${cols.length}" class="empty">${d.hasData?'No trucks match.':'No purchases or mileage recorded for '+label(S.p)+'. Use Import or Add'+'.'}</td></tr>`}</tbody></table>`;
+  $('foot').textContent=`${rows.length===d.rows.length?d.rows.length:rows.length+' of '+d.rows.length} trucks · ${cnt('Review')} need review · ${cnt('Explained')} explained`+(d.slines.length?' · weekly summary data':'');$('foot').dataset.more=`All products recorded ${usdC(d.spendC).replace(/<[^>]+>/g,'')}`+(d.notListed?` · ${d.notListed} unit(s) not in truck list`:'');
+}
+
+function finBody(d){
+  const z=d.dz,gz=z.gK/1000,dif=z.difC,pct=z.retailBothC?z.discOnRetailC/z.retailBothC*100:null,expDisc=z.retailBothC==null?null:z.retailBothC-z.discOnRetailC,allFeeUnk=z.cnt&&z.feeMiss===z.cnt;
+  const kv=(l,v,calc,tip='')=>`<span title="${tip}">${l}</span><b class="${calc?'calc':''}" title="${tip}">${v}</b>`;
+  return `<div class="kv2">`+
+    kv('Retail price',z.retailC==null?NA:usdC(z.retailC),0,'Recorded: price before discount, from the provider')+kv('Gallons',z.cnt?gal(z.gK):NA)+
+    kv('Discount',z.discC==null?NA:`<span class="green">${usdC(z.discC)}</span>`,0,'Recorded: provider savings')+kv('Price per gallon (billed)',z.gK?usd(z.netC/100/gz):NA,1,'Actual recorded cost ÷ gallons')+
+    kv('Expected net cost',expDisc==null?NA:usdC(expDisc),1,'Retail − discount, only for lines where both are known')+kv('Price per gallon (expected)',expDisc!=null&&z.gRetailK?usd(expDisc/100/(z.gRetailK/1000)):NA,1)+
+    kv('Fees',allFeeUnk?'<span class="mut">unknown</span>':usdC(z.feeC)+(z.feeMiss?' <span class="mut">+ unknown</span>':''),0,'Recorded where the source lists them; never assumed to be $0')+kv('Discount per gallon',z.discC!=null&&z.gDiscK?usd(z.discC/100/(z.gDiscK/1000)):NA,1)+
+    kv('Expected incl. fees',z.expC==null||allFeeUnk?NA:usdC(z.expC),1,allFeeUnk?'Cannot be calculated: fees are not on the source':'Retail − discount + known fees')+kv('Discount %',pct==null?NA:n(pct,2)+'%',1,'Discount ÷ retail × 100')+
+    kv('Actual recorded cost',z.cnt?`<span class="strong">${usdC(z.netC)}</span>`:NA,0,'Recorded: what the providers billed for diesel. Never replaced by a calculated value.')+kv('Other products',usdC(d.otherC),0,'DEF, reefer, fees, shop items and credits – kept out of the diesel figures')+
+    kv(z.feeMiss?'Difference before unknown fees':'Recorded − expected',dif==null?NA:`<span class="${dif?'amber strong':''}">${usdC(dif)}</span>`,1,'To check against the statements – not a confirmed overcharge')+kv('All products recorded',usdC(d.spendC))+`</div>`+
+    (z.cnt&&(z.incomplete||z.expN<z.cnt)?`<p class="amber">Reconciliation is incomplete: ${z.expN<z.cnt?`${z.cnt-z.expN} of ${z.cnt} diesel line(s) have no retail or discount on the source and are left out of “expected”; `:''}${z.feeMiss?`fees are unknown on ${z.feeMiss} line(s). `:''}Unknown values are not treated as $0.</p>`:'')+
+    `<h3>By provider</h3>${providerTable(d)}`+
+    (d.plan.entries.length?`<h3>Weekly summaries for this period · only the part not itemised in ledger lines is added</h3>${summaryTable(d)}`:'')+
+    `<h3>All products · recorded spend</h3>${productTable(d)}`;
+}
+function openChild(c){ if(S.dirty){HOST.ask('You have an unsaved explanation. Discard it?').then(ok=>{if(ok){S.dirty=false;openChild(c);}});return;} S.child=c; const el=$('child'); el.hidden=!c; el.classList.toggle('wide',!!c&&c.type==='sheet'); el.classList.toggle('mid',!!c&&(c.type==='fin'||c.type==='cohort')); if(c&&!el.dataset.moved){el.style.left='';el.style.top='';} if(c&&c.type==='truck')S.sel=c.key; render(); if(c) drawChild(); }
+function drawChild(){ const c=S.child,d=__d; if(!c)return; $('cbody').classList.remove('tw');
+  if(c.type==='truck'){const r=d.rows.find(r=>r.key===c.key); if(!r){openChild(null);return;} $('ctitle').textContent=(r.unitLevel?'Unit '+r.unit+(r.driver?' · '+r.driver.split(',')[0]:'')+(r.v?'':' (not in truck list)'):'Unmatched purchases')+' · '+label(S.p); $('cbody').innerHTML=truckBody(r,d);
+    c.tt=c.focus?(c.focus==='inv'?'ov':c.focus):(c.tt||'ov');c.focus=null;v9tabs(c,r);}
+  if(c.type==='purchase'){const x=PURCHASES.find(x=>x.id===c.id); if(!x){openChild(null);return;} $('ctitle').textContent='Purchase '+(x.txn||(x.manual?'(manual entry)':'row '+x.line)); $('cbody').innerHTML=purchaseBody(x,d);}
+  if(c.type==='sheet'){$('ctitle').textContent='Weekly report – spreadsheet layout'; $('cbody').innerHTML=sheetBody(d);}
+  if(c.type==='fin'){$('ctitle').textContent='Financial Details · '+label(S.p); $('cbody').innerHTML=finBody(d);}
+  if(c.type==='cohort'){$('ctitle').textContent='MPG and cost per mile · which trucks are counted · '+label(S.p); $('cbody').innerHTML=`<p class="mut">Every row is total miles ÷ total gallons for the same trucks. Mixed groups show N/A.</p>${cohortTable(d)}`;} }
+
+/* toolbar state, column widths, hidden columns, resize handles – runs after every render */
+function v7after(){
+  $('filter').hidden=$('finBtn').hidden=$('finSep').hidden=S.tab!=='report';$('foot').title=[S.tab==='report'?$('foot').dataset.more:'',$('foot2').textContent].filter(Boolean).join(' · '); $('cmpBtn').hidden=S.tab!=='report'; $('cmpBtn').classList.toggle('on',S.cmpOn||S.compare!=='off'); $('filter').value=S.filter;{const d=__d,c=f=>d.rows.filter(f).length,o=$('filter').options;o[0].text='All trucks · '+d.rows.length;o[1].text='Needs review · '+c(r=>r.status==='Review');o[2].text='Explained · '+c(r=>r.status==='Explained');o[3].text='Normal · '+c(r=>r.status==='OK');o[4].text='Inactive · '+c(r=>r.status==='Inactive'||r.status==='No data');} $('finBtn').classList.toggle('on',!!S.child&&S.child.type==='fin');
+  $('toolbar').classList.toggle('many',S.tab==='purchases'||S.mode==='custom'||S.compare==='custom');
+  const t=$('gridwrap').querySelector('table'); let css=''; if(!t)return;
+  [...t.querySelectorAll('thead th')].forEach((h,i)=>{const name=h.textContent.replace(/[↑↓]/g,'').trim(); h.dataset.col=name;
+    if(S.hid[S.tab][name]) css+=`#fa9-gridwrap table tr>*:nth-child(${i+1}){display:none}`;
+    const w=S.cw[S.tab][name]; if(w) h.style.width=h.style.minWidth=w+'px';
+    if(!h.querySelector('.rz')) h.insertAdjacentHTML('beforeend','<i class="rz" title="Drag to resize"></i>');});
+  let st=document.getElementById('fa9-v7hide'); if(!st){st=document.createElement('style');st.id='fa9-v7hide';document.head.appendChild(st);CLEAN.push(()=>st.remove());} st.textContent=css;
+}
+(function(){let o=null;
+  ROOT.addEventListener('pointerdown',e=>{if(!e.target.classList||!e.target.classList.contains('rz'))return;const h=e.target.parentElement;o={h,x:e.clientX,w:h.getBoundingClientRect().width};e.preventDefault();document.body.style.cursor='col-resize';});
+  ROOT.addEventListener('pointermove',e=>{if(!o)return;const w=Math.max(36,Math.round(o.w+e.clientX-o.x));o.h.style.width=o.h.style.minWidth=w+'px';S.cw[S.tab][o.h.dataset.col]=w;});
+  ROOT.addEventListener('pointerup',()=>{if(o){o=null;document.body.style.cursor='';}});
+  ROOT.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('rz')){e.stopPropagation();e.preventDefault();}},true);})();
+function v7menu(el,x,y){el.hidden=false;const w=$('win').getBoundingClientRect(),r=el.getBoundingClientRect();el.style.right='auto';el.style.left=Math.max(4,Math.min(x-w.left,w.width-r.width-4))+'px';el.style.top=Math.max(4,Math.min(y-w.top,w.height-r.height-4))+'px';}
+ROOT.addEventListener('click',e=>{
+  const b=e.target.closest('button'),id=b&&fid(b);
+  if(!e.target.closest('#fa9-eyeBtn')&&!e.target.closest('#fa9-eyeMenu'))$('eyeMenu').hidden=true;
+  if(!e.target.closest('#fa9-ctx')||b)$('ctx').hidden=true;
+  if(id==='finBtn'||id==='reconBtn'){openChild(S.child&&S.child.type==='fin'&&id==='finBtn'?null:{type:'fin'});return;}
+  if(id==='cmpBtn'){S.cmpOn=!(S.cmpOn||S.compare!=='off');if(!S.cmpOn){S.compare='off';if(S.sort==='delta'){S.sort='priority';S.dir=1;}}render();if(S.cmpOn)$('compare').focus();return;}
+  if(id==='eyeBtn'){const m=$('eyeMenu');if(!m.hidden){m.hidden=true;return;}const t=$('gridwrap').querySelector('table');
+    m.innerHTML='<h5>Show in table</h5>'+(t?[...t.querySelectorAll('thead th')].map(h=>`<label><input type="checkbox" data-colname="${esc(h.dataset.col)}" ${S.hid[S.tab][h.dataset.col]?'':'checked'}>${esc(h.dataset.col)}</label>`).join(''):'');m.hidden=false;return;}
+  if(b&&b.dataset.ctx){const [a,k]=[b.dataset.ctx,b.dataset.key];
+    if(a==='audit')openChild({type:'truck',key:k}); if(a==='hist')openChild({type:'truck',key:k,focus:'hist'});
+    if(a==='pur'){S.pf={provider:'all',product:'all',unit:k,flag:'all'};S.child=null;$('child').hidden=true;switchTab('purchases');}
+    if(a==='mil'){S.mUnit=k;S.child=null;$('child').hidden=true;switchTab('mileage');}
+    if(a==='purchase')openChild({type:'purchase',id:k}); if(a==='copy'){try{navigator.clipboard.writeText(k);}catch(x){}}
+    return;}
+  const act=e.target.closest('[data-act]'); if(act){openChild({type:act.dataset.act});return;}
+},true);
+ROOT.addEventListener('change',e=>{if(e.target.dataset.colname){const n=e.target.dataset.colname;if(e.target.checked)delete S.hid[S.tab][n];else S.hid[S.tab][n]=1;v7after();}});
+ROOT.addEventListener('dblclick',e=>{const r=e.target.closest('tr[data-row]');if(r){openChild({type:'truck',key:r.dataset.row});return;}const p=e.target.closest('tr[data-purchase]');if(p)openChild({type:'purchase',id:p.dataset.purchase});});
+ROOT.addEventListener('contextmenu',e=>{const r=e.target.closest('tr[data-row]'),p=e.target.closest('tr[data-purchase]');if(!r&&!p)return;e.preventDefault();const m=$('ctx');
+  if(r){const k=r.dataset.row,row=__d.rows.find(x=>x.key===k);S.sel=k;ROOT.querySelectorAll('tr[data-row]').forEach(t=>t.classList.toggle('f9sel',t===r));
+    m.innerHTML=`<button data-ctx="audit" data-key="${esc(k)}">Open fuel audit</button><button data-ctx="audit" data-key="${esc(k)}">Explain / add note…</button><button data-ctx="hist" data-key="${esc(k)}">MPG history</button><button data-ctx="pur" data-key="${esc(k)}">Show purchases</button><button data-ctx="mil" data-key="${esc(k)}">Show state mileage</button><button data-ctx="copy" data-key="${esc(row?row.unit:k)}">Copy unit number</button>`;}
+  else{const x=PURCHASES.find(x=>x.id===p.dataset.purchase)||{};S.selP=p.dataset.purchase;ROOT.querySelectorAll('tr[data-purchase]').forEach(t=>t.classList.toggle('f9sel',t===p));
+    m.innerHTML=`<button data-ctx="purchase" data-key="${esc(p.dataset.purchase)}">Open / edit purchase</button>${x.vehicleId?`<button data-ctx="audit" data-key="${esc(x.vehicleId)}">Open truck fuel audit</button>`:''}<button data-ctx="copy" data-key="${esc(x.txn||'')}">Copy reference</button>`;}
+  v7menu(m,e.clientX,e.clientY);});
+onKey(e=>{
+  if(e.key==='Escape'){if(!$('ctx').hidden){$('ctx').hidden=true;e.stopImmediatePropagation();return;}if(!$('eyeMenu').hidden){$('eyeMenu').hidden=true;e.stopImmediatePropagation();return;}}
+  if(e.target.matches&&e.target.matches('.sm[data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openChild({type:e.target.dataset.act});}
+},true);
+
+/* V9: truck window = summary on top + three tabs. Only regroups what truckBody() already produced. */
+function v9tabs(c,r){const b=$('cbody'),k=[...b.children],hp=$('secPur'),mil=k.find(e=>e.tagName==='H3'&&/^Mileage in this period/.test(e.textContent));
+  const mk=cl=>{const e=document.createElement('div');e.className=cl;return e;},head=mk('thd'),P={ov:mk('tpane'),pur:mk('tpane'),hist:mk('tpane')};let cur='head';
+  k.forEach(e=>{if(e===hp)cur='pur';else if(e===mil)cur='hist';else if(cur==='head'&&(e.tagName==='UL'||e.tagName==='H3'))cur='ov';
+    if(e.classList.contains('four'))head.appendChild(e);else(cur==='head'?head:P[cur]).appendChild(e);});
+  const nf=r.active.length,bar=mk('ttabs');bar.innerHTML=`<button data-tt="ov">Overview${nf?`<span>${nf}</span>`:''}</button><button data-tt="pur">Purchases<span>${r.L.length}</span></button><button data-tt="hist">History</button>`;
+  b.classList.add('tw');b.append(head,bar,P.ov,P.pur,P.hist);Object.entries(P).forEach(([n,e])=>{e.dataset.pane=n;});v9show(c.tt);}
+function v9show(t){ROOT.querySelectorAll('#fa9-cbody .tpane').forEach(e=>e.hidden=e.dataset.pane!==t);ROOT.querySelectorAll('.ttabs button').forEach(e=>e.classList.toggle('on',e.dataset.tt===t));}
+ROOT.addEventListener('click',e=>{const b=e.target.closest('.ttabs button');if(b&&S.child){S.child.tt=b.dataset.tt;v9show(b.dataset.tt);}});
+$('gridwrap').addEventListener('scroll',e=>e.currentTarget.classList.toggle('scrolled',e.currentTarget.scrollLeft>0),{passive:true});
+
+/* ---------------------------------- start-up for one open Fuel window ---------------------------------- */
+ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c){const d=c.closest('dialog');if(d)d.close();return;}
+  const b=e.target.closest('button'),id=b&&fid(b);
+  if(id==='liveEdit'||id==='liveDel'){const x=PURCHASES.find(x=>x.id===(S.child&&S.child.id));if(x&&x.live){if(id==='liveEdit')HOST.editLive(x.live);else HOST.deleteLive(x.live);}}});
+/* a purchase that was entered in PCS keeps its own PCS form for editing and deleting */
+{const base=drawChild;drawChild=function(){base();const c=S.child;if(c&&c.type==='purchase'){const x=PURCHASES.find(x=>x.id===c.id);
+  if(x&&x.batch==='pcs-live'&&x.live&&!$('liveEdit'))$('cbody').insertAdjacentHTML('afterbegin',`<div class="row" style="margin-bottom:8px"><button id="fa9-liveEdit" ${PERM.write?'':'disabled'}>Edit this purchase</button><button id="fa9-liveDel" ${PERM.write?'':'disabled'}>Delete</button><span class="saved">Entered in PCS · price × gallons, no billed amount on record</span></div>`);}};}
+function escStep(){        /* one Esc = one step back; returns true when something was closed */
+  const dl=[...ROOT.querySelectorAll('dialog[open]')].pop(); if(dl){dl.close();return true;}
+  for(const m of ['ctx','eyeMenu','printMenu']) if(!$(m).hidden){$(m).hidden=true;return true;}
+  if(S.child){openChild(null);return true;}
+  if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
+  return false;}
+const API={S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+  show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
+  unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
+$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
+loadAll();
+S.mode=PREF.mode==='month'||PREF.mode==='custom'?PREF.mode:'week';
+S.p=PREF.p&&PREF.p.start&&PREF.p.end&&PREF.p.start<=PREF.p.end?{start:PREF.p.start,end:PREF.p.end}:latestWeek();   /* first opening: the newest week that has data; afterwards the user's last period */
+if(PREF.hid)Object.assign(S.hid,PREF.hid); if(PREF.cw)Object.assign(S.cw,PREF.cw);
+if(HOST.startTab&&['report','purchases','mileage'].includes(HOST.startTab)){S.tab=HOST.startTab;S.sort=S.tab==='report'?'priority':S.tab==='purchases'?'ts':'unit';}
+render(); API.ready=true;
+return API;
+
+}
+return {mount(root,host){if(CUR)try{CUR.unmount();}catch(e){}CUR=mount(root,host);return CUR;},unmount(){if(CUR){try{CUR.unmount();}catch(e){}CUR=null;}},get cur(){return CUR;}};
+})();
