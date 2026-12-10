@@ -44,6 +44,8 @@ const fa9Host=()=>({
    let drv='';try{const d=v8FuelDrvOf(t.truck);drv=(d&&d.name)||'';}catch(e){}
    out.push({id,unit:String(t.truck),vin:String(t.vin||''),driver:drv,active:String(t.status||'Active')!=='Inactive',provider:'',card:''});}return out;},
  findVehicle:u=>{try{const t=v969Find(u);return t?fa9Vid(t):null;}catch(e){return null;}},
+ drivers:()=>{try{return (db.drivers||[]).filter(d=>d&&d.id!=null).map(d=>({id:String(d.id),first:String(d.first||''),last:String(d.last||''),name:String(d.name||((d.first||'')+' '+(d.last||''))).trim(),phone:String(d.phone||''),email:String(d.email||''),status:String(d.status||'')}));}catch(e){return [];}},
+ odoHist:()=>{try{return db.mileHist||{};}catch(e){return {};}},
  prefs:()=>{try{return JSON.parse(localStorage.getItem(fa9PrefKey())||'null')||{};}catch(e){return {};}},
  savePrefs:o=>{try{cloudRawSet.call(localStorage,fa9PrefKey(),JSON.stringify(o));}catch(e){}},
  notice:m=>{try{v13Notice(String(m),'Fuel');}catch(e){alert(m);}},
@@ -91,6 +93,11 @@ def patch(s):
     s = rep(s, "trucks:trucksData,lists:v5Aux,fuel:v8FuelData};", "trucks:trucksData,lists:v5Aux,fuel:Object.assign(fa9Read(),v8FuelData)};")
     # view-only accounts: the Fuel window refuses every save itself, so looking around (tabs, periods, truck details, help) stays available, like Estimates
     s = rep(s, "t.closest('.mdi-title,.v110-ask,.est-host.est-ro,.v974-x,.li-imx')", "t.closest('.mdi-title,.v110-ask,.est-host.est-ro,.v974-x,.li-imx,.fa9')")
+    # fuel import lists: a line's id is the provider's own transaction number (or the weekly report's fingerprint), so the same id on two
+    # computers is the same record - never a second one. Without this, two people importing the same file at the same moment got every
+    # line twice (the general rule renumbers "two new records with one number", which is right for work orders, not for card transactions).
+    s = rep(s, "if(!v102DeepEqual(rv,v)){renumberOurs(k,v);continue;}",
+               "if(!v102DeepEqual(rv,v)){if(/^fuel:(led|mil|wk)\\d|^fuel:frdrv$/.test(String(key||'')))continue; /* V976: keep the copy already in the cloud */ renumberOurs(k,v);continue;}")
     js, css, shell = rd('fuel976.js'), rd('fuel976.css'), rd('fuel976.html')
     assert '</script' not in js.lower() and '</script' not in shell.lower() and '</style' not in css.lower()
     block = ("\n/* V976 Fuel: styles and window layout */\n(function(){const st=document.createElement('style');st.id='fa9Css';st.textContent=" + json.dumps(css, ensure_ascii=False) + ";document.head.appendChild(st);})();\n"

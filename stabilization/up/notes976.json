@@ -15,6 +15,18 @@
   {
    "t": "new",
    "x": "Import: weekly fuel report PDF, Excel or CSV, with a preview before anything is saved. Importing the same file twice does not add it twice."
+  },
+  {
+   "t": "new",
+   "x": "Relay: choose the Relay transactions file under Import and it is read automatically – no columns to pick. Diesel and DEF are kept apart, and the same transaction is never saved twice, even when two people import the same file."
+  },
+  {
+   "t": "new",
+   "x": "Miles, MPG and cost per mile use the odometer readings PCS already saves from Samsara. Where a reading is missing the figure shows N/A with the reason instead of a guess."
+  },
+  {
+   "t": "new",
+   "x": "Relay drivers: import the Relay drivers report once to link Relay Driver IDs to your PCS drivers; unclear matches wait for you to choose."
   }
  ]
 }

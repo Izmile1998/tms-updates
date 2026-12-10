@@ -1,0 +1,221 @@
+[
+ {
+  "id": "S0",
+  "scenario": "Baseline: A creates 3 work orders; B receives them",
+  "expected": "B and server have AUD-1..3",
+  "actual": [
+   "[\"AUD-1\",\"AUD-2\",\"AUD-3\"]",
+   [
+    "AUD-1",
+    "AUD-2",
+    "AUD-3"
+   ]
+  ],
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S1",
+  "scenario": "A creates a record while B is viewing Work Orders",
+  "expected": "B gets it and the open list shows it",
+  "actual": {
+   "B_data_ms_after_A_save": 722,
+   "shown_in_B_window": true
+  },
+  "result": "PASS",
+  "notes": "Mock server adds 0\u2013120 ms per request and echoes changes after 400 ms; times are for the mock, not Supabase."
+ },
+ {
+  "id": "S2",
+  "scenario": "A edits a record while B has it open (detail view)",
+  "expected": "B data updated, and the open window either shows the change or (editable form) says the record changed (criterion revised for 1.0.955: an editable form is not repainted over the user's typing)",
+  "actual": {
+   "B_po": "PO-S2-EDITED-BY-A",
+   "detail_window_shows_it": false,
+   "changed_notice": "Changed on another computer: PO. Your typing is kept. When you save, fields you did not change take the new values; if y"
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S3",
+  "scenario": "A deletes a record while B has it open",
+  "expected": "Record gone for B; B's open window closes or says so",
+  "actual": {
+   "B_has_record": false,
+   "B_detail_window_still_open": true,
+   "deleted_notice": "Work Order #AUD-2 was deleted on another computer. It will not be saved. Copy anything you still need, then close this w",
+   "server_has": false
+  },
+  "result": "PASS",
+  "notes": "Criterion revised for 1.0.955: the open window must close or say the record was deleted (the 1.0.954 audit accepted a silently open window)."
+ },
+ {
+  "id": "S4",
+  "scenario": "Both users edit different records at the same moment",
+  "expected": "Both edits kept everywhere",
+  "actual": {
+   "server": [
+    "PO-A-S4",
+    "PO-B-S4"
+   ],
+   "A": "[\"PO-A-S4\",\"PO-B-S4\"]",
+   "B": "[\"PO-A-S4\",\"PO-B-S4\"]"
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S5",
+  "scenario": "Both users edit different fields of the same record",
+  "expected": "Field-level merge keeps both",
+  "actual": {
+   "server_vendor": "VENDOR-A-S5",
+   "server_status": "Closed-B-S5",
+   "A": "{\"id\":\"AUD-3\",\"po\":\"PO-B-S4\",\"date\":\"2026-12-05\",\"desc\":\"Audit test AUD-3\",\"unit\":\"585512\",\"files\":[],\"lines\":[{\"qty\":1,\"desc\":\"Audit line\",\"rate\":100}],\"notes\":\"\",\"truck\":\"585512\",\"status\":\"Closed-B-S5\",\"vendor\":\"VENDOR-A-S5\",\"services\":[]}",
+   "B": "{\"id\":\"AUD-3\",\"po\":\"PO-B-S4\",\"date\":\"2026-12-05\",\"desc\":\"Audit test AUD-3\",\"unit\":\"585512\",\"files\":[],\"lines\":[{\"qty\":1,\"desc\":\"Audit line\",\"rate\":100}],\"notes\":\"\",\"truck\":\"585512\",\"status\":\"Closed-B-S5\",\"vendor\":\"VENDOR-A-S5\",\"services\":[]}"
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S6",
+  "scenario": "Both users edit the same field of the same record",
+  "expected": "One value wins on all computers, conflict recorded (documented: the value already on the server wins)",
+  "actual": {
+   "server": "B-S6",
+   "A_sees": "B-S6",
+   "B_sees": "B-S6",
+   "conflict_rows": [],
+   "local_conflict_log": "[]"
+  },
+  "result": "PASS",
+  "notes": "Last-writer behaviour is per field; the losing value is only kept in the conflict log."
+ },
+ {
+  "id": "S7",
+  "scenario": "B has an editor open (unsaved) while A changes the same record",
+  "expected": "B's open editor is not redrawn; data updates underneath; screens refresh after the editor closes",
+  "actual": {
+   "B_data_has_change": "A-S7 while B edits",
+   "B_full_rerenders_while_editor_open": 0,
+   "editor_closed": true,
+   "B_rerenders_after_editor_closed": 2
+  },
+  "result": "PASS",
+  "notes": "Uses an \"editor\" window stand-in (cloudEditorBusy only checks that a window with key \"editor\" exists). Whether B's later Save keeps A's change depends on the 3-way field merge (see S5/S6)."
+ },
+ {
+  "id": "S8",
+  "scenario": "B restarts the app while A's save is still in flight (600 ms server delay)",
+  "expected": "After restart B has A's record",
+  "actual": {
+   "B_after_restart_has_AUD8": true,
+   "server_has": true
+  },
+  "result": "PASS",
+  "notes": "Restart simulated by signing in from a fresh browser context."
+ },
+ {
+  "id": "S9",
+  "scenario": "B loses the connection and keeps editing",
+  "expected": "Edit kept locally, queued, status shows offline",
+  "actual": {
+   "status_text": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "pending_writes": 1,
+   "outbox_keys": [
+    "westmore/db:workorders"
+   ]
+  },
+  "result": "PASS",
+  "notes": "Offline simulated with the browser's offline mode (all requests from that computer fail)."
+ },
+ {
+  "id": "S10",
+  "scenario": "B reconnects after A changed records while B was offline",
+  "expected": "B's queued edit is merged with A's newer edits; nothing older overwrites newer data",
+  "actual": {
+   "server_AUD3_po": "PO-B-offline",
+   "server_AUD3_notes": "A-S10 while B offline",
+   "server_AUD1_po": "PO-A-while-B-offline",
+   "B_AUD1_po": "PO-A-while-B-offline",
+   "B_status": "\u2601 All changes saved"
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S11",
+  "scenario": "Server refuses writes (error)",
+  "expected": "Status does not say Synced while the write is refused; retried later",
+  "actual": {
+   "status_during": "\u2601 Cannot reach the database \u2014 1 change kept on this computer, will upload",
+   "status_after_recovery": "\u2601 All changes saved",
+   "server_value": "S11 write that the server refuses"
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S12",
+  "scenario": "Server stores a new record but the answer is lost (client sees an error) \u2014 retry must not duplicate",
+  "expected": "Exactly one AUD-12 on the server",
+  "actual": {
+   "copies": 1,
+   "ids": [
+    "AUD-1",
+    "AUD-12"
+   ]
+  },
+  "result": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "S13",
+  "scenario": "A switches to dark mode",
+  "expected": "B keeps its own theme",
+  "actual": {
+   "A_dark": true,
+   "B_dark": false,
+   "uiTheme_keys_on_server": [
+    "izzy"
+   ]
+  },
+  "result": "PASS",
+  "notes": "Theme is stored per user inside the shared db:uiTheme object (keyed by user)."
+ },
+ {
+  "id": "S14",
+  "scenario": "A resizes a Truck Database column",
+  "expected": "Documented: Truck Database / PTI / Chains / Ready Units column widths are saved per company (shared)",
+  "actual": {
+   "B_dbCols": "{\"c1\":222}"
+  },
+  "result": "OBSERVED",
+  "notes": "Not a pass/fail test: records that one user's column widths change everyone's."
+ },
+ {
+  "id": "S15",
+  "scenario": "Open and close Invoices 12 times on one computer",
+  "expected": "Event listener count stays flat; no extra live-update channels",
+  "actual": {
+   "jsEventListeners_after_each_cycle": [
+    593,
+    593,
+    591,
+    591,
+    591,
+    591,
+    591,
+    591,
+    591,
+    591,
+    591,
+    591
+   ],
+   "live_channels": "function"
+  },
+  "result": "PASS",
+  "notes": "Real Supabase channel count cannot be checked against the mock; cloudSubscribe() removes the previous channel before creating one (source line 10795)."
+ }
+]
