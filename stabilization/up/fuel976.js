@@ -1231,15 +1231,7 @@ function odoIndex(){if(ODO)return ODO;const h=HOST.odoHist()||{},by={};
   return ODO={by,days:Object.keys(h).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()};}
 function odoMiles(key,p){const ix=odoIndex(),a=ix.by[key];if(!ix.days.length)return {mi:null,why:'PCS has no saved odometer history yet'};
   if(!a||!a.length)return {mi:null,why:'no odometer readings saved for this truck'};
-  const today=iso(new Date()),end=p.end>today?today:p.end,before=plus(p.start,-1);
-  const s=a.find(x=>x.d===before),e=a.find(x=>x.d===end);
-  if(!s)return {mi:null,why:'no odometer reading saved on '+md(before)+' (the day before the period)'};
-  if(!e)return {mi:null,why:'no odometer reading saved on '+md(end)};
-  const seq=a.filter(x=>x.d>=before&&x.d<=end);
-  for(let i=1;i<seq.length;i++){const dlt=seq[i].mi-seq[i-1].mi,gap=Math.max(1,days({start:seq[i-1].d,end:seq[i].d})-1);
-    if(dlt<0)return {mi:null,why:'odometer went backwards on '+md(seq[i].d)+' (reset or correction)'};
-    if(dlt>RULES.odoMaxMilesPerDay*(gap+1))return {mi:null,why:'odometer jumped '+n(dlt,0)+' miles on '+md(seq[i].d)+' – check the reading'};}
-  return {mi:e.mi-s.mi,from:s.mi,to:e.mi,partial:end<p.end,readings:seq.length};}
+  return HOST.mileCalc(a,p.start,p.end,RULES.odoMaxMilesPerDay);}   /* the same calculation Maintenance Reports > Mileage uses */
 /* a weekly report whose fuel figures are, to the cent, the transaction totals of ANOTHER week: its dates are probably wrong */
 function periodMismatch(d){const out=[];d.plan.entries.forEach(e=>{if(!e.rowsS||e.rowsBilledC==null)return;
     [-14,-7,7,14].forEach(sh=>{const q={start:plus(e.period.start,sh),end:plus(e.period.end,sh)},L=PURCHASES.filter(x=>live(x)&&within(x,q));if(!L.length)return;

@@ -46,6 +46,7 @@ const fa9Host=()=>({
  findVehicle:u=>{try{const t=v969Find(u);return t?fa9Vid(t):null;}catch(e){return null;}},
  drivers:()=>{try{return (db.drivers||[]).filter(d=>d&&d.id!=null).map(d=>({id:String(d.id),first:String(d.first||''),last:String(d.last||''),name:String(d.name||((d.first||'')+' '+(d.last||''))).trim(),phone:String(d.phone||''),email:String(d.email||''),status:String(d.status||'')}));}catch(e){return [];}},
  odoHist:()=>{try{return db.mileHist||{};}catch(e){return {};}},
+ mileCalc:(a,s,e,m)=>PCSMILE.calc(a,s,e,m),   /* the one mileage calculation, shared with Maintenance Reports > Mileage */
  prefs:()=>{try{return JSON.parse(localStorage.getItem(fa9PrefKey())||'null')||{};}catch(e){return {};}},
  savePrefs:o=>{try{cloudRawSet.call(localStorage,fa9PrefKey(),JSON.stringify(o));}catch(e){}},
  notice:m=>{try{v13Notice(String(m),'Fuel');}catch(e){alert(m);}},

@@ -181,9 +181,9 @@
   "test": "Status while changes are waiting and the file list fails to load",
   "expected": "never says \"Synced\" while a change is waiting",
   "actual": {
-   "status_offline": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
-   "status_after_file_load_attempt": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
-   "waiting_changes": 1
+   "status_offline": "\u2601 No internet connection \u2014 3 changes kept on this computer, will upload",
+   "status_after_file_load_attempt": "\u2601 No internet connection \u2014 3 changes kept on this computer, will upload",
+   "waiting_changes": 3
   },
   "result": "PASS"
  },

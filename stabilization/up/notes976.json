@@ -27,6 +27,10 @@
   {
    "t": "new",
    "x": "Relay drivers: import the Relay drivers report once to link Relay Driver IDs to your PCS drivers; unclear matches wait for you to choose."
+  },
+  {
+   "t": "new",
+   "x": "Maintenance Reports › Mileage: the Mileage History button now offers three views – Odometer (exactly as before), Distance (miles driven per truck for a day, week, month, quarter, year or any dates, with totals per leasing company) and By State. Miles come only from the odometer readings PCS has saved; where a reading is missing the figure shows N/A with the reason."
   }
  ]
 }
