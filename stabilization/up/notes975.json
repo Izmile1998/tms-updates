@@ -1,0 +1,20 @@
+{
+ "b": "1.0.975",
+ "d": "Dec 10",
+ "h": "Inspections: documents named for you",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "Inspections › Files & Media: \"Add Document\" asks what you are adding (Inspection Report, Citation, DataQs Request, DataQs Decision, Court Papers, Repair Receipt, Photo or your own name) and names the file for you: an inspection report becomes \"Dver# <DVER #>\", a citation \"Citation# <citation #>\", anything else \"<document> - Dver# <DVER #>\". The dialog shows the name before you add it."
+  },
+  {
+   "t": "new",
+   "x": "Citation: the citation # is filled in from the Citations window (the citation with the same DVER #). You can change it or type it."
+  },
+  {
+   "t": "fix",
+   "x": "The file list shows a Document column. Files you uploaded before keep their names."
+  }
+ ]
+}

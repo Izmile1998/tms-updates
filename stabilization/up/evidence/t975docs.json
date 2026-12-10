@@ -1,0 +1,302 @@
+[
+ {
+  "look": "classic_dark",
+  "t": "D1 button reads \"Add Document\"; it opens the dialog inside the Files & Media window, with the document list",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D2 Esc closes only the dialog (Files & Media and Inspections stay open)",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D3 Inspection Report: saved as \"Dver# NC6939998-8.pdf\", the dialog showed that name first, original name kept on record",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D4 a second Inspection Report becomes \"Dver# NC6939998-8 (2).PDF\" (own extension kept, nothing overwritten)",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D5 Citation: the number is filled in from Citations (same DVER #); saved as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D6 other types: \"DataQs Request - Dver# NC6939998-8.pdf\"; two photos at once: \"Photo - Dver# NC6939998-8.jpg\" and \"... (2).jpg\"",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D7 Custom: \"Tow bill A B - Dver# NC6939998-8.pdf\" (characters a file name cannot hold are removed)",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D8 the file uploaded before keeps its name; the list has a Document column (\"\u2014\" for the old file)",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D9 Download saves the file as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D10 no citation with this DVER #: box empty, Add off until a number is typed, then \"Citation# 777-Z.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D11 two citations with this DVER #: box starts empty with both offered, Add off until one is picked, the dialog says to pick one",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "H1 HR Drivers \u203a Files & Media: Esc closes only the Add Document dialog (it closed the whole window before)",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D12 inspection without a DVER #: the dialog says so and the file keeps its own name",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D13 the server and computer B have the same 8 files with the new names",
+  "pass": true
+ },
+ {
+  "look": "classic_dark",
+  "t": "D14 no page errors",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D1 button reads \"Add Document\"; it opens the dialog inside the Files & Media window, with the document list",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D2 Esc closes only the dialog (Files & Media and Inspections stay open)",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D3 Inspection Report: saved as \"Dver# NC6939998-8.pdf\", the dialog showed that name first, original name kept on record",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D4 a second Inspection Report becomes \"Dver# NC6939998-8 (2).PDF\" (own extension kept, nothing overwritten)",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D5 Citation: the number is filled in from Citations (same DVER #); saved as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D6 other types: \"DataQs Request - Dver# NC6939998-8.pdf\"; two photos at once: \"Photo - Dver# NC6939998-8.jpg\" and \"... (2).jpg\"",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D7 Custom: \"Tow bill A B - Dver# NC6939998-8.pdf\" (characters a file name cannot hold are removed)",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D8 the file uploaded before keeps its name; the list has a Document column (\"\u2014\" for the old file)",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D9 Download saves the file as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D10 no citation with this DVER #: box empty, Add off until a number is typed, then \"Citation# 777-Z.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D11 two citations with this DVER #: box starts empty with both offered, Add off until one is picked, the dialog says to pick one",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "H1 HR Drivers \u203a Files & Media: Esc closes only the Add Document dialog (it closed the whole window before)",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D12 inspection without a DVER #: the dialog says so and the file keeps its own name",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D13 the server and computer B have the same 8 files with the new names",
+  "pass": true
+ },
+ {
+  "look": "classic_light",
+  "t": "D14 no page errors",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D1 button reads \"Add Document\"; it opens the dialog inside the Files & Media window, with the document list",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D2 Esc closes only the dialog (Files & Media and Inspections stay open)",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D3 Inspection Report: saved as \"Dver# NC6939998-8.pdf\", the dialog showed that name first, original name kept on record",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D4 a second Inspection Report becomes \"Dver# NC6939998-8 (2).PDF\" (own extension kept, nothing overwritten)",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D5 Citation: the number is filled in from Citations (same DVER #); saved as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D6 other types: \"DataQs Request - Dver# NC6939998-8.pdf\"; two photos at once: \"Photo - Dver# NC6939998-8.jpg\" and \"... (2).jpg\"",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D7 Custom: \"Tow bill A B - Dver# NC6939998-8.pdf\" (characters a file name cannot hold are removed)",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D8 the file uploaded before keeps its name; the list has a Document column (\"\u2014\" for the old file)",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D9 Download saves the file as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D10 no citation with this DVER #: box empty, Add off until a number is typed, then \"Citation# 777-Z.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D11 two citations with this DVER #: box starts empty with both offered, Add off until one is picked, the dialog says to pick one",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "H1 HR Drivers \u203a Files & Media: Esc closes only the Add Document dialog (it closed the whole window before)",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D12 inspection without a DVER #: the dialog says so and the file keeps its own name",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D13 the server and computer B have the same 8 files with the new names",
+  "pass": true
+ },
+ {
+  "look": "mc_dark",
+  "t": "D14 no page errors",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D1 button reads \"Add Document\"; it opens the dialog inside the Files & Media window, with the document list",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D2 Esc closes only the dialog (Files & Media and Inspections stay open)",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D3 Inspection Report: saved as \"Dver# NC6939998-8.pdf\", the dialog showed that name first, original name kept on record",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D4 a second Inspection Report becomes \"Dver# NC6939998-8 (2).PDF\" (own extension kept, nothing overwritten)",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D5 Citation: the number is filled in from Citations (same DVER #); saved as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D6 other types: \"DataQs Request - Dver# NC6939998-8.pdf\"; two photos at once: \"Photo - Dver# NC6939998-8.jpg\" and \"... (2).jpg\"",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D7 Custom: \"Tow bill A B - Dver# NC6939998-8.pdf\" (characters a file name cannot hold are removed)",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D8 the file uploaded before keeps its name; the list has a Document column (\"\u2014\" for the old file)",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D9 Download saves the file as \"Citation# 3331843-7.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D10 no citation with this DVER #: box empty, Add off until a number is typed, then \"Citation# 777-Z.pdf\"",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D11 two citations with this DVER #: box starts empty with both offered, Add off until one is picked, the dialog says to pick one",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "H1 HR Drivers \u203a Files & Media: Esc closes only the Add Document dialog (it closed the whole window before)",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D12 inspection without a DVER #: the dialog says so and the file keeps its own name",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D13 the server and computer B have the same 8 files with the new names",
+  "pass": true
+ },
+ {
+  "look": "mc_light",
+  "t": "D14 no page errors",
+  "pass": true
+ }
+]
