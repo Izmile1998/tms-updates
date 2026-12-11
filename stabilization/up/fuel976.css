@@ -962,3 +962,12 @@ body.v14-dark .fa9 .v981-fin .tot{background:transparent!important;border-color:
 .fa9 .v986-dn button{text-transform:none}
 /* 1.0.987: row cells centred too (headers were centred in 1.0.984), on Report, Purchases and State Mileage */
 .fa9 #fa9-gridwrap table tbody td,.fa9 #fa9-pur tbody td,.fa9 .grid.v980-grid tbody td{text-align:center!important;vertical-align:middle!important}
+
+/* 1.0.988 delete truck */
+.fa9.v982-uw .uf .v988-fb{display:flex;align-items:center;gap:8px;flex:none;color:inherit}
+.fa9.v982-uw .uf .v988-del{height:30px;padding:0 14px;border-radius:6px;border:1px solid #b3261e;background:transparent;color:#b3261e;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.fa9.v982-uw .uf .v988-del:hover{background:#fdeceb}.fa9.v982-uw .uf .v988-del:focus-visible{outline:2px solid #b3261e;outline-offset:1px}
+.v985-ask.v988-ask{width:430px}.v985-ask.v988-ask p.sm{padding-top:4px;color:#5b6775;font-size:12.5px}
+body.v14-dark .fa9.v982-uw .uf .v988-del{border-color:#f29088!important;color:#f29088!important;background:transparent!important}
+body.v14-dark .fa9.v982-uw .uf .v988-del:hover{background:rgba(242,144,136,.14)!important}
+body.v14-dark .v985-ask.v988-ask p.sm{color:#a3afbd!important}

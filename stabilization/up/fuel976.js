@@ -1781,7 +1781,7 @@ function drawUnit(g){g.classList.add('v982-uw');const d=__d,r=d&&d.rows.find(r=>
       `<h4>Reason</h4><div class="rs">${Object.keys(REASONS).map(k=>`<button class="rc${UW.sel.has(k)?' on':''}" data-ur="${k}" aria-pressed="${UW.sel.has(k)}" ${ro}>${UW.sel.has(k)?ico('tick'):''}${RLAB[k]||REASONS[k]}</button>`).join('')}</div>`+
       `<textarea data-unote placeholder="Add a note…" aria-label="Note" ${ro}>${esc(UW.note)}</textarea>${UW.err?`<p class="er">${esc(UW.err)}</p>`:''}`;
     const fresh=Date.now()-UW.saved<1700;
-    foot=`<div class="uf"><span>Saving a reason doesn't change any amounts.${r.ex?`<small>Saved by ${esc(r.ex.by||'')} · ${esc((()=>{try{return new Date(r.ex.at).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return r.ex.at||''}})())}</small>`:''}</span><button class="primary" data-usave ${PERM.write?'':'disabled'}>${fresh?'Saved':'Save'}</button></div>`;
+    foot=`<div class="uf"><span>Saving a reason doesn't change any amounts.${r.ex?`<small>Saved by ${esc(r.ex.by||'')} · ${esc((()=>{try{return new Date(r.ex.at).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return r.ex.at||''}})())}</small>`:''}</span><span class="v988-fb">${PERM.write&&r.unitLevel&&r.v?'<button class="v988-del" data-udel data-v16-detail-delete="1">Delete truck…</button>':''}<button class="primary" data-usave ${PERM.write?'':'disabled'}>${fresh?'Saved':'Save'}</button></span></div>`;
     if(fresh)setTimeout(()=>{const X=X982();if(X&&X.isOpen('fuelunit'))X.redraw('fuelunit');},1750-(Date.now()-UW.saved));}
   else if(UW.tab==='pur'){const L=r.L.slice().sort((a,b)=>a.ts<b.ts?-1:1),tb=(a,ttl)=>a.length?`<h4>${ttl} · ${a.length}</h4><table class="mini"><thead><tr><th>Date</th><th>Time</th><th>Vendor</th><th>City</th><th>State</th><th>Product</th><th class="num">Gallons</th><th class="num">Paid</th><th>Card</th></tr></thead><tbody>${a.map(x=>{const vp=String(x.vendor||'').split(' – ');
         return `<tr><td>${dow(x.date)} ${md(x.date)}</td><td>${x.ts.length>10?esc(tsNice(x.ts).split(', ')[1]||''):''}</td><td>${esc(vp[0]||'')}</td><td>${esc(vp.slice(1).join(' – '))}</td><td>${esc(x.state||'')}</td><td>${x.credit?'Credit':esc(x.product)}</td><td class="num">${x.qtyK?galT(effQtyK(x)):''}</td><td class="num">${usdC(x.netC)}</td><td>${x.card?'…'+esc(String(x.card).slice(-4)):''}</td></tr>`;}).join('')}<tr class="tot"><td colspan="6">Total</td><td class="num">${galT(sum(a,effQtyK))}</td><td class="num">${usdC(sum(a,x=>x.netC))}</td><td></td></tr></tbody></table>`:'';
@@ -1801,6 +1801,7 @@ function drawUnit(g){g.classList.add('v982-uw');const d=__d,r=d&&d.rows.find(r=>
       if(b.dataset.ur){const k=b.dataset.ur;if(UW.sel.has(k))UW.sel.delete(k);else UW.sel.add(k);uwCalc();UW.err='';X.redraw('fuelunit');return;}
       if(b.dataset.upur){X.focus('fuelpurchases');openChild({type:'purchase',id:b.dataset.upur});return;}
       if('ugo' in b.dataset){const rr=__d&&__d.rows.find(x=>x.key===UW.key);X.focus('fuelpurchases');S.q=rr?String(rr.unit).toLowerCase():'';switchTab('purchases');return;}
+      if('udel' in b.dataset){truckAsk(UW.key,true);return;}
       if('usave' in b.dataset){const note=String(UW.note||'').trim(),reasons=Object.keys(REASONS).filter(k=>UW.sel.has(k));
         if(reasons.includes('OTHER')&&!note){UW.err='“Other” needs a note.';X.redraw('fuelunit');const t=g.querySelector('[data-unote]');if(t)t.focus();return;}
         const k=explKey(UW.key,S.p),val={reasons,note,by:S.demoBy,at:now()};
@@ -1849,7 +1850,7 @@ function rowMenu(tr,x,y){const key=tr.dataset.row,r=__d&&__d.rows.find(r=>r.key=
   const host=rmHost(),el=document.createElement('div');el.className='v982-pop v985-rm';el.setAttribute('role','menu');el.setAttribute('aria-label','Truck '+r.unit);
   el.innerHTML=`<div class="hd"><b>${esc(r.unit)}</b><span>${esc(tcase(r.driver||(r.drivers||[]).join(', '))||'No driver')}</span></div>`+
     it('audit','mdet','Open details','Enter')+it('note','mnote','Add reason or note')+'<hr>'+it('pur','pump','Show purchases')+it('hist','mbars','MPG history')+it('mil','mmap','Show state mileage')+'<hr>'+it('copy','mcopy','Copy unit number','Ctrl+C')+
-    (PERM.write?'<hr>'+it('del','mtrash',L.length?'Delete purchases…':'Delete purchases…',L.length?'Del':'','dng',!L.length,L.length?'':'No purchases in this period')+(L.length?'':'<p class="mut">No purchases in this period</p>'):'');
+    (PERM.write?'<hr>'+it('del','mtrash',L.length?'Delete purchases…':'Delete purchases…',L.length?'Del':'','dng',!L.length,L.length?'':'No purchases in this period')+(L.length?'':'<p class="mut">No purchases in this period</p>')+(r.unitLevel&&r.v?it('deltruck','mtrash','Delete truck '+esc(r.unit)+'…','','dng'):''):'');
   host.appendChild(el);const hr=host.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,fr=(ROOT.closest('.mdi-child')?hr:ROOT.getBoundingClientRect());
   let px=x-hr.left,py=y-hr.top;px=Math.max(4,Math.min(px,fr.right-hr.left-w-4));py=Math.max(4,Math.min(py,fr.bottom-hr.top-h-4));el.style.left=px+'px';el.style.top=py+'px';
   POP={el,anchor:null,row:tr};RM.geo=rmGeo();setTimeout(()=>document.addEventListener('pointerdown',popOut,true),0);
@@ -1862,6 +1863,7 @@ function rowMenu(tr,x,y){const key=tr.dataset.row,r=__d&&__d.rows.find(r=>r.key=
   el.addEventListener('contextmenu',e=>e.preventDefault());
   el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const a=b.dataset.o;closePop();
     if(a==='del')return rmAsk(key);
+    if(a==='deltruck')return truckAsk(key);
     if(a==='copy')return rmRun('copy',String(r.unit));
     if(a==='note'){rmRun('audit',key);setTimeout(()=>{const t=document.querySelector('.mdi-child[data-mdi-key="fuelunit"] [data-unote]');if(t)t.focus();},350);return;}
     rmRun(a,key);});
@@ -1903,6 +1905,35 @@ async function rmDelete(unit,ids,p,nT,amt){const v={by:S.demoBy,at:nowIso(),reas
   toast(n(nT)+' purchase'+(nT===1?'':'s')+' ('+amt+') deleted for truck '+unit,async()=>{const Y=PURCHASES.filter(x=>ids.includes(x.id)&&x.void&&x.void.at===v.at);if(!Y.length)return;
     await Store.commit(Y.map(x=>{const c={...x};delete c.void;return {s:'purchases',put:c};}),{action:'fuel purchases restored for a truck (undo)',unit:String(unit),period:p,purchases:nT,lines:Y.length,amount:amt});
     Y.forEach(x=>{delete x.void;});try{loadAll();}catch(e){}render();toast(n(nT)+' purchase'+(nT===1?'':'s')+' restored for truck '+unit,null,4000);},10000);}
+
+/* ============================ 1.0.988 ============================
+   Delete a truck from the Truck list (right-click menu and the truck window). Purchases and mileage history are never touched. */
+function truckAsk(key,inWin){const r=__d&&__d.rows.find(r=>r.key===key),X=X982();if(!r||!r.unitLevel||!r.v||!PERM.write||!X||!X.deleteTruck)return;rmCloseAsk();closePop();
+  const unit=String(r.unit),k=X.truckLinks(unit)||{loads:0,wos:0},linked=k.loads||k.wos,nP=PURCHASES.filter(x=>!x.void&&((r.v.id!=null&&x.vehicleId===r.v.id)||String(x.unitRaw||'').trim()===unit)).length;
+  const parts=[k.loads?n(k.loads)+' load'+(k.loads===1?'':'s'):'',k.wos?n(k.wos)+' work order'+(k.wos===1?'':'s'):''].filter(Boolean).join(' and ');
+  const uw=inWin&&document.querySelector('.mdi-child[data-mdi-key="fuelunit"]'),host=uw||rmHost(),el=document.createElement('div');el.className='v985-ask v988-ask';el.setAttribute('role','alertdialog');
+  el.setAttribute('aria-label',linked?'This truck can’t be deleted':'Delete truck '+unit+'?');
+  el.innerHTML=linked?`<header>Truck ${esc(unit)} can’t be deleted</header><p>It is used on ${parts}. Mark it inactive instead.</p><footer><button data-c>OK</button></footer>`
+    :`<header>Delete truck ${esc(unit)}?</header><p>This removes truck <b>${esc(unit)}</b> from the truck list everywhere in the app, so it no longer shows in Fuel.</p><p class="sm">${nP?`Its ${n(nP)} fuel purchase line${nP===1?'':'s'} stay${nP===1?'s':''} and will show as “not in the truck list”.`:'It has no fuel purchases, loads or work orders.'} Saved mileage history is not touched. You can undo right after.</p><footer><button data-c>Cancel</button><button class="dng" data-d data-v16-detail-delete="1">Delete truck</button></footer>`;
+  host.appendChild(el);const hr=host.getBoundingClientRect(),fr=uw?hr:ROOT.getBoundingClientRect(),tr=uw?null:[...ROOT.querySelectorAll('#fa9-gridwrap tr[data-row]')].find(t=>t.dataset.row===key);
+  let x=fr.left+fr.width/2-el.offsetWidth/2,y=fr.top+fr.height/2-el.offsetHeight/2;if(tr){const b=tr.getBoundingClientRect();y=Math.min(Math.max(b.bottom+8,fr.top+8),fr.bottom-el.offsetHeight-8);}
+  el.style.left=Math.max(4,x-hr.left)+'px';el.style.top=Math.max(4,y-hr.top)+'px';
+  const back=()=>{if(tr&&tr.isConnected)tr.focus();};
+  const keyh=e=>{if(!RM.ask)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();rmCloseAsk();back();}
+    else if(e.key==='Tab'){e.preventDefault();const b=[...el.querySelectorAll('button')],i=b.indexOf(document.activeElement);b[(i+1)%b.length].focus();}
+    else if(!el.contains(e.target)&&e.key!=='Shift'&&e.key!=='Control'&&e.key!=='Alt'){e.preventDefault();e.stopImmediatePropagation();}};
+  document.addEventListener('keydown',keyh,true);RM.ask={el,key:keyh};
+  el.querySelector('[data-c]').addEventListener('click',()=>{rmCloseAsk();back();});
+  const d=el.querySelector('[data-d]');if(d)d.addEventListener('click',()=>{rmCloseAsk();truckDelete(unit);});
+  setTimeout(()=>el.querySelector('[data-c]').focus(),0);}
+function truckLog(action,unit){try{return Store.commit([],{action,unit:String(unit)}).catch(()=>{});}catch(e){return Promise.resolve();}}
+function truckDelete(unit){const X=X982(),r=X.deleteTruck(unit);
+  if(!r||!r.ok){HOST.notice(r&&r.err==='linked'?'Truck '+unit+' is used on a load or a work order, so it can’t be deleted. Mark it inactive instead.':r&&r.err==='gone'?'Truck '+unit+' is no longer in the truck list.':'The truck could not be deleted – nothing was changed.');return;}
+  truckLog('truck deleted from the Truck list (from Fuel)',unit);
+  try{if(X.isOpen('fuelunit')&&UW.key&&UW.key==='T:'+unit){UW.dirty=false;X.close('fuelunit',true);}}catch(e){}
+  if(S.sel==='T:'+unit)S.sel=null;try{loadAll();}catch(e){}render();
+  toast('Truck '+unit+' deleted from the truck list',()=>{if(!X.restoreTruck(r.rec,r.at)){HOST.notice('Truck '+unit+' could not be put back.');return;}
+    truckLog('truck put back in the Truck list (undo)',unit);try{loadAll();}catch(e){}render();toast('Truck '+unit+' is back in the truck list',null,4000);},10000);}
 
 /* ---------------------------------- start-up for one open Fuel window ---------------------------------- */
 ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c){const d=c.closest('dialog');if(d)d.close();return;}

@@ -61,7 +61,18 @@ function addTrucks(list){const L=v5Collection('trucks'),added=[];
  return added;}
 function setTruckDriver(unit,name){try{const t=v969Find(String(unit));if(!t)return false;const old=t.driver;t.driver=String(name||'').toUpperCase();
   if(!save()){t.driver=old;return false;}try{cloudFlushNow();}catch(e){}['trucks','listtrucks'].forEach(k=>{try{v5Rerender(k);}catch(e){}});return true;}catch(e){return false;}}
-window.FA982={win,redraw,setTitle,close,isOpen:k=>mdiWindows.has(k),focus:k=>{try{mdiFocus(k);}catch(e){}},hasTruck,addTrucks,setTruckDriver};
+/* 1.0.988: delete a truck from the Truck list out of Fuel - same rule as the Trucks window (never when it is on a load or a work order); mileage history is not touched */
+function truckLinks(u){try{const t=v969Find(String(u));if(!t)return null;const id=t.truck;return {loads:(db.loads||[]).filter(l=>l.truck===id).length,wos:(db.workorders||[]).filter(w=>w.unit===id).length};}catch(e){return null;}}
+function trkRedraw(){['trucks','listtrucks'].forEach(k=>{try{v5Rerender(k);}catch(e){}});}
+function deleteTruck(u){try{const t=v969Find(String(u)),L=v5Collection('trucks'),i=t?L.indexOf(t):-1;if(i<0)return {err:'gone'};
+  const k=truckLinks(u);if(!k)return {err:'gone'};if(k.loads||k.wos)return {err:'linked',loads:k.loads,wos:k.wos};
+  L.splice(i,1);if(!save()){L.splice(i,0,t);return {err:'save'};}
+  try{if(typeof v5Choice==='object'&&v5Choice&&v5Choice.trucks===t.truck)v5Choice.trucks='';}catch(e){}
+  try{cloudFlushNow();}catch(e){}trkRedraw();return {ok:true,rec:JSON.parse(JSON.stringify(t)),at:i};}catch(e){return {err:'save'};}}
+function restoreTruck(rec,at){try{if(!rec||!rec.truck||hasTruck(rec.truck))return false;const L=v5Collection('trucks'),c=JSON.parse(JSON.stringify(rec));
+  L.splice(Math.max(0,Math.min(at==null?L.length:at,L.length)),0,c);if(!save()){L.splice(L.indexOf(c),1);return false;}
+  try{cloudFlushNow();}catch(e){}trkRedraw();return true;}catch(e){return false;}}
+window.FA982={win,redraw,setTitle,close,isOpen:k=>mdiWindows.has(k),focus:k=>{try{mdiFocus(k);}catch(e){}},hasTruck,addTrucks,setTruckDriver,truckLinks,deleteTruck,restoreTruck};
 })();
 """
 
