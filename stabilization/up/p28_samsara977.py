@@ -28,9 +28,10 @@ body.v14-dark .v977-n.warn{color:#fdba74}
 @media print{.v977-s{border:0;background:none;color:inherit;width:auto}}"""
 
 SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at a past midnight, state miles of a closed month ---------- */
- const SAM={odo:{},ifta:{},busy:{},fail:{},msg:'',warn:false,calls:0};
+ const SAM={odo:{},ifta:{},busy:{},fail:{},msg:'',warn:false,calls:0,co:''};
  const samCo=()=>{try{return (typeof cloud!=='undefined'&&cloud.on&&cloud.sb&&cloud.company)?String(cloud.company):'';}catch(e){return '';}};
- const samOn=()=>{try{return !!(samCo()&&cloud.sb.functions&&typeof cloud.sb.functions.invoke==='function');}catch(e){return false;}};
+ /* answers belong to one company: after a company switch nothing of the previous company is kept in memory */
+ const samOn=()=>{try{const co=samCo();if(co!==SAM.co){SAM.co=co;SAM.odo={};SAM.ifta={};SAM.busy={};SAM.fail={};SAM.msg='';SAM.warn=false;}return !!(co&&cloud.sb.functions&&typeof cloud.sb.functions.invoke==='function');}catch(e){return false;}};
  /* answers are kept in this browser's own small database (not in the space PCS uses for its data), so the same
     question is not asked twice */
  const samDb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('pcsSamCache',1);r.onupgradeneeded=()=>r.result.createObjectStore('c',{keyPath:'k'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});
@@ -38,7 +39,7 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
  async function samPut(k,v,ttl){try{const d=await samDb();await new Promise(res=>{const t=d.transaction('c','readwrite'),s=t.objectStore('c');s.put({k:samCo()+':'+k,t:Date.now(),ttl,v});
    const c=s.openCursor();c.onsuccess=()=>{const cur=c.result;if(!cur)return;const x=cur.value;if(!x||!x.t||Date.now()-x.t>=x.ttl)cur.delete();cur.continue();};t.oncomplete=res;t.onerror=res;t.onabort=res;});d.close();}catch(e){}}
  async function samCall(body){if(!samOn())return {ok:false,reason:'off'};SAM.calls++;
-  try{const r=await cloud.sb.functions.invoke('samsara-mileage',{body:Object.assign({company:samCo()},body)});
+  try{const r=await Promise.race([cloud.sb.functions.invoke('samsara-mileage',{body:Object.assign({company:samCo()},body)}),new Promise(res=>setTimeout(()=>res(null),45000))]);
    if(r&&r.data&&typeof r.data==='object')return r.data;
    let j=null;try{j=await r.error.context.json();}catch(e){}
    return (j&&typeof j==='object'&&j.reason)?j:{ok:false,reason:'net',why:'The Samsara history service could not be reached.'};}
@@ -64,21 +65,25 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
  function samOdoLoad(days){if(!samOn())return;const need=[];
   days.forEach(d=>{const at=samAt(d);if(SAM.odo[at]||!samTry('o:'+at)||need.some(x=>x.at===at))return;need.push({d,at});});
   if(!need.length)return;const batch=need.slice(0,8);batch.forEach(x=>{SAM.busy['o:'+x.at]=1;});
-  (async()=>{try{const ask=[];for(const x of batch){const c=x.d<today()?await samGet('o:'+x.at):null;if(c)SAM.odo[x.at]=c;else ask.push(x);}
-    if(ask.length){const r=await samCall({op:'odo',at:ask.map(x=>x.at)});
-     if(r&&r.ok&&r.at){SAM.msg='';SAM.warn=false;ask.forEach(x=>{const L=(r.at[x.at]||[]).map(v=>({id:v.id,name:v.name,obd:v.obd,gps:v.gps}));SAM.odo[x.at]=L;if(x.d<today())samPut('o:'+x.at,L,30*864e5);});}
+  const co=SAM.co;(async()=>{try{const ask=[];for(const x of batch){const c=x.d<today()?await samGet('o:'+x.at):null;if(co!==samCo())return;if(c)SAM.odo[x.at]=c;else ask.push(x);}
+    if(ask.length){const r=await samCall({op:'odo',at:ask.map(x=>x.at)});if(co!==samCo())return;
+     if(r&&r.ok&&r.at){SAM.msg='';SAM.warn=false;ask.forEach(x=>{const L=(r.at[x.at]||[]).map(v=>({id:v.id,name:v.name,obd:v.obd,gps:v.gps,at:v.obdAt||v.gpsAt||''}));SAM.odo[x.at]=L;if(x.d<today())samPut('o:'+x.at,L,30*864e5);});}
      else{ask.forEach(x=>{SAM.fail['o:'+x.at]=Date.now();});samWhy(r||{});}}}
    catch(e){batch.forEach(x=>{SAM.fail['o:'+x.at]=Date.now();});}
-   batch.forEach(x=>{delete SAM.busy['o:'+x.at];});samDone();})();}
- function samOdoMap(d){const L=SAM.odo[samAt(d)];if(!L)return null;if(L.__m&&L.__n===(trucksData||[]).length)return L.__m;const m={};
-  const K=samKnown();L.forEach(v=>{const u=samUnit(v,K);if(!u)return;if(!m[u]||(v.obd!=null&&m[u].obd==null))m[u]=v;});
-  try{Object.defineProperty(L,'__m',{value:m,writable:true,enumerable:false});Object.defineProperty(L,'__n',{value:(trucksData||[]).length,writable:true,enumerable:false});}catch(e){}return m;}
+   if(co!==samCo())return;batch.forEach(x=>{delete SAM.busy['o:'+x.at];});samDone();})();}
+ /* unit -> every Samsara vehicle that stands for it at that moment (a replaced device can leave two) */
+ function samOdoMap(d){const L=SAM.odo[samAt(d)];if(!L)return null;let sig='';try{sig=(trucksData||[]).length+':'+(trucksData||[]).filter(t=>t&&t.samsaraId).length+':'+index().days.length;}catch(e){}
+  if(L.__m&&L.__n===sig)return L.__m;const m={};
+  const K=samKnown();L.forEach(v=>{const u=samUnit(v,K);if(!u)return;(m[u]=m[u]||[]).push(v);});
+  try{Object.defineProperty(L,'__m',{value:m,writable:true,enumerable:false});Object.defineProperty(L,'__n',{value:sig,writable:true,enumerable:false});}catch(e){}return m;}
  const SAMNA=/^no odometer reading/;
  /* one N/A row: both boundary readings from Samsara, or it stays N/A */
  function samFill(u,r,p,want){if(r.mi!=null||!SAMNA.test(r.why||'')||!samOn())return r;const t=today();if(p.start>t)return r;
   const before=plus(p.start,-1),e2=p.end>t?t:p.end;want[before]=1;want[e2]=1;
   const a=samOdoMap(before),b=samOdoMap(e2);if(!a||!b)return Object.assign(r,{samWait:!!(SAM.busy['o:'+samAt(before)]||SAM.busy['o:'+samAt(e2)])});
-  const x=a[u],y=b[u];if(!x||!y)return r;const k=(x.obd!=null&&y.obd!=null)?'obd':(x.gps!=null&&y.gps!=null)?'gps':'';if(!k)return r;
+  /* both readings must come from the same Samsara vehicle; with several, the one that reported last */
+  let x=null,y=null,k='';(b[u]||[]).slice().sort((p,q)=>String(q.at||'').localeCompare(String(p.at||''))).some(e=>{const s=(a[u]||[]).find(z=>z.id===e.id);if(!s)return false;const kk=(s.obd!=null&&e.obd!=null)?'obd':(s.gps!=null&&e.gps!=null)?'gps':'';if(!kk)return false;x=s;y=e;k=kk;return true;});
+  if(!k)return r;
   const mi=Math.round((y[k]-x[k])*10)/10;if(!(mi>=0)||mi>MAXDAY*(gapD(before,e2)+1))return r;
   return {mi,from:Math.round(x[k]),to:Math.round(y[k]),partial:p.end>=t,sam:true,samKind:k};}
  /* state miles: whole calendar months inside the period */
@@ -88,13 +93,13 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
  function samIftaLoad(p){if(!samOn())return;const t=today();
   for(const mo of samMonths(p)){if(mo.end>=t){SAM.ifta[mo.k]=SAM.ifta[mo.k]||{open:true};continue;}
    if(SAM.ifta[mo.k]||SAM.busy['i:'+mo.k])continue;if(!samTry('i:'+mo.k))continue;SAM.busy['i:'+mo.k]=1;
-   (async()=>{try{const c=await samGet('i:'+mo.k);if(c)SAM.ifta[mo.k]=c;
-     else{const r=await samCall({op:'ifta',year:mo.y,month:mo.m});
+   const co=SAM.co;(async()=>{try{const c=await samGet('i:'+mo.k);if(co!==samCo())return;if(c)SAM.ifta[mo.k]=c;
+     else{const r=await samCall({op:'ifta',year:mo.y,month:mo.m});if(co!==samCo())return;
       if(r&&r.ok&&Array.isArray(r.vehicles)){SAM.msg='';SAM.warn=false;const v={start:mo.start,end:mo.end,vehicles:r.vehicles.map(x=>({id:x.id,name:x.name,st:x.st}))};SAM.ifta[mo.k]=v;samPut('i:'+mo.k,v,7*864e5);}
       else if(r&&r.reason==='not-ready'){SAM.ifta[mo.k]={open:true};}
       else{SAM.fail['i:'+mo.k]=Date.now();samWhy(r||{});}}}
     catch(e){SAM.fail['i:'+mo.k]=Date.now();}
-    delete SAM.busy['i:'+mo.k];samDone();})();
+    if(co!==samCo())return;delete SAM.busy['i:'+mo.k];samDone();})();
    return;}}   /* one month at a time; the next one is asked when this one has arrived */
  /* Samsara's records for the months already here; a truck with entered or imported records in a month keeps those */
  function samStateRecs(out){const have={};out.forEach(x=>{const d=x.span?x.span.start:x.date;let u=x.unit;try{const t=v969Find(x.unit);if(t)u=String(t.truck);}catch(e){}have[u+'|'+String(d||'').slice(0,7)]=1;});
@@ -105,9 +110,11 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
  function samStateNote(p){if(!samOn())return '';const ms=samMonths(p);
   if(SAM.msg)return SAM.msg;
   if(!ms.length)return 'Samsara reports state miles by calendar month – choose Month, Quarter or Year to see them.';
-  if(ms.some(m=>SAM.busy['i:'+m.k])||ms.some(m=>!SAM.ifta[m.k]))return 'Reading state miles from Samsara…';
+  if(ms.some(m=>SAM.busy['i:'+m.k]))return 'Reading state miles from Samsara…';
+  if(ms.some(m=>!SAM.ifta[m.k]))return ms.some(m=>SAM.fail['i:'+m.k])?'':'Reading state miles from Samsara…';
   const open=ms.filter(m=>SAM.ifta[m.k]&&SAM.ifta[m.k].open);
   if(open.length)return 'Samsara releases the state miles of a month after it ends'+(open.length<ms.length?' – '+open.map(m=>m.k).join(', ')+' not included.':'.');
+  if(ms[0].start>p.start||ms[ms.length-1].end<p.end)return 'From Samsara only whole calendar months are included ('+ms[0].k+(ms.length>1?' to '+ms[ms.length-1].k:'')+').';
   return '';}
  /* for Ask AI: the last three months that have ended, asked once */
  function samPreload(){if(!samOn())return;const t=today();let p=shift(period('month',t),-1);for(let i=0;i<3;i++){if(!SAM.ifta[p.start.slice(0,7)]){samIftaLoad(p);}p=shift(p,-1);}}
