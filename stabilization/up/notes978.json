@@ -1,0 +1,12 @@
+{
+ "b": "1.0.978",
+ "d": "Dec 11",
+ "h": "Fuel: drop a file to import it, and the Relay transactions report is read automatically",
+ "noimg": 1,
+ "i": [
+  {"t": "new", "x": "Fuel: drag a file from your computer and drop it anywhere on the Fuel window. The import opens and reads the file right away – no need to press Import or Choose file."},
+  {"t": "fix", "x": "Fuel › Import: the Relay transactions report (one row per product, with columns such as Driver Card, Transaction ID and Product total price) is now recognised automatically and goes straight to the check-and-confirm step. A purchase that was already imported from another Relay report is not saved twice."},
+  {"t": "fix", "x": "Fuel: the period can no longer be moved past the current week or month. The Next arrow is greyed out when you are on the current period."},
+  {"t": "fix", "x": "Fuel › Report: the Audit Finding column is narrower and the Report Note column uses the free space. When you drag a column wider or narrower, the new width is saved at once."}
+ ]
+}

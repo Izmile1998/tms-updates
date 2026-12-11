@@ -663,3 +663,10 @@ body.v14-dark .fa9{--ib-h:#34506e;--ib-hb:#6aa5e0;--ib-a:#3f6288;--mut:#9aa7b6;-
 .fa9.fa9-print{container-type:normal;height:auto;overflow:visible;background:#fff}
 .fa9.fa9-print .win{height:auto;overflow:visible;display:block}
 .fa9 .warnstrip span{min-width:0;overflow:hidden;text-overflow:ellipsis}.fa9 .warnstrip button{flex:none}
+
+/* 1.0.978 drop a file on the Fuel window */
+.fa9 .v978-drop{position:absolute;inset:0;z-index:60;background:#1f4e8c22;border:3px dashed #1f4e8c;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.fa9 .v978-drop[hidden]{display:none}
+.fa9 .v978-drop div{background:var(--surface,#fff);border:1px solid var(--line,#9ab);border-radius:6px;padding:16px 26px;text-align:center;box-shadow:0 6px 24px #0003;font-size:15px}
+.fa9 .v978-drop span{display:block;margin-top:4px;font-size:12px;color:var(--mut,#567)}
+.fa9 #fa9-next:disabled{opacity:.35;cursor:default}
