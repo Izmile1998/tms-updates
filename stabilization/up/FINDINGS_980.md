@@ -49,3 +49,7 @@ Intended differences seen in the older suite:
   when read but not rewritten in storage.
 * The print dialog of the operating system after "Print" is outside the tests; PDFs were produced by the browser's own
   print-to-PDF from the previewed document.
+
+## Published
+
+1.0.980 was published to `main` on the owner's instruction ("please publish that version"). The served file is identical to the tested build; the sign-in page loads with no script errors.
