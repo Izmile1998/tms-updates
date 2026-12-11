@@ -1,6 +1,6 @@
 <div class="win" id="fa9-win">
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="report">Report</button><button class="tab" role="tab" data-tab="purchases">Purchases</button><button class="tab" role="tab" data-tab="mileage">State Mileage</button>
+    <button class="tab" role="tab" data-tab="report">Report</button><button class="tab" role="tab" data-tab="purchases">Purchases</button><button class="tab" role="tab" data-tab="mileage">State Mileage</button><input id="fa9-search" type="search" class="search v981-s" placeholder="Search unit or driver…" title="Search (Ctrl+F)" aria-label="Search unit or driver">
     <span class="sp"></span>
     <button class="action" id="fa9-addBtn" title="Add a purchase, a mileage record or a weekly summary" aria-label="Add"><svg class="pcs-icon"><use href="#pcs-new-wo"/></svg></button>
     <button class="action" id="fa9-importBtn" title="Import fuel data (Relay report, Excel, CSV, PDF) – or drop a file on this window" aria-label="Import"><svg class="pcs-icon"><use href="#pcs-download"/></svg></button>
@@ -21,7 +21,6 @@
     <span class="dates" id="fa9-custom" hidden><input type="date" id="fa9-start" aria-label="From"> – <input type="date" id="fa9-end" aria-label="To"></span>
     <select id="fa9-filter" aria-label="Truck status" title="Truck status"><option value="all">All trucks</option><option value="Review">Needs review</option><option value="Explained">Explained</option><option value="OK">Normal</option><option value="inactive">Inactive</option></select>
     <span id="fa9-filters"></span>
-    <input id="fa9-search" type="search" class="search" placeholder="Search unit or driver…" title="Search (Ctrl+F)" aria-label="Search unit or driver">
     <button class="action txt" id="fa9-cmpBtn" title="Compare with another period (off by default)"><span>Compare</span></button>
     <select id="fa9-compare" aria-label="Compare with" hidden><option value="off">Compare: Off</option><option value="prev">vs previous period</option><option value="avg4">vs prior 4 weeks</option><option value="lastMonth">vs last month</option><option value="custom">vs custom range</option></select>
     <span class="dates" id="fa9-customCompare" hidden><input type="date" id="fa9-cs" aria-label="Compare from"> – <input type="date" id="fa9-ce" aria-label="Compare to"></span>
@@ -31,22 +30,5 @@
   <div class="workspace"><div class="gridwrap" id="fa9-gridwrap"></div></div>
   <div class="foot"><span id="fa9-foot"></span><span><span id="fa9-foot2"></span></span></div>
   <div class="child" id="fa9-child" hidden><div class="chead" id="fa9-chead"><span id="fa9-ctitle"></span><span class="sp"></span><button id="fa9-cclose" aria-label="Close (Esc)" title="Close (Esc)">×</button></div><div class="cbody" id="fa9-cbody"></div></div>
-<dialog id="fa9-guideDialog" aria-labelledby="fa9-guideTitle"><div class="modal-head"><h2 id="fa9-guideTitle">Metric guide</h2><button data-dclose="1" aria-label="Close">×</button></div><div class="modal-body"><p>What each number means, where it comes from, and how it is calculated.</p><dl class="legend">
-<dt>Retail Price</dt><dd>Diesel price before any discount. Source: fuel provider statement (Relay, EFS).</dd>
-<dt>Discount</dt><dd>Savings reported by the fuel provider.</dd>
-<dt>Discounted Price</dt><dd>What the provider billed for diesel. Expected = retail − discount; the billed amount may also include fees, so the two are shown separately in Financial details.</dd>
-<dt>DPPU</dt><dd>Discounted price per unit = billed diesel dollars ÷ diesel gallons.</dd>
-<dt>Quantity / QTY</dt><dd>Gallons purchased in the period. Source: fuel provider.</dd>
-<dt>Discount per gallon</dt><dd>Discount ÷ gallons.</dd>
-<dt>Discount %</dt><dd>Discount ÷ retail × 100.</dd>
-<dt>Total mileage</dt><dd>Miles recorded for the period, from the mileage records or the weekly fuel report.</dd>
-<dt>PM</dt><dd>Fuel cost per mile = billed diesel cost ÷ miles.</dd>
-<dt>MPG (purch.)</dt><dd>Miles ÷ gallons <i>purchased</i> in the period. This is not the fuel actually burned.</dd>
-<dt>Screened</dt><dd>Fleet MPG and PM use only trucks whose status is OK and that have both miles and gallons: total miles ÷ total gallons for those same trucks. “MPG coverage” lists exactly which trucks are in and out.</dd>
-<dt>Condition</dt><dd><b>OK</b> – nothing to check. <b>Review</b> – something needs a look. <b>Explained</b> – a reason was recorded. <b>Inactive / No data</b> – no activity or no records.</dd>
-<dt>Audit rules</dt><dd id="fa9-rulesTxt"></dd>
-<dt>N/A</dt><dd>The figure cannot be calculated because something is missing. It is never shown as zero.</dd></dl>
-<p style="margin-top:12px"><b>Weekly tank timing.</b> A truck that fills up on Sunday night shows low MPG this week and high MPG next week, because the fuel is counted when it is bought, not when it is burned. Look at several weeks together before drawing a conclusion.</p>
-<p><b>Flags ask for a review; they are not proof of loss or misuse.</b> Every billed purchase stays in the financial totals whatever its flag, status or explanation.</p></div><div class="modal-actions"><button class="primary" data-dclose="1">Close</button></div></dialog>
 <dialog id="fa9-importDialog" aria-labelledby="fa9-importTitle"><div class="modal-head"><h2 id="fa9-importTitle">Add fuel data</h2><button id="fa9-imClose" aria-label="Close">×</button></div><div class="modal-body"><div class="import-options"><button data-im="file"><strong>Excel / CSV</strong><small>Fuel or mileage exports</small></button><button data-im="pdf"><strong>PDF</strong><small>Statement or weekly report</small></button><button data-im="manual"><strong>Manual Entry</strong><small>Purchase, mileage or weekly summary</small></button><button data-im="history"><strong>History</strong><small>Imports, summaries, undo</small></button></div><div id="fa9-importContent"></div><div id="fa9-importPreview" aria-live="polite"></div></div><div class="modal-actions"><button id="fa9-imCancel">Close</button><button id="fa9-imBack" hidden>Back</button><button class="primary" id="fa9-previewImport">Preview</button></div></dialog>
 </div>

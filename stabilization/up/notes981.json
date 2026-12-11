@@ -1,0 +1,36 @@
+{
+ "b": "1.0.981",
+ "d": "Dec 11",
+ "h": "Fuel: Metric guide window, search in the tab row, financial details under the yellow band",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "Fuel › Metric guide (the ? button) is now a normal window: move it, resize it, minimize or maximize it; it has a tab in the taskbar, and Esc or the red X closes it. It has a short search box and a Print button (one A4 page)."
+  },
+  {
+   "t": "chg",
+   "x": "Fuel › Metric guide is shorter: Money, Efficiency and Condition, one line per term. The review limits are read from the same settings the report uses."
+  },
+  {
+   "t": "chg",
+   "x": "Fuel: the search box moved up into the tab row, next to State Mileage. One box searches the tab that is open, and what you typed stays when you switch tabs. Ctrl+F puts the cursor in it; Esc clears it."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: financial details panel under the yellow band. Click the small arrow in the Discount % cell. It shows what was saved, how spending changed and why, the price per gallon, the cards used, and the card total (Diesel + DEF + Fees). It replaces the old Financial Details button."
+  },
+  {
+   "t": "chg",
+   "x": "Fuel › Report: the yellow band now shows diesel figures only, with two decimals. DEF and fees are in the financial details panel."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report printing: the financial details are printed only when the panel is open. The print preview has a tick box “Include financial details”."
+  },
+  {
+   "t": "fix",
+   "x": "Pop-ups can now be moved by their title bar: confirmation and notice boxes, text prompts, the quick-add cards, and the Fuel import and review boxes."
+  }
+ ]
+}

@@ -15,7 +15,7 @@ const SEVERE = { LARGE_TXN:1, DUPLICATE:1, UNMAPPED:1 };   // transaction flags 
 /* ---- helpers ---- */
 const $=id=>ROOT.querySelector('#fa9-'+id), fid=el=>String(el&&el.id||'').replace(/^fa9-/,'');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NA='<span class="mut">N/A</span>', DASH='<span class="mut">—</span>';
+const NA='<span class="mut">–</span>', DASH='<span class="mut">—</span>';
 const n=(x,d=0)=>x==null?null:x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fN=(x,d=0)=>x==null?DASH:n(x,d);
 const usdC=c=>c==null?DASH:(c<0?'−$':'$')+n(Math.abs(c)/100,2);       // integer cents -> $1,234.56
@@ -306,7 +306,7 @@ function cohortTable(d){
 
 function renderPurchases(d){
   const f=S.pf, flagOf=x=>VERIFIED[x.id]&&(d.tf[x.id]||[]).length?'verified':d.openFlags(x.id).length?'open':(CORRECTIONS[x.id]||[]).length?'corrected':'';
-  let a=d.lines.filter(x=>(f.provider==='all'||x.provider===f.provider)&&(f.product==='all'||x.product===f.product)&&(f.unit==='all'||(pKey(x))===f.unit)&&(f.flag==='all'||flagOf(x)===f.flag)&&(x.unitRaw+' '+x.driver+' '+x.vendor+' '+x.txn+' '+x.provider).toLowerCase().includes(S.q));
+  let a=d.lines.filter(x=>(f.provider==='all'||x.provider===f.provider)&&(f.product==='all'||x.product===f.product)&&(f.unit==='all'||(pKey(x))===f.unit)&&(f.flag==='all'||flagOf(x)===f.flag)&&(x.unitRaw+' '+x.driver+' '+x.vendor+' '+(x.state||'')+' '+x.txn+' '+x.provider).toLowerCase().includes(S.q));
   const key=S.sort, get=x=>key==='netgal'?(effQtyK(x)?x.netC/effQtyK(x):null):key==='qty'?effQtyK(x):key==='flag'?flagOf(x):x[key];
   a.sort((x,y)=>{const u=get(x),v=get(y);if(u==null)return v==null?x.seq-y.seq:1;if(v==null)return -1;return (typeof u==='number'?u-v:String(u).localeCompare(String(v),undefined,{numeric:true}))*S.dir||x.seq-y.seq;});
   const A=a.filter(x=>!notOurs(x)),dz=A.filter(x=>x.product==='Diesel');
@@ -330,7 +330,7 @@ function renderPurchases(d){
 
 const unitLabel=k=>{const v=VEHICLES.find(v=>v.id===k);return v?v.unit:String(k).replace(/^U:/,'');};
 function renderMileage(d){
-  const a=d.ms.filter(x=>(S.mUnit==='all'||mKey(x)===S.mUnit)&&(unitLabel(mKey(x))+' '+x.driver).toLowerCase().includes(S.q)), numSort=(x,y)=>unitLabel(x).localeCompare(unitLabel(y),undefined,{numeric:true});
+  const a=d.ms.filter(x=>(S.mUnit==='all'||mKey(x)===S.mUnit)&&(unitLabel(mKey(x))+' '+(x.state||'')+' '+x.driver).toLowerCase().includes(S.q)), numSort=(x,y)=>unitLabel(x).localeCompare(unitLabel(y),undefined,{numeric:true});
   const states=[...new Set(d.ms.map(x=>x.state||'—'))].sort(), ids=[...new Set(a.map(mKey))].sort(numSort), st=x=>x.state||'—';
   const tot=sum(a,x=>x.miles), byState=sum(states,s=>sum(a.filter(x=>st(x)===s),x=>x.miles)), same=Math.abs(byState-tot)<1e-6, fromSum=d.plan.entries.filter(e=>e.useMiles);
   $('top').innerHTML=`<div class="finance"><b>${miT(tot)} recorded miles</b><span class="mut">${ids.length} truck${ids.length===1?'':'s'} · ${states.length} state${states.length===1?'':'s'}</span><i class="f9split"></i><span class="${same?'green':'red'}">State columns add up to ${miT(byState)} ${same?'✓ matches':'≠ recorded miles'}</span>`+
@@ -522,7 +522,7 @@ function reload(force){
   S.demoBy=HOST.user(); loadAll(); render(); drawChild(); return true;
 }
 let PREFRAW='';
-function savePrefs(){const o={p:S.p,mode:S.mode,compare:S.compare,cmp:S.cmp,hid:S.hid,cw:S.cw,tab:S.tab,pbar:S.pbar!==false},r=JSON.stringify(o);if(r===PREFRAW)return;PREFRAW=r;HOST.savePrefs(o);}
+function savePrefs(){const o={p:S.p,mode:S.mode,compare:S.compare,cmp:S.cmp,hid:S.hid,cw:S.cw,tab:S.tab,pbar:S.pbar!==false,fin:!!S.fin},r=JSON.stringify(o);if(r===PREFRAW)return;PREFRAW=r;HOST.savePrefs(o);}
 /* non-dimming pop-ups that belong to the Fuel window */
 function dlgOpen(d){if(!d.open)d.show();const f=d.querySelector('input,select,textarea,button.primary');if(f)try{f.focus({preventScroll:true});}catch(e){}}
 function printDoc(sheet){const d=__d;if(!d)return;
@@ -1330,15 +1330,14 @@ const condOf=r=>{const m=MARKS[condKey(r)];return m&&CONDS.includes(m.c)?m.c:con
 async function setMark(id,v,log){await Store.commit([{s:'marks',put:{id,v}}],log);if(v==null)delete MARKS[id];else MARKS[id]=v;}
 
 /* ---- the yellow band: eight figures, all summed from the purchases and miles of the period ---- */
-function band(d){const F=d.lines.filter(x=>!x.credit&&['Diesel','DEF','Reefer'].includes(x.product)).concat(d.slines),kn=F.filter(x=>x.retailC!=null),dk=F.filter(x=>x.discC!=null),z=d.dz,g=z.gK/1000,has=d.lines.length>0||d.slines.length>0;
-  const retail=has&&kn.length?sum(kn,x=>x.retailC):null,disc=has&&dk.length?sum(dk,x=>x.discC):null;
-  return {has,miles:d.mileTrucks?d.miles:null,retail,disc,paid:has?d.spendC:null,ppg:has&&g>0?z.netC/100/g:null,gal:has&&z.gK>0?z.gK:null,dpg:has&&g>0&&z.discC!=null?z.discC/100/g:null,pct:retail>0&&disc!=null?disc/retail*100:null};}
-const BAND=[['miles','Total mileage','',v=>miT(v),1,'Miles of every truck in the period (Samsara odometer, same Eastern dates).'],['retail','Retail price','',v=>usdC(v),-1,'Pump price before discount, diesel + DEF, both cards.'],['disc','Discount','green',v=>usdC(v),1,'Discount given by the card, diesel + DEF.'],
-  ['paid','Discounted price','blue',v=>usdC(v),-1,'Amount paid: diesel + DEF and any fees, both cards.'],['ppg','Price / gal','red',v=>'$'+n(v,3),-1,'Diesel paid ÷ diesel gallons.'],['gal','Gallons','',v=>galT(v),0,'Diesel gallons. DEF is in the cost, never in the gallons used for MPG.'],
-  ['dpg','Discount / gal','',v=>'$'+n(v,3),1,'Diesel discount ÷ diesel gallons.'],['pct','Discount %','',v=>n(v,2)+'%',1,'Discount ÷ retail price.']];
+function band(d){const z=d.dz,g=z.gK/1000,has=d.lines.length>0||d.slines.length>0;
+  return {has,miles:d.mileTrucks?d.miles:null,retail:has?z.retailC:null,disc:has?z.discC:null,paid:has&&z.cnt?z.netC:null,ppg:has&&g>0?z.netC/100/g:null,gal:has&&z.gK>0?z.gK:null,dpg:has&&g>0&&z.discC!=null?z.discC/100/g:null,pct:has&&z.retailC>0&&z.discC!=null?z.discC/z.retailC*100:null};}
+const BAND=[['miles','Total mileage','',v=>miT(v),1,'Miles of every truck in the period (Samsara odometer, same Eastern dates).'],['retail','Retail price','',v=>usdC(v),-1,'Diesel price before discount, both cards.'],['disc','Discount','green',v=>usdC(v),1,'Savings from the card on diesel.'],
+  ['paid','Discounted price','blue',v=>usdC(v),-1,'What was billed for diesel (retail − discount). DEF and fees are in the financial details.'],['ppg','Price / gal','red',v=>'$'+n(v,2),-1,'Paid ÷ gallons.'],['gal','Gallons','',v=>n(v/1000,2),0,'Diesel gallons. DEF is never counted in the gallons used for MPG.'],
+  ['dpg','Discount / gal','',v=>'$'+n(v,2),1,'Discount ÷ gallons.'],['pct','Discount %','',v=>n(v,2)+'%',1,'Discount ÷ retail × 100.']];
 function bandHtml(B,Bc,cmp){return `<div class="v980-bw"><div class="v980-band" id="fa9-band">${BAND.map(([k,l,cls,f,good,tip])=>{const v=B[k],o=Bc?Bc[k]:null;let dl='';
     if(cmp){if(v!=null&&o!=null&&o!==0){const ch=(v-o)/Math.abs(o)*100,up=ch>0,flat=Math.abs(ch)<0.005;dl=`<i class="dl ${flat||!good?'':(up?good>0:good<0)?'g':'r'}">${flat?'=':(up?'▲':'▼')+' '+n(Math.abs(ch),1)+'%'}</i>`;}else dl='<i class="dl">–</i>';}
-    return `<div class="bc" data-b="${k}" title="${esc(tip)}"><label>${l}</label><b class="${cls}">${v==null?'–':f(v)}</b>${dl}</div>`;}).join('')}</div></div>`;}
+    return `<div class="bc" data-b="${k}" title="${esc(tip)}"><label>${l}</label><b class="${cls}">${v==null?'–':f(v)}</b>${dl}${k==='pct'?`<button class="v981-tog${S.fin?' on':''}" id="fa9-finTog" title="Financial details" aria-label="Financial details" aria-expanded="${S.fin?'true':'false'}">${ico('chev')}</button>`:''}</div>`;}).join('')}</div><!--fin--></div>`;}
 const lastIn=d=>d.lines.map(x=>x.ts).sort().pop()||'';
 const tsNice=ts=>ts?md(ts.slice(0,10))+(ts.length>10?', '+(()=>{const h=+ts.slice(11,13),m=ts.slice(14,16);return ((h+11)%12+1)+':'+m+' '+(h<12?'AM':'PM');})():''):'';
 function wipNote(d){const t=todayRT(),p=S.p,newest=PURCHASES.filter(x=>live(x)&&!x.live).map(x=>x.date).sort().pop()||'';
@@ -1347,15 +1346,15 @@ function wipNote(d){const t=todayRT(),p=S.p,newest=PURCHASES.filter(x=>live(x)&&
 
 function renderReport(d,c,cp,cOK){
   const z=d.dz,dif=z.difC,B=band(d),same=cp&&days(cp)===days(S.p),Bc=cOK&&same?band(c):null;
-  let h=bandHtml(B,Bc,!!cp);
+  let h=bandHtml(B,Bc,!!cp).replace('<!--fin-->',S.fin?finHtml(finData(d),false):'');
   if(!B.has)h+=`<div class="v980-none" id="fa9-none"><span>No fuel purchases imported for this period</span><button id="fa9-bandImport" ${PERM.write?'':'disabled'}>Import</button></div>`;
   h+=wipNote(d);
   const w=[];
   periodMismatch(d).forEach(m=>w.push(`<span class="red">Weekly report dated ${fmtP(m.summary)} has the fuel totals of ${fmtP(m.matches)} – its dates look wrong</span>`));
   if(d.odoNA.length){const why=[...new Set(d.odoNA.map(r=>r.od.why))];w.push(`<span title="${esc(d.odoNA.map(r=>r.unit+': '+r.od.why).join('\n'))}"><b>${d.odoNA.length}</b> fuelled truck${d.odoNA.length>1?'s':''} without verified miles · ${esc(why.length===1?why[0]:why.length+' different reasons')}</span>`);}
-  if(!dif&&sumDifC(d)) w.push(`<span><b>${usdC(sumDifC(d))}</b> reconciliation difference (weekly summary) · fees unknown</span><button id="fa9-reconBtn">Financial Details</button>`);
-  if(dif) w.push(`<span><b>${usdC(dif)}</b> reconciliation difference${z.feeMiss?' · fees unknown':''}${z.incomplete&&z.expN<z.cnt?' · incomplete':''}</span><button id="fa9-reconBtn">Financial Details</button>`);
-  else if(z.cnt&&z.expN<z.cnt) w.push(`<span>Reconciliation incomplete: retail or discount unknown on ${z.cnt-z.expN} of ${z.cnt} diesel line(s)</span><button id="fa9-reconBtn">Financial Details</button>`);
+  if(!dif&&sumDifC(d)) w.push(`<span><b>${usdC(sumDifC(d))}</b> reconciliation difference (weekly summary) · fees unknown</span><button id="fa9-reconBtn">Details</button>`);
+  if(dif) w.push(`<span><b>${usdC(dif)}</b> reconciliation difference${z.feeMiss?' · fees unknown':''}${z.incomplete&&z.expN<z.cnt?' · incomplete':''}</span><button id="fa9-reconBtn">Details</button>`);
+  else if(z.cnt&&z.expN<z.cnt) w.push(`<span>Reconciliation incomplete: retail or discount unknown on ${z.cnt-z.expN} of ${z.cnt} diesel line(s)</span><button id="fa9-reconBtn">Details</button>`);
   if(d.flaggedLines.length) w.unshift(`<span title="These purchases stay in every total until someone verifies or corrects them."><b>${d.flaggedLines.length}</b> purchase${d.flaggedLines.length>1?'s':''} to verify · <b>${usdC(sum(d.flaggedLines,x=>x.netC))}</b> · included in totals</span><button id="fa9-reviewBtn">Review</button>`);
   if(d.gone.length) w.push(`<span title="Marked “not ours”. They stay visible in Purchases and are left out of every total."><b>${d.gone.length}</b> purchase line${d.gone.length>1?'s':''} marked not ours · ${usdC(sum(d.gone,x=>x.netC))} left out</span>`);
   if(d.plan.partial.length) w.push(`<span>${d.plan.partial.length} weekly summary only partly inside these dates – not included</span>`);
@@ -1498,7 +1497,7 @@ ROOT.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('bu
       if(el)el.insertAdjacentHTML('afterend',`<p class="saved" id="fa9-split980">Fuel cost ${usdC((r.costC||0)+(r.otherC||0))} = diesel ${usdC(r.costC||0)} + DEF ${usdC(def)}${oth?' + other '+usdC(oth):''} · MPG uses diesel gallons only</p>`);}}};}
 
 /* ---- Fuel report: A4 print preview. The preview is the document that prints. ---- */
-const PV={o:'portrait',page:1,n:1};
+const PV={o:'portrait',page:1,n:1,fin:false};
 function pvDoc(o){const B=S._band||band(__d),rows=S._rows||[],X=X980(),TH=(titleTint(),ROOT.style.getPropertyValue('--v980-th'))||'#4277b3';
   const co=(X&&X.company&&X.company())||'',who=(HOST.user&&(()=>{try{const u=HOST.user();return typeof u==='string'?u:(u&&(u.name||u.user))||'';}catch(e){return '';}})())||S.demoBy||'',when=new Date().toLocaleString('en-US',{timeZone:REPORT_TZ,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
   const W=o==='portrait'?[190,258,210,297]:[259,189,297,210],per=S.mode==='month'?D(S.p.start).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(S.p)+', '+S.p.end.slice(0,4);
@@ -1520,6 +1519,7 @@ body{font:9pt/1.25 'Segoe UI',Tahoma,Arial,sans-serif;color:#1c2733;-webkit-prin
 .band label{display:block;background:#ffd84d;font-weight:700;font-size:${o==='portrait'?'7.4':'8.6'}pt;padding:1mm .5mm;border-bottom:.3mm solid #d9a400;white-space:nowrap}
 .band b{display:block;background:#fff;font-size:${o==='portrait'?'8.6':'10.5'}pt;padding:1.4mm .5mm;white-space:nowrap}
 .green{color:#1b7a3d}.blue{color:#1456b8}.red{color:#c0271f}
+${PV.fin?FINCSS(o):''}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th{background:${TH};color:#fff;font-weight:600;text-align:left;padding:1.3mm 1.6mm;font-size:8.6pt;border:0}
 td{padding:1mm 1.6mm;border-bottom:.2mm solid #dfe5ec;vertical-align:middle;overflow-wrap:anywhere}
@@ -1534,17 +1534,18 @@ col.c1{width:${o==='portrait'?'21':'26'}mm}td.b{white-space:nowrap}col.c3{width:
 @media screen{html{background:#59626e}body{background:transparent;zoom:var(--z,1)}.sheet{display:none;width:${W[2]}mm;height:${W[3]}mm;background:#fff;margin:5mm auto;padding:10mm 0;box-shadow:0 2mm 8mm #0007}.sheet.on{display:block}.sheet.meas{display:block}}
 @media print{.sheet{display:contents}}
 </style></head><body data-w="${W[0]}" data-h="${W[1]}" data-per="${esc(per)}" data-co="${esc(co)}" data-foot="${esc('Printed '+when+' Eastern'+(who?' · by '+who:''))}">
-<div class="sheet meas"><div class="pg meas"><div class="tl"><h1>Fuel report</h1><span class="co">${esc(co)}</span><span class="pe">${esc(per)}</span></div>${bandH}
+<div class="sheet meas"><div class="pg meas"><div class="tl"><h1>Fuel report</h1><span class="co">${esc(co)}</span><span class="pe">${esc(per)}</span></div>${bandH}${PV.fin?finHtml(finData(__d),true):''}
 <table><colgroup><col class="c1"><col><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8"></colgroup><thead><tr><th>Unit</th><th>Driver</th><th class="n">Miles</th><th class="n">Fuel cost</th><th class="n">Gallons</th><th class="n">$/mi</th><th class="n">MPG</th><th>Condition</th></tr></thead><tbody>${body||'<tr><td colspan="8">No trucks in this view.</td></tr>'}</tbody></table>
 <div class="ft"><span>x</span><span>x</span></div></div></div></body></html>`;}
 /* split the measured rows into pages; every page gets the title line, the table header and the footer */
 function pvPaginate(doc){const b=doc.body,pg=b.querySelector('.pg.meas'),mm=pg.getBoundingClientRect().width/(+b.dataset.w),H=(+b.dataset.h)*mm,hh=e=>e.getBoundingClientRect().height;
   const tl=pg.querySelector('.tl'),bd=pg.querySelector('.band'),tb=pg.querySelector('table'),thead=tb.tHead,rows=[...tb.tBodies[0].rows],ft=pg.querySelector('.ft');
-  const st=e=>{const c=getComputedStyle(e);return hh(e)+parseFloat(c.marginTop)+parseFloat(c.marginBottom);},fix=st(tl)+hh(thead)+hh(ft)+2*mm,first=fix+st(bd);
-  const pages=[[]];let used=first;rows.forEach(r=>{const h=hh(r);if(used+h>H&&pages[pages.length-1].length){pages.push([]);used=fix;}pages[pages.length-1].push(r);used+=h;});
+  const st=e=>{const c=getComputedStyle(e);return hh(e)+parseFloat(c.marginTop)+parseFloat(c.marginBottom);},fp=pg.querySelector('.v981-fin'),fix=st(tl)+hh(thead)+hh(ft)+2*mm,first=fix+st(bd)+(fp?st(fp):0);
+  const slack=(rows[0]?hh(rows[0]):0)+1.5*mm;/* keeps the last row clear of the footer line */
+  const pages=[[]];let used=first;rows.forEach(r=>{const h=hh(r);if(used+h>H-slack&&pages[pages.length-1].length){pages.push([]);used=fix;}pages[pages.length-1].push(r);used+=h;});
   const cg=tb.querySelector('colgroup').outerHTML,th=thead.outerHTML,N=pages.length,frag=doc.createDocumentFragment();
   pages.forEach((rs,i)=>{const s=doc.createElement('div');s.className='sheet'+(i===0?' on':'');s.dataset.pg=i+1;
-    s.innerHTML=`<div class="pg">${tl.outerHTML}${i===0?bd.outerHTML:''}<table>${cg}${th}<tbody></tbody></table><div class="ft"><span>${esc(b.dataset.foot)}</span><span>Page ${i+1} of ${N}</span></div></div>`;
+    s.innerHTML=`<div class="pg">${tl.outerHTML}${i===0?bd.outerHTML+(fp?fp.outerHTML:''):''}<table>${cg}${th}<tbody></tbody></table><div class="ft"><span>${esc(b.dataset.foot)}</span><span>Page ${i+1} of ${N}</span></div></div>`;
     const tbody=s.querySelector('tbody');rs.forEach(r=>tbody.appendChild(r));frag.appendChild(s);});
   b.querySelector('.sheet.meas').remove();b.appendChild(frag);return N;}
 function pvFit(){const el=ROOT.querySelector('.v980-pv');if(!el)return;const f=el.querySelector('iframe'),doc=f.contentDocument;if(!doc||!doc.body)return;
@@ -1555,13 +1556,82 @@ function pvFit(){const el=ROOT.querySelector('.v980-pv');if(!el)return;const f=e
   el.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===PV.o));}
 function pvLoad(){const el=ROOT.querySelector('.v980-pv');if(!el)return Promise.resolve();const f=el.querySelector('iframe');PV.ready=false;
   return new Promise(res=>{f.onload=()=>{try{PV.n=pvPaginate(f.contentDocument);PV.page=Math.min(PV.page,PV.n);PV.ready=true;pvFit();f.contentDocument.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();el.remove();}else if(ev.key==='ArrowRight'||ev.key==='PageDown'){if(PV.page<PV.n){PV.page++;pvFit();}}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'){if(PV.page>1){PV.page--;pvFit();}}});}catch(e){console.error(e);}res();};f.srcdoc=pvDoc(PV.o);});}
-function openPreview(){ROOT.querySelectorAll('.v980-pv').forEach(x=>x.remove());PV.o='portrait';PV.page=1;
-  const el=document.createElement('div');el.className='v980-pv';el.innerHTML=`<header><b>Print preview</b><span class="pap">A4</span><span class="seg"><button data-o="portrait">Portrait</button><button data-o="landscape">Landscape</button></span><span class="sp"></span><button data-pv="prev" title="Previous page">◀</button><span class="pn">Page 1 of 1</span><button data-pv="next" title="Next page">▶</button><span class="sp"></span><button data-pv="sheet" title="The older weekly report in spreadsheet layout">Spreadsheet layout</button><button class="primary" data-pv="print">Print</button><button class="v980-x" data-pv="close" title="Close (Esc)">✕</button></header><div class="stage"><iframe title="Print preview"></iframe></div>`;
+function openPreview(){ROOT.querySelectorAll('.v980-pv').forEach(x=>x.remove());PV.o='portrait';PV.page=1;PV.fin=!!S.fin;
+  const el=document.createElement('div');el.className='v980-pv';el.innerHTML=`<header><b>Print preview</b><span class="pap">A4</span><span class="seg"><button data-o="portrait">Portrait</button><button data-o="landscape">Landscape</button></span><label class="pvf"><input type="checkbox" data-pv="fin"${PV.fin?' checked':''}> Include financial details</label><span class="sp"></span><button data-pv="prev" title="Previous page">◀</button><span class="pn">Page 1 of 1</span><button data-pv="next" title="Next page">▶</button><span class="sp"></span><button data-pv="sheet" title="The older weekly report in spreadsheet layout">Spreadsheet layout</button><button class="primary" data-pv="print">Print</button><button class="v980-x" data-pv="close" title="Close (Esc)">✕</button></header><div class="stage"><iframe title="Print preview"></iframe></div>`;
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
     if(b.dataset.o){if(b.dataset.o!==PV.o){PV.o=b.dataset.o;PV.page=1;pvLoad();}return;}
     const a=b.dataset.pv;if(a==='close'){el.remove();return;}if(a==='sheet'){el.remove();printDoc(true);return;}if(a==='prev'&&PV.page>1){PV.page--;pvFit();}if(a==='next'&&PV.page<PV.n){PV.page++;pvFit();}
     if(a==='print'&&PV.ready){const w=el.querySelector('iframe').contentWindow;try{w.focus();w.print();}catch(err){HOST.notice('Printing could not start: '+(err.message||err));}}});
+  el.addEventListener('change',e=>{if(e.target&&e.target.dataset.pv==='fin'){PV.fin=e.target.checked;PV.page=1;pvLoad();}});
   ROOT.appendChild(el);const ro=new ResizeObserver(()=>pvFit());ro.observe(el);CLEAN.push(()=>ro.disconnect());return pvLoad();}
+
+const FINCSS=o=>`.band{margin-bottom:0}.v981-fin{border:.35mm solid #d9a400;border-top:0;background:#fff;padding:2.5mm 3mm 2mm;margin-bottom:3mm;break-inside:avoid}
+.v981-fin .tiles{display:flex;flex-wrap:wrap;gap:2mm}.v981-fin .tile{flex:1 1 ${o==='portrait'?'44%':'18%'};display:flex;align-items:center;gap:2mm;border:.25mm solid #d5dbe3;border-radius:1.6mm;padding:1.4mm 2mm;min-width:0}
+.v981-fin .ic{flex:none;width:8mm;height:8mm;border-radius:50%;display:flex;align-items:center;justify-content:center}.v981-fin .ic svg{width:5mm;height:5mm}
+.v981-fin .ic.g{background:#dff3e6;color:#1b7a3d}.v981-fin .ic.r{background:#fde3e1;color:#c0271f}.v981-fin .ic.b{background:#e1edfb;color:#1456b8}.v981-fin .ic.p{background:#ece4fa;color:#6a3fb5}.v981-fin .ic.w{background:#fff1cf;color:#9a5b00}.v981-fin .ic.n{background:#eceff3;color:#4a5868}
+.v981-fin .tx{display:flex;flex-direction:column;min-width:0}.v981-fin .tx b{font-size:10pt}.v981-fin .tx small{font-size:8pt;color:#566373}.v981-fin small.green{color:#1b7a3d}.v981-fin small.red{color:#c0271f}
+.v981-fin .barrow{display:flex;align-items:center;gap:3mm;margin:2.5mm 0 2mm;font-size:9pt}.v981-fin .bar{flex:1;height:2.2mm;border:.2mm solid #9fb2c8;border-radius:1.2mm;display:flex;overflow:hidden}.v981-fin .bar .p{background:#a9c8ee}.v981-fin .bar .s{background:#2e8b57}
+.v981-fin .bill{display:flex;flex-wrap:wrap;align-items:center;gap:1.5mm 2.5mm;border-top:.2mm solid #e1e6ec;padding-top:2mm;font-size:9pt}.v981-fin .bill svg{width:4mm;height:4mm;vertical-align:-0.8mm;margin-right:1mm}
+.v981-fin .lb{color:#566373}.v981-fin .lb svg{color:#8a6a00}.v981-fin .it svg{color:#1456b8}.v981-fin em{font-style:normal;color:#7a8696}.v981-fin .tot{border:.3mm solid #d9a400;background:#fff6d6;border-radius:1mm;padding:.5mm 2.5mm;font-weight:700}.v981-fin .sp{flex:1}.v981-fin .vs{color:#7a8696;font-size:8pt}`;
+
+/* ============================ 1.0.981 ============================
+   Search box in the tab row (one box for the three tabs), financial details panel under the yellow band,
+   the Metric guide as a normal app window, print with or without the panel. */
+const X981=()=>window.FA981||null;
+S.fin=!!PREF.fin;
+const SPH={report:'Search unit or driver…',purchases:'Search unit, driver, vendor, city…',mileage:'Search unit or state…'};
+function switchTab(t){S.tab=t;S.sort=t==='report'?'priority':t==='purchases'?'ts':'unit';S.dir=1;if(S.child&&S.child.type!=='sheet'){S.child=null;$('child').hidden=true;}render();}
+{const base=render;render=function(){const s=$('search');if(s){s.placeholder=SPH[S.tab]||SPH.report;s.setAttribute('aria-label',s.placeholder.replace('…',''));if(s.value.toLowerCase().trim()!==S.q)s.value=S.q;}base();};}
+onKey(e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==='f'){const s=$('search');if(s){e.preventDefault();e.stopPropagation();s.focus();s.select();}}});
+
+/* ---- financial details: short, written from the numbers of the period ---- */
+const IC={pig:'<path d="M5 11.5C5 8.5 8 6.5 11.5 6.5c1 0 2 .2 2.900.500L17 5.500v2.900c.900.800 1.500 1.700 1.800 2.600H20.500v3.500h-1.900c-.500.900-1.200 1.600-2.100 2.100V19h-2.500v-1.300a8 8 0 0 1-3.500 0V19H8v-2.200C6.200 15.800 5 13.900 5 11.500z"/><path d="M15.500 11h.01"/><path d="M9.500 9.300c.900-.400 1.900-.500 2.900-.400"/>'.replace(/(\d)00\b/g,'$1'),
+  up:'<path d="M3.5 16.5l6-6 4 4 7-7.500"/><path d="M15 7h5.500v5.500"/>'.replace(/(\d)00\b/g,'$1'),down:'<path d="M3.5 7.500l6 6 4-4 7 7.500"/><path d="M15 17h5.500v-5.500"/>'.replace(/(\d)00\b/g,'$1'),
+  pump:'<path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14"/><path d="M4 20h11"/><path d="M7.500 8h4v3h-4z"/><path d="M14 10h1.500a1.500 1.500 0 0 1 1.500 1.500v4a1.500 1.500 0 0 0 3 0V9l-2.500-2.500"/>'.replace(/(\d)00\b/g,'$1'),
+  card:'<rect x="3.500" y="6" width="17" height="12" rx="2"/><path d="M3.500 10h17"/><path d="M7 14.500h3"/>'.replace(/(\d)00\b/g,'$1'),
+  rcpt:'<path d="M6.500 3.500h11v17l-2.200-1.400-1.700 1.400-1.600-1.400-1.600 1.400-1.700-1.400-2.200 1.400z"/><path d="M9.500 8h5M9.500 11.500h5M9.500 15h3"/>'.replace(/(\d)00\b/g,'$1'),
+  drop:'<path d="M12 3.500c3 3.800 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2.500-6.200 5.500-10z"/>'.replace(/(\d)00\b/g,'$1'),
+  coin:'<circle cx="12" cy="12" r="8.500"/><path d="M14.300 9.500c-.400-.800-1.200-1.200-2.300-1.200-1.400 0-2.300.700-2.300 1.800 0 2.500 4.800 1.200 4.800 3.800 0 1.100-1 1.800-2.500 1.800-1.200 0-2.100-.500-2.500-1.300"/><path d="M12 6.800v1.500M12 15.700v1.500"/>'.replace(/(\d)00\b/g,'$1'),
+  warn:'<path d="M12 4l9 15.500H3z"/><path d="M12 10v4.500"/><path d="M12 17h.01"/>'.replace(/(\d)00\b/g,'$1'),
+  chev:'<path d="M6.500 9.500l5.500 5.500 5.500-5.500"/>'.replace(/(\d)00\b/g,'$1')};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const wd=c=>(c<0?'−$':'$')+n(Math.round(Math.abs(c)/100),0), ct=c=>(c<0?'−$':'$')+n(Math.abs(c)/100,2), amt=(c,cls,pr)=>`<b${cls?` class="${cls}"`:''}${pr?'':` title="${ct(c)}"`}>${wd(c)}</b>`;
+function finCmp(){const p=S.p,cp=comparePeriod()||(S.mode==='month'?monthOf(plus(monthOf(p.start).start,-1)):{start:plus(p.start,-days(p)),end:plus(p.start,-1)});
+  const named=S.compare==='custom'||S.compare==='avg4',lab=named?'vs '+label(cp):(S.mode==='month'||S.compare==='lastMonth')?'vs last month':S.mode==='week'?'vs last week':'vs the period before';
+  return {cp,lab,ok:(S.mode==='month'&&!named)||days(cp)===days(p)};}
+function finData(d){const z=d.dz,B=band(d),L=d.lines,def=sum(L.filter(x=>!x.credit&&(x.product==='DEF'||x.product==='Reefer')),x=>x.netC),tot=d.spendC,diesel=z.netC,fees=tot-diesel-def,g=z.gK/1000,K=finCmp();
+  let c=null;if(B.has&&K.ok){const dc=derive(K.cp);if((dc.lines.length||dc.slines.length)&&dc.dz.gK>0)c=dc;}
+  const Bc=c?band(c):null,T=[],as=K.lab.replace(/^vs /,'as ');
+  if(!B.has)return {has:false,tiles:[],lab:''};
+  T.push({ic:'pig',tone:'g',h:'Saved '+wd(B.disc||0),ht:ct(B.disc||0),hc:'green',s:B.pct==null?'':n(B.pct,1)+'% off the pump'});
+  if(c){const ch=diesel-c.dz.netC,pc=c.dz.netC?ch/c.dz.netC*100:0;
+    if(Math.abs(pc)<2)T.push({ic:ch>=0?'up':'down',tone:'n',h:'About the same',ht:ct(ch),s:as});
+    else{const g0=c.dz.gK/1000,p1=diesel/100/g,p0=c.dz.netC/100/g0,m1=B.miles,m0=Bc.miles,E=[],cents=Math.round(Math.abs(p1-p0)*100);
+      if(cents>=1)E.push([(p1-p0)*g0,'price '+(p1>p0?'up ':'down ')+cents+'¢']);
+      if(m1!=null&&m0!=null&&m0>0&&m1>0&&g0>0&&g>0){const q0=m0/g0,q1=m1/g;E.push([(m1-m0)/q0*p0,n(Math.abs(m1-m0),0)+(m1>m0?' more miles':' fewer miles')]);if(Math.abs(q1-q0)>=0.05)E.push([m1*(1/q1-1/q0)*p0,'MPG '+(q1<q0?'down ':'up ')+n(Math.abs(q1-q0),1)]);}
+      else E.push([(g-g0)*p0,n(Math.abs(g-g0),0)+(g>g0?' more gallons':' fewer gallons')]);
+      const sg=ch>0?1:-1,best=E.sort((a,b)=>sg*b[0]-sg*a[0])[0];
+      T.push({ic:ch>0?'up':'down',tone:ch>0?'r':'g',h:(ch>0?'+':'−')+wd(Math.abs(ch))+' spent',ht:(ch>0?'+':'−')+ct(Math.abs(ch)),hc:ch>0?'red':'green',s:best&&sg*best[0]>0?best[1]:''});}}
+  else T.push({ic:'up',tone:'n',h:wd(diesel)+' spent',ht:ct(diesel),s:''});
+  {const p1=g>0?diesel/100/g:null;let s='',sc='';if(c&&p1!=null){const p0=c.dz.netC/100/(c.dz.gK/1000),dc=Math.round(Math.abs(p1-p0)*100);s=dc<1?'same price':dc+'¢ '+(p1<p0?'cheaper':'more');sc=dc<1?'':p1<p0?'green':'red';}
+    T.push({ic:'pump',tone:'b',h:p1==null?'No diesel bought':'$'+n(p1,2)+' a gallon',ht:p1==null?'':'$'+n(p1,4)+' per gallon',s,sc});}
+  {const P=d.providers.filter(x=>x.gK>0).map(x=>({k:x.k,off:x.discC!=null&&x.gDiscK>0?x.discC/(x.gDiscK/1000):null})).sort((a,b)=>(b.k==='Relay')-(a.k==='Relay')||(b.off||0)-(a.off||0)),f=x=>x.off==null?'–':Math.round(x.off)+'¢';
+    if(P.length===1)T.push({ic:'card',tone:'p',h:P[0].k+' · '+f(P[0])+' off',ht:P[0].off==null?'':'$'+n(P[0].off/100,4)+' off per gallon',s:P[0].k==='Relay'?'other card not used':'Relay not used'});
+    else if(P.length>1)T.push({ic:'card',tone:'p',h:P.slice(0,2).map(x=>x.k+' '+f(x)).join(' · '),ht:P.map(x=>x.k+': $'+n((x.off||0)/100,4)+' off per gallon').join(' · '),s:Math.round(P[0].off||0)===Math.round(P[1].off||0)?'same discount':((P[0].off||0)>(P[1].off||0)?P[0]:P[1]).k+' gave more off'});}
+  {const R=d.rows.filter(r=>r.L.length&&condOf(r)==='Need to check'),x=sum(R,r=>(r.costC||0)+(r.otherC||0));
+    if(R.length)T.push({ic:'warn',tone:'w',h:R.length+' truck'+(R.length===1?'':'s')+' to check',ht:'',s:wd(x)+' of fuel may be wrong',st:ct(x),chk:1});}
+  return {has:true,tiles:T,lab:c?K.lab:'',paid:diesel,saved:B.disc||0,diesel,def,fees,tot};}
+function finHtml(F,print){if(!F.has)return `<div class="v981-fin" id="fa9-fin"><div class="none">No fuel purchases in this period.</div></div>`;
+  const sh=F.paid+F.saved>0?F.paid/(F.paid+F.saved)*100:100;
+  return `<div class="v981-fin" id="fa9-fin"><div class="tiles n${F.tiles.length}">${F.tiles.map(t=>`<${t.chk&&!print?'button id="fa9-finChk" title="Show these trucks"':'div'} class="tile${t.chk?' chk':''}"><i class="ic ${t.tone}">${ico(t.ic)}</i><span class="tx"><b class="${t.hc||''}" ${t.ht&&!print?`title="${esc(t.ht)}"`:''}>${esc(t.h)}</b>${t.s?`<small class="${t.sc||''}" ${t.st&&!print?`title="${esc(t.st)}"`:''}>${esc(t.s)}</small>`:''}</span></${t.chk&&!print?'button':'div'}>`).join('')}</div>`+
+    `<div class="barrow"><span class="l">Paid ${amt(F.paid,'blue',print)}</span><span class="bar"><i class="p" style="width:${sh.toFixed(2)}%"></i><i class="s" style="width:${(100-sh).toFixed(2)}%"></i></span><span class="r">Saved ${amt(F.saved,'green',print)}</span></div>`+
+    `<div class="bill"><span class="lb">${ico('rcpt')}Card billed</span><span class="it">${ico('pump')}Diesel ${amt(F.diesel,'',print)}</span><em>+</em><span class="it">${ico('drop')}DEF ${amt(F.def,'',print)}</span><em>+</em><span class="it">${ico('coin')}Fees ${amt(F.fees,'',print)}</span><em>=</em><span class="tot"${print?'':` title="${ct(F.tot)} · the figure that should match the card statement"`}>Total ${wd(F.tot)}</span><span class="sp"></span>${F.lab?`<span class="vs">${esc(F.lab)}</span>`:''}</div></div>`;}
+ROOT.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const id=fid(b);
+  if(id==='finTog'){e.stopPropagation();S.fin=!S.fin;render();return;}
+  if(id==='reconBtn'){e.stopPropagation();e.preventDefault();S.fin=true;render();return;}
+  if(id==='finChk'){e.stopPropagation();S.filter='Review';S.q='';render();try{$('gridwrap').scrollTop=0;}catch(_){ }return;}
+  if(id==='helpBtn'){e.stopPropagation();e.preventDefault();const X=X981();if(X)X.openGuide();return;}
+},true);
 
 /* ---------------------------------- start-up for one open Fuel window ---------------------------------- */
 ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c){const d=c.closest('dialog');if(d)d.close();return;}
@@ -1573,14 +1643,16 @@ ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c
 function escStep(){        /* one Esc = one step back; returns true when something was closed */
   const pv=ROOT.querySelector('.v980-dlg')||ROOT.querySelector('.v980-pv'); if(pv){pv.remove();return true;}
   const dl=[...ROOT.querySelectorAll('dialog[open]')].pop(); if(dl){dl.close();return true;}
+  if(S.q||($('search')&&$('search').value)){S.q='';$('search').value='';render();return true;}
   for(const m of ['ctx','eyeMenu','printMenu']) if(!$(m).hidden){$(m).hidden=true;return true;}
   if(S.child){openChild(null);return true;}
+  if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={RDRV,odoMiles,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={RDRV,odoMiles,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
-$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
+if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
 loadAll();
 S.mode=PREF.mode==='month'||PREF.mode==='custom'?PREF.mode:'week';
 S.mode='week';S.p=weekOf(todayRT());   /* 1.0.980: the window always opens on the current Eastern week */   /* first opening: the newest week that has data; afterwards the user's last period */
