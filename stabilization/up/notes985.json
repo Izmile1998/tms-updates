@@ -1,0 +1,20 @@
+{
+ "b": "1.0.985",
+ "d": "Dec 11",
+ "h": "Fuel: new right-click menu on Report rows with Delete purchases",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "chg",
+   "x": "Fuel › Report: the right-click menu on a row has a header with the unit and driver, icons and keyboard hints. The menu key and Shift+F10 open it on the selected row."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: “Delete purchases…” (also the Del key) removes a truck's fuel purchases for the period shown, after a confirmation that says how many and how much. The truck, driver, miles and other periods are not touched. Undo is offered for 10 seconds and the deletion is written to the history."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: Ctrl+C copies the unit number of the selected row."
+  }
+ ]
+}

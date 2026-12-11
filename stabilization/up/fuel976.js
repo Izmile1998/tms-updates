@@ -1828,6 +1828,79 @@ ROOT.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('bu
   if(id==='nmChip'){e.stopPropagation();S.only=S.only?null:{p:S.p.start+S.p.end,keys:new Set(__d.odoNA.map(r=>r.key))};render();return;}
 },true);
 
+/* ============================ 1.0.985 ============================
+   Fuel > Report: right-click menu on a row (header, icons, key hints) and "Delete purchases…" for the shown period. */
+Object.assign(IC,{mdet:'<path d="M9 4.5h6v3H9z"/><path d="M9 6H6.5v14H11"/><path d="M15 6h2.5v4.5"/><circle cx="15.5" cy="16" r="3"/><path d="M17.8 18.3L20 20.5"/>',
+  mnote:'<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M12 8v5M9.5 10.5h5"/>',mbars:'<path d="M5 20v-7h4v7zM10 20V5h4v15zM15 20v-10h4v10z"/>',
+  mmap:'<path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',mcopy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M5 15.5V6.5a2 2 0 0 1 2-2h9"/>',
+  mtrash:'<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 10.5v6M14 10.5v6"/>'});
+const RM={row:null,geo:''};
+const rmLines=r=>r?r.L.filter(x=>!x.void&&x.batch!=='pcs-live'):[];
+const rmTx=L=>new Set(L.map(x=>x.ptxn||x.ts+'|'+(x.card||''))).size;
+const rmHost=()=>ROOT.closest('.mdi-child')||document.body;
+const rmGeo=()=>{const r=rmHost().getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round).join(',');};
+function rmRun(a,k){const m=$('ctx');m.innerHTML=`<button data-ctx="${a}" data-key="${esc(k)}"></button>`;m.firstChild.click();m.innerHTML='';m.hidden=true;}   /* the same code the old menu ran */
+function rowMenu(tr,x,y){const key=tr.dataset.row,r=__d&&__d.rows.find(r=>r.key===key);if(!r)return;closePop();rmCloseAsk();
+  S.sel=key;ROOT.querySelectorAll('tr[data-row]').forEach(t=>{t.classList.toggle('f9sel',t===tr);t.classList.remove('v982-off');});
+  const L=rmLines(r),it=(a,ic,lab,hint,cls,dis,tip)=>`<button class="o ${cls||''}" role="menuitem" data-o="${a}" data-v16-detail-delete="1" ${dis?'disabled':''} ${tip?`title="${esc(tip)}"`:''}>${ico(ic)}<span>${lab}</span>${hint?`<kbd>${hint}</kbd>`:''}</button>`;
+  const host=rmHost(),el=document.createElement('div');el.className='v982-pop v985-rm';el.setAttribute('role','menu');el.setAttribute('aria-label','Truck '+r.unit);
+  el.innerHTML=`<div class="hd"><b>${esc(r.unit)}</b><span>${esc(tcase(r.driver||(r.drivers||[]).join(', '))||'No driver')}</span></div>`+
+    it('audit','mdet','Open details','Enter')+it('note','mnote','Add reason or note')+'<hr>'+it('pur','pump','Show purchases')+it('hist','mbars','MPG history')+it('mil','mmap','Show state mileage')+'<hr>'+it('copy','mcopy','Copy unit number','Ctrl+C')+
+    (PERM.write?'<hr>'+it('del','mtrash',L.length?'Delete purchases…':'Delete purchases…',L.length?'Del':'','dng',!L.length,L.length?'':'No purchases in this period')+(L.length?'':'<p class="mut">No purchases in this period</p>'):'');
+  host.appendChild(el);const hr=host.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,fr=(ROOT.closest('.mdi-child')?hr:ROOT.getBoundingClientRect());
+  let px=x-hr.left,py=y-hr.top;px=Math.max(4,Math.min(px,fr.right-hr.left-w-4));py=Math.max(4,Math.min(py,fr.bottom-hr.top-h-4));el.style.left=px+'px';el.style.top=py+'px';
+  POP={el,anchor:null,row:tr};RM.geo=rmGeo();setTimeout(()=>document.addEventListener('pointerdown',popOut,true),0);
+  const B=()=>[...el.querySelectorAll('button[data-o]:not(:disabled)')];
+  el.addEventListener('keydown',e=>{const b=B(),i=b.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const k=e.key==='ArrowDown'?(i+1)%b.length:(i<=0?b.length-1:i-1);b[k].focus();}
+    else if(e.key==='Home'||e.key==='End'){e.preventDefault();b[e.key==='Home'?0:b.length-1].focus();}
+    else if(e.key==='Tab'){e.preventDefault();closePop();try{tr.focus();}catch(x){}}
+    else if(e.key==='Delete'&&PERM.write&&L.length){e.preventDefault();e.stopPropagation();closePop();rmAsk(key);}});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const a=b.dataset.o;closePop();
+    if(a==='del')return rmAsk(key);
+    if(a==='copy')return rmRun('copy',String(r.unit));
+    if(a==='note'){rmRun('audit',key);setTimeout(()=>{const t=document.querySelector('.mdi-child[data-mdi-key="fuelunit"] [data-unote]');if(t)t.focus();},350);return;}
+    rmRun(a,key);});
+  setTimeout(()=>{const b=B()[0];if(b)b.focus();},0);}
+/* the menu closes when the table scrolls or the window moves or changes size */
+ROOT.addEventListener('scroll',()=>{if(POP&&POP.el.classList.contains('v985-rm'))closePop();},true);
+ROOT.addEventListener('wheel',()=>{if(POP&&POP.el.classList.contains('v985-rm'))closePop();},{capture:true,passive:true});
+setInterval(()=>{if(POP&&POP.el.classList.contains('v985-rm')&&(!ROOT.isConnected||rmGeo()!==RM.geo))closePop();if(RM.ask&&!ROOT.isConnected)rmCloseAsk();},200);
+ROOT.addEventListener('contextmenu',e=>{const t=e.target;if(!t.closest||t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]'))return;   /* text fields keep the browser menu */
+  const tr=t.closest('#fa9-gridwrap tr[data-row]');if(!tr||S.tab!=='report')return;e.preventDefault();e.stopImmediatePropagation();
+  let x=e.clientX,y=e.clientY;if(!x&&!y){const r=tr.getBoundingClientRect();x=r.left+60;y=r.bottom-2;}rowMenu(tr,x,y);},true);
+const rmSelRow=()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('#fa9-gridwrap tr[data-row]'))return a;return S.sel?[...ROOT.querySelectorAll('#fa9-gridwrap tr[data-row]')].find(t=>t.dataset.row===S.sel)||null:null;};
+ROOT.addEventListener('keydown',e=>{if(S.tab!=='report'||POP||RM.ask)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],.v982-cd'))return;
+  const menuKey=e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'),del=e.key==='Delete',cp=(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='c';if(!menuKey&&!del&&!cp)return;
+  const tr=rmSelRow();if(!tr)return;const r=__d&&__d.rows.find(r=>r.key===tr.dataset.row);if(!r)return;
+  if(cp){if(String(window.getSelection&&window.getSelection()||'').trim())return;e.preventDefault();rmRun('copy',String(r.unit));toast('Unit number '+r.unit+' copied',null,2500);return;}
+  e.preventDefault();e.stopPropagation();
+  if(menuKey){tr.scrollIntoView({block:'nearest'});const b=tr.getBoundingClientRect();rowMenu(tr,b.left+60,b.bottom-2);return;}
+  if(del&&PERM.write&&rmLines(r).length)rmAsk(r.key);},true);
+
+/* ---- Delete purchases… : only this truck's purchases inside the period shown ---- */
+function rmCloseAsk(){if(!RM.ask)return;const a=RM.ask;RM.ask=null;a.el.remove();document.removeEventListener('keydown',a.key,true);}
+function rmAsk(key){const r=__d&&__d.rows.find(r=>r.key===key);if(!r||!PERM.write)return;const L=rmLines(r);if(!L.length)return;rmCloseAsk();
+  const nT=rmTx(L),amt=usdC(sum(L,x=>x.netC)),p={...S.p},host=rmHost(),el=document.createElement('div');el.className='v985-ask';el.setAttribute('role','alertdialog');el.setAttribute('aria-label','Delete purchases?');
+  el.innerHTML=`<header>Delete purchases?</header><p>This removes ${n(nT)} fuel purchase${nT===1?'':'s'} (${amt}) for truck ${esc(r.unit)} in ${esc(label(p))}. The truck itself stays.</p><footer><button data-c>Cancel</button><button class="dng" data-d data-v16-detail-delete="1">Delete</button></footer>`;
+  host.appendChild(el);const hr=host.getBoundingClientRect(),fr=ROOT.getBoundingClientRect(),tr=[...ROOT.querySelectorAll('#fa9-gridwrap tr[data-row]')].find(t=>t.dataset.row===key);
+  let x=fr.left+fr.width/2-el.offsetWidth/2,y=fr.top+fr.height/2-el.offsetHeight/2;if(tr){const b=tr.getBoundingClientRect();y=Math.min(Math.max(b.bottom+8,fr.top+8),fr.bottom-el.offsetHeight-8);}
+  el.style.left=Math.max(4,x-hr.left)+'px';el.style.top=Math.max(4,y-hr.top)+'px';
+  const keyh=e=>{if(!RM.ask)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();rmCloseAsk();if(tr&&tr.isConnected)tr.focus();}
+    else if(e.key==='Tab'){e.preventDefault();const b=[...el.querySelectorAll('button')],i=b.indexOf(document.activeElement);b[(i+1)%b.length].focus();}
+    else if(!el.contains(e.target)&&e.key!=='Shift'&&e.key!=='Control'&&e.key!=='Alt'){e.preventDefault();e.stopImmediatePropagation();}};
+  document.addEventListener('keydown',keyh,true);RM.ask={el,key:keyh};
+  el.querySelector('[data-c]').addEventListener('click',()=>{rmCloseAsk();if(tr&&tr.isConnected)tr.focus();});
+  el.querySelector('[data-d]').addEventListener('click',()=>{rmCloseAsk();rmDelete(r.unit,L.map(x=>x.id),p,nT,amt);});
+  setTimeout(()=>el.querySelector('[data-c]').focus(),0);}
+async function rmDelete(unit,ids,p,nT,amt){const v={by:S.demoBy,at:nowIso(),reason:'deleted from the report: truck '+unit+', '+label(p)},X=PURCHASES.filter(x=>ids.includes(x.id)&&!x.void);if(!X.length)return;
+  try{await Store.commit(X.map(x=>({s:'purchases',put:{...x,void:v}})),{action:'fuel purchases deleted for a truck',unit:String(unit),period:p,purchases:nT,lines:X.length,amount:amt});}catch(err){HOST.notice(err.message||String(err));return;}
+  X.forEach(x=>{x.void=v;});S.dirty=false;try{loadAll();}catch(e){}render();
+  toast(n(nT)+' purchase'+(nT===1?'':'s')+' ('+amt+') deleted for truck '+unit,async()=>{const Y=PURCHASES.filter(x=>ids.includes(x.id)&&x.void&&x.void.at===v.at);if(!Y.length)return;
+    await Store.commit(Y.map(x=>{const c={...x};delete c.void;return {s:'purchases',put:c};}),{action:'fuel purchases restored for a truck (undo)',unit:String(unit),period:p,purchases:nT,lines:Y.length,amount:amt});
+    Y.forEach(x=>{delete x.void;});try{loadAll();}catch(e){}render();toast(n(nT)+' purchase'+(nT===1?'':'s')+' restored for truck '+unit,null,4000);},10000);}
+
 /* ---------------------------------- start-up for one open Fuel window ---------------------------------- */
 ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c){const d=c.closest('dialog');if(d)d.close();return;}
   const b=e.target.closest('button'),id=b&&fid(b);
@@ -1836,7 +1909,7 @@ ROOT.addEventListener('click',e=>{const c=e.target.closest('[data-dclose]');if(c
 {const base=drawChild;drawChild=function(){base();const c=S.child;if(c&&c.type==='purchase'){const x=PURCHASES.find(x=>x.id===c.id);
   if(x&&x.batch==='pcs-live'&&x.live&&!$('liveEdit'))$('cbody').insertAdjacentHTML('afterbegin',`<div class="row" style="margin-bottom:8px"><button id="fa9-liveEdit" ${PERM.write?'':'disabled'}>Edit this purchase</button><button id="fa9-liveDel" ${PERM.write?'':'disabled'}>Delete</button><span class="saved">Entered in PCS · price × gallons, no billed amount on record</span></div>`);}};}
 function escStep(){        /* one Esc = one step back; returns true when something was closed */
-  if(POP){closePop(true);return true;}
+  if(RM.ask){rmCloseAsk();return true;}if(POP){const rw=POP.row;closePop(true);if(rw&&rw.isConnected)try{rw.focus();}catch(e){}return true;}
   const pv=ROOT.querySelector('.v980-dlg')||ROOT.querySelector('.v980-pv'); if(pv){pv.remove();return true;}
   const dl=[...ROOT.querySelectorAll('dialog[open]')].pop(); if(dl){dl.close();return true;}
   if(S.q||($('search')&&$('search').value)){S.q='';$('search').value='';render();return true;}
@@ -1845,7 +1918,7 @@ function escStep(){        /* one Esc = one step back; returns true when somethi
   if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={RDRV,odoMiles,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={RDRV,odoMiles,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
 if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';

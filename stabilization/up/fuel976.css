@@ -896,3 +896,30 @@ body.v14-dark .fa9 .v981-fin .rcn{color:#93a0af}
 .fa9 .grid.v980-grid thead th:hover,.fa9 #fa9-pur thead th:hover,.fa9 #fa9-gridwrap table.grid thead th:hover,.fa9.v982-w table thead th:hover{background:var(--v980-th-h,#4f86c4)!important;color:#fff!important}
 /* 1.0.984: column headers centred, across and up-down, on Report, Purchases and State Mileage */
 .fa9 #fa9-gridwrap table thead th,.fa9 #fa9-pur thead th,.fa9 .grid.v980-grid thead th{text-align:center!important;vertical-align:middle!important}
+/* ===== 1.0.985: row menu + delete purchases ===== */
+.v982-pop.v985-rm{min-width:268px;max-width:340px;border-radius:9px;padding:5px;font-size:13px}
+.v982-pop.v985-rm .hd{display:flex;align-items:baseline;gap:9px;padding:5px 10px 7px;border-bottom:1px solid #e1e6ec;margin:0 -5px 4px;white-space:nowrap;overflow:hidden}
+.v982-pop.v985-rm .hd b{font-size:13.5px}.v982-pop.v985-rm .hd span{color:#7a8696;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.v982-pop.v985-rm .o{height:31px;gap:11px;font-weight:400;border-radius:6px}
+.v982-pop.v985-rm .o svg{width:18px;height:18px;color:#2f6db5;flex:none}
+.v982-pop.v985-rm .o kbd{font:inherit;font-size:11.5px;color:#8b96a3;background:none;border:0;padding:0;margin-left:14px}
+.v982-pop.v985-rm .o.dng,.v982-pop.v985-rm .o.dng svg{color:#b3261e}
+.v982-pop.v985-rm .o.dng:hover:not(:disabled),.v982-pop.v985-rm .o.dng:focus{background:#fdeceb}
+.v982-pop.v985-rm .o:disabled,.v982-pop.v985-rm .o:disabled svg{color:#aab3bd}
+.v982-pop.v985-rm p.mut{font-size:11.5px;padding:0 10px 4px 39px;margin:-4px 0 0}
+.v985-ask{position:absolute;z-index:95;width:390px;max-width:calc(100% - 16px);background:#fff;color:#1d2733;border:1px solid #b9c3cf;border-radius:9px;box-shadow:0 10px 30px #0004;font:13px 'Segoe UI',Tahoma,Arial,sans-serif;overflow:hidden}
+.v985-ask header{padding:10px 16px;font-weight:600;font-size:14px;background:#f3f5f8;border-bottom:1px solid #e1e6ec}
+.v985-ask p{margin:0;padding:14px 16px 6px;line-height:1.45;font-size:13.5px}
+.v985-ask footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px}
+.v985-ask button{height:30px;min-width:78px;padding:0 16px;border-radius:6px;border:1px solid #b9c3cf;background:#fff;color:#1d2733;font:inherit;cursor:pointer}
+.v985-ask button:hover{background:#f1f4f8}.v985-ask button:focus-visible{outline:2px solid #2f6db5;outline-offset:1px}
+.v985-ask button.dng{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}.v985-ask button.dng:hover{background:#9c1f18}
+body.v14-dark .v982-pop.v985-rm .hd{border-bottom-color:#323b46}body.v14-dark .v982-pop.v985-rm .hd span,body.v14-dark .v982-pop.v985-rm .o kbd{color:#93a0af}
+body.v14-dark .v982-pop.v985-rm .o svg{color:#78aee8}
+body.v14-dark .v982-pop.v985-rm .o.dng,body.v14-dark .v982-pop.v985-rm .o.dng svg{color:#f29088!important}
+body.v14-dark .v982-pop.v985-rm .o.dng:hover:not(:disabled),body.v14-dark .v982-pop.v985-rm .o.dng:focus{background:#4a2522!important}
+body.v14-dark .v982-pop.v985-rm .o:disabled,body.v14-dark .v982-pop.v985-rm .o:disabled svg{color:#5e6a78!important}
+body.v14-dark .v985-ask{background:#1c2229;color:#e1e7ee;border-color:#3d4957}
+body.v14-dark .v985-ask header{background:#232b34;border-bottom-color:#323b46}
+body.v14-dark .v985-ask button{background:#2a323c!important;color:#e1e7ee!important;border-color:#46525f!important}
+body.v14-dark .v985-ask button.dng{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
