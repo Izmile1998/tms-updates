@@ -56,3 +56,6 @@ PCS (signed-in user) --> server function "samsara-mileage" (checks the session, 
 * Fuel report: a truck whose saved reading did not change although fuel was bought stays N/A (not replaced from Samsara).
 * Ask AI's conversation service could not be reached from the test environment; its data sets and queries were
   tested directly.
+
+## Published
+1.0.977 published to `main` on Dec 11 with the owner's "publish" (commit a5e14bb). Served file verified identical to the tested publish file; version file fingerprint matches.
