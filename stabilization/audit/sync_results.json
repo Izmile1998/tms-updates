@@ -19,7 +19,7 @@
   "scenario": "A creates a record while B is viewing Work Orders",
   "expected": "B gets it and the open list shows it",
   "actual": {
-   "B_data_ms_after_A_save": 720,
+   "B_data_ms_after_A_save": 825,
    "shown_in_B_window": true
   },
   "result": "PASS",
@@ -83,9 +83,9 @@
   "scenario": "Both users edit the same field of the same record",
   "expected": "One value wins on all computers, conflict recorded (documented: the value already on the server wins)",
   "actual": {
-   "server": "A-S6",
-   "A_sees": "A-S6",
-   "B_sees": "A-S6",
+   "server": "B-S6",
+   "A_sees": "B-S6",
+   "B_sees": "B-S6",
    "conflict_rows": [],
    "local_conflict_log": "[]"
   },
@@ -202,13 +202,13 @@
    "jsEventListeners_after_each_cycle": [
     593,
     591,
-    593,
     591,
     591,
     591,
     591,
     591,
-    593,
+    591,
+    591,
     591,
     591,
     591
