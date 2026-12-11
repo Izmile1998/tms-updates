@@ -2,17 +2,17 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="report">Report</button><button class="tab" role="tab" data-tab="purchases">Purchases</button><button class="tab" role="tab" data-tab="mileage">State Mileage</button>
     <span class="sp"></span>
-    <button class="action" id="fa9-addBtn" title="Add: one purchase, one mileage record or a weekly summary" aria-label="Manual Entry"><svg class="pcs-icon"><use href="#pcs-new-wo"/></svg><span>Add</span></button>
-    <button class="action" id="fa9-importBtn" title="Import fuel data (Excel, CSV, PDF)" aria-label="Import Data"><svg class="pcs-icon"><use href="#pcs-download"/></svg><span>Import</span></button>
+    <button class="action" id="fa9-addBtn" title="Add a purchase, a mileage record or a weekly summary" aria-label="Add"><svg class="pcs-icon"><use href="#pcs-new-wo"/></svg></button>
+    <button class="action" id="fa9-importBtn" title="Import fuel data (Relay report, Excel, CSV, PDF) – or drop a file on this window" aria-label="Import"><svg class="pcs-icon"><use href="#pcs-download"/></svg></button>
     <i class="vsep"></i>
     <button class="action txt" id="fa9-finBtn" title="Retail, discount, expected and recorded cost, provider breakdown, reconciliation"><span>Financial Details</span></button>
     <i class="vsep" id="fa9-finSep"></i>
-    <button class="ib v30-cbi" id="fa9-refreshBtn" title="Refresh" aria-label="Refresh"><svg class="pcs-icon"><use href="#pcs-refresh"/></svg></button>
+    <span class="v979-pon" id="fa9-pon" hidden></span><button class="ib v30-cbi v979-clk" id="fa9-pbarBtn" title="Period and filters" aria-label="Period and filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg></button><button class="ib v30-cbi v979-ai" id="fa9-aiBtn" title="Ask AI" aria-label="Ask AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/></svg></button><button class="ib v30-cbi" id="fa9-refreshBtn" title="Refresh" aria-label="Refresh"><svg class="pcs-icon"><use href="#pcs-refresh"/></svg></button>
     <button class="ib v30-cbi" id="fa9-eyeBtn" title="Choose columns" aria-label="Choose columns" aria-haspopup="true"><svg class="pcs-icon"><use href="#pcs-eye"/></svg></button>
-    <button class="ib help-icon" id="fa9-helpBtn" title="Metric guide" aria-label="Metric guide">?</button>
+    <button class="ib v30-cbi v979-q" id="fa9-helpBtn" title="Metric guide" aria-label="Metric guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.2-2.6 4"/><path d="M12 17.4h.01"/></svg></button>
     <button class="ib v30-cbi" id="fa9-printBtn" title="Print" aria-label="Print" aria-haspopup="true"><svg class="pcs-icon"><use href="#pcs-print"/></svg></button>
   </div>
-  <div class="menu" role="menu" id="fa9-printMenu" hidden><button id="fa9-printView">Print this view</button><button id="fa9-openSheet">Weekly report – spreadsheet layout…</button></div>
+  <div class="menu" role="menu" id="fa9-printMenu" hidden><button id="fa9-printView" role="menuitem">This view</button><button id="fa9-openSheet" role="menuitem">Weekly report – spreadsheet layout</button></div>
   <div class="menu" role="menu" id="fa9-eyeMenu" hidden></div>
   <div class="menu" role="menu" id="fa9-ctx" hidden></div>
   <div class="toolbar" id="fa9-toolbar">

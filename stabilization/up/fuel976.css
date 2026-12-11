@@ -670,3 +670,24 @@ body.v14-dark .fa9{--ib-h:#34506e;--ib-hb:#6aa5e0;--ib-a:#3f6288;--mut:#9aa7b6;-
 .fa9 .v978-drop div{background:var(--surface,#fff);border:1px solid var(--line,#9ab);border-radius:6px;padding:16px 26px;text-align:center;box-shadow:0 6px 24px #0003;font-size:15px}
 .fa9 .v978-drop span{display:block;margin-top:4px;font-size:12px;color:var(--mut,#567)}
 .fa9 #fa9-next:disabled{opacity:.35;cursor:default}
+
+/* 1.0.979 toolbar: tabs like Maintenance Reports, icon buttons of one size, nothing selectable, menus under their button */
+.fa9 button,.fa9 .tabs,.fa9 .tabs *{user-select:none;-webkit-user-select:none}
+.fa9 .tabs .tab{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;font:12px Tahoma,Arial,sans-serif!important;font-size:clamp(11.5px,1vw,13px)!important;font-weight:normal!important;color:var(--mut)!important;padding:3px clamp(7px,1.1vw,14px) 2px!important;height:26px!important;position:relative;box-shadow:none!important}
+.fa9 .tabs .tab.active{color:var(--ink)!important;border-bottom-color:var(--blue)!important}
+.fa9 .tabs .tab:hover{color:var(--ink)!important}
+.fa9 .tabs .tab+.tab::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:1px;background:var(--line)}
+.fa9 #fa9-addBtn,.fa9 #fa9-importBtn{width:36px;height:32px;padding:0;justify-content:center;gap:0}
+.fa9 .tabs .v979-q,.fa9 .tabs .v979-clk,.fa9 .tabs .v979-ai{width:36px;height:32px;padding:0;margin:0;border:1px solid transparent;border-radius:5px;display:inline-grid;place-items:center;background:transparent;font-size:0}
+.fa9 .tabs .v979-q svg,.fa9 .tabs .v979-clk svg,.fa9 .tabs .v979-ai svg{width:24px;height:24px;display:block}
+.fa9 .tabs .v979-q{color:var(--mut)}.fa9 .tabs .v979-clk{color:#2f6fb5}.fa9 .tabs .v979-ai{color:#7a8798}
+.fa9 .tabs .v979-clk.on,.fa9 .tabs .v979-ai.on{background:rgba(47,111,181,.13);color:#2f6fb5}
+.fa9 .tabs .v979-q:hover,.fa9 .tabs .v979-clk:hover,.fa9 .tabs .v979-ai:hover{background:var(--hover)}
+.fa9 .tabs [hidden]{display:none!important}
+.fa9 .toolbar[hidden]{display:none!important}
+.fa9 .v979-pon{font-size:12px;color:#2f6fb5;background:#eef4fb;border:1px solid #d3e2f3;border-radius:10px;padding:2px 9px;white-space:nowrap;margin-right:4px;overflow:hidden;text-overflow:ellipsis;max-width:38%;flex:0 1 auto}
+.fa9 .menu#fa9-printMenu,.fa9 .menu#fa9-eyeMenu{display:grid;gap:1px;min-width:190px;padding:4px;z-index:30}
+.fa9 .menu#fa9-printMenu[hidden],.fa9 .menu#fa9-eyeMenu[hidden]{display:none}
+.fa9 .menu#fa9-printMenu button{display:block;width:100%;text-align:left;margin:0!important;padding:6px 12px;height:auto;border:0;border-radius:4px;background:transparent;font:12.5px 'Segoe UI',Tahoma,Arial,sans-serif;color:var(--ink);white-space:nowrap}
+.fa9 .menu#fa9-printMenu button:hover{background:var(--hover)}
+.fa9 .menu#fa9-printMenu::before{content:"Print";display:block;font-size:11px;font-weight:600;color:var(--mut);padding:2px 12px 4px}

@@ -1,0 +1,13 @@
+{
+ "b": "1.0.979",
+ "d": "Dec 11",
+ "h": "Fuel: cleaner toolbar, one-step printing, Ask AI, and a button to hide the dates",
+ "noimg": 1,
+ "i": [
+  {"t": "fix", "x": "Fuel › Print: the weekly report in spreadsheet layout printed as an empty page. It now shows in the print preview right away. The Print menu opens under the Print button and its two choices stay where they are."},
+  {"t": "new", "x": "Fuel: a Period and filters button (the clock) hides or shows the row with the dates, Week / Month / Custom and the search. While it is hidden, a small label shows the period in use. Your choice is remembered."},
+  {"t": "new", "x": "Fuel: an Ask AI button. It can read the report on screen and the saved fuel purchases to answer questions. It cannot change fuel records."},
+  {"t": "fix", "x": "Fuel toolbar: the tabs look like the ones in Maintenance Reports, Add and Import are icons (the names show when you point at them), the question mark is the same size as the other icons, and button text can no longer be selected by accident."},
+  {"t": "fix", "x": "Maintenance Reports: the toolbar icons are the same size as in the Fuel window."}
+ ]
+}
