@@ -30,3 +30,7 @@ Not changed: fuel records, mileage history, sync, database. No server or databas
 Limits: Ask AI's answers cannot be tested from the build environment (the AI service is not reachable there); the
 button, the panel and the data handed to it are tested. The system print dialog itself (after "Print…") is the
 computer's own and is not part of the test.
+
+## Published
+
+Published as 1.0.979 on the owner's instruction. The served file equals the tested file (fingerprint in `live/version.json`).
