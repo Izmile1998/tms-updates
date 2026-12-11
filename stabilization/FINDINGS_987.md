@@ -1,4 +1,4 @@
-# 1.0.987 — test build (not published)
+# 1.0.987 — published
 
 Fuel: the values in the table rows are centred under their headers (the headers were centred in 1.0.984).
 
@@ -20,3 +20,9 @@ One style rule was added; no program logic, data or database change. Sign-in smo
 Miles in the Fuel report are end odometer minus start odometer from the saved daily readings, and those readings
 are saved as whole miles. The Fuel screen already shows two decimals whenever a value has them. Showing fractions
 would mean saving the readings with decimals, which is a change to the mileage system and needs the owner's decision.
+
+## Published
+
+Published to live on Dec 11. Publish checks: 42/42 protected lines restored, name set unchanged, release notes 478 → 479
+with the old entries untouched, sign-in smoke test clean, served file identical to the built file.
+Decimal miles: skipped on the owner's instruction, no change.
