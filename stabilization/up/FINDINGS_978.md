@@ -13,9 +13,18 @@ Not changed: stored fuel records, mileage history, sync, the database. No server
 
 ## Tests (stand-in cloud only)
 
-See the report sent to the owner for the counts of the run on this build. New suite: 20 checks (N01–N20) – recognition,
-totals against a separate calculation, saved once, second import adds nothing, same purchase in the other Relay layout
-adds nothing, drop, view-only drop, period limit in all three modes, column widths.
+| Suite | Result |
+|---|---|
+| New 978 suite (N01–N20) | 20 pass, 0 fail |
+| Fuel + Samsara, Samsara mileage, Relay, Fuel 976, Fuel windows | 13, 24, 44, 38, 12 pass – 0 fail |
+| Sync audit, saves, multi-user | 15, 13, 3, 33 pass – 0 fail |
+| Notes / pickers / layers / read-only / inspection documents, both looks | all pass |
+| Mileage suite | 54 pass, 4 fail (M01, M08, M27g, M32 – suite is hard-wired to Dec 10, same as on 1.0.977) |
+| Lock checks on the stand-in | S16 and G3f fail – the stand-in has no lock functions, same as on 1.0.977 |
 
 Limits: the drop was tested with the browser's own drop events inside the test browser, not with a mouse dragging a
 file from Windows Explorer.
+
+## Published
+
+Published as 1.0.978 on the owner's instruction. The served file equals the tested file (fingerprint in `live/version.json`).
