@@ -960,3 +960,5 @@ body.v14-dark .fa9 .v981-fin .tot{background:transparent!important;border-color:
 /* 1.0.986 driver names in capitals (display only; stored names are not changed) */
 .fa9 .v986-dn{text-transform:uppercase}
 .fa9 .v986-dn button{text-transform:none}
+/* 1.0.987: row cells centred too (headers were centred in 1.0.984), on Report, Purchases and State Mileage */
+.fa9 #fa9-gridwrap table tbody td,.fa9 #fa9-pur tbody td,.fa9 .grid.v980-grid tbody td{text-align:center!important;vertical-align:middle!important}
