@@ -1,0 +1,12 @@
+{
+ "b": "1.0.983",
+ "d": "Dec 11",
+ "h": "Fuel: column headers stay readable when the mouse is over them",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "fix",
+   "x": "Fuel › Report and Purchases: a column header no longer turns pale with unreadable text when the mouse is over it."
+  }
+ ]
+}

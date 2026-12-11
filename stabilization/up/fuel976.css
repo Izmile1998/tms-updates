@@ -892,3 +892,5 @@ body.v14-dark .fa9.v982-uw .rc.on{background:#1f3a5c!important;border-color:#78a
 body.v14-dark .fa9.v982-uw textarea{background:#14181d;border-color:#3d4957;color:#e1e7ee}
 body.v14-dark .fa9.v982-uw .wr svg{color:#e6b566}body.v14-dark .fa9.v982-uw .er{color:#f29088}
 body.v14-dark .fa9 .v981-fin .rcn{color:#93a0af}
+/* 1.0.983: a hovered column header keeps its blue background and white text */
+.fa9 .grid.v980-grid thead th:hover,.fa9 #fa9-pur thead th:hover,.fa9 #fa9-gridwrap table.grid thead th:hover,.fa9.v982-w table thead th:hover{background:var(--v980-th-h,#4f86c4)!important;color:#fff!important}
