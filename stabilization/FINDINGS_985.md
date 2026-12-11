@@ -1,4 +1,4 @@
-# 1.0.985 test build (not published)
+# 1.0.985
 
 Fuel › Report: new right-click menu on a row, and "Delete purchases…".
 
@@ -20,3 +20,6 @@ Each existing item calls the same code the old menu called. The two new buttons 
 Tests (stand-in cloud): new suite t985 26 pass, 0 fail; 982 Fuel suite 56 pass, 0 fail; real PDF suite 6 pass; smoke test clean.
 The test accounts in the stand-in can all change fuel data, so "hidden for others" was tested by switching the permission off in the page.
 Not run: the full regression gate and the Supabase test branch.
+
+## Published
+Published to live on Dec 11.
