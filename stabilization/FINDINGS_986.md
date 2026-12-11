@@ -1,6 +1,7 @@
 # 1.0.986 — test build (not published)
 
 Fuel › Report: the summary band and the financial details panel are restyled in dark mode only.
+Fuel window: driver names are shown in capital letters (display only).
 
 ## What changed (dark mode only)
 
@@ -32,6 +33,19 @@ Only style rules were added, all limited to dark mode. No program logic, data or
 - No script errors.
 - Existing suites on 1.0.986: 1.0.982 suite 56 pass / 0 fail; right-click menu and delete suite 26 pass / 0 fail;
   print suite 6 pass / 0 fail; sign-in smoke test clean.
+
+## Driver names in capitals
+
+| | Before (1.0.985) | After (1.0.986) |
+|---|---|---|
+| Names typed in mixed case | shown as typed | shown in capitals |
+| Where | – | Report, Purchases, State Mileage, right-click menu, review and truck windows, printed report |
+| Saved names, search, sorting, matching to HR | – | unchanged |
+
+Checks: every name on the Report tab is shown in capitals while the stored names stay as they were;
+"+ driver" and "Inactive" keep their normal text; search by a lowercase name still finds the driver;
+row order identical to 1.0.985; printed report, right-click menu header, truck window and Purchases tab
+show capitals; nothing is written to the cloud by the change; no script errors.
 
 ## Not run
 

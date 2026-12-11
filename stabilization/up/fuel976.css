@@ -957,3 +957,6 @@ body.v14-dark .fa9 .v981-fin .lb svg{color:#e2c063}
 body.v14-dark .fa9 .v981-fin .it svg{color:#84b8f2}
 body.v14-dark .fa9 .v981-fin em,body.v14-dark .fa9 .v981-fin .vs{color:var(--mut)!important}
 body.v14-dark .fa9 .v981-fin .tot{background:transparent!important;border-color:#b8962e!important;color:#fff!important}
+/* 1.0.986 driver names in capitals (display only; stored names are not changed) */
+.fa9 .v986-dn{text-transform:uppercase}
+.fa9 .v986-dn button{text-transform:none}
