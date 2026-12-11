@@ -47,6 +47,20 @@ Checks: every name on the Report tab is shown in capitals while the stored names
 row order identical to 1.0.985; printed report, right-click menu header, truck window and Purchases tab
 show capitals; nothing is written to the cloud by the change; no script errors.
 
+## Truck window: false "unsaved changes" question
+
+| Action in the truck window | Before (1.0.985) | After (1.0.986) |
+|---|---|---|
+| Pick a reason, un-pick it, close | asks about unsaved changes | closes, no question |
+| Pick two reasons, remove both, close | asks | closes, no question |
+| Type a note, delete it, close | asks | closes, no question |
+| Reopen a saved reason + note, change and put back, close | asks | closes, no question |
+| Real change (reason picked, note typed, saved reason removed) | asks | still asks |
+
+Cause: the window marked itself "changed" on any click or key press. It now compares the reasons and the
+note with what the window opened with. Checks: 8 pass / 0 fail on 1.0.986; the same script on 1.0.985
+reproduces the problem (3 of the cases ask).
+
 ## Not run
 
 - Full regression gate and the Supabase test branch (style-only change).

@@ -1761,7 +1761,10 @@ function wrongs(r){const a=[];let unk=false;r.findings.filter(f=>f.open!==false&
     else if(f.code==='UNMAPPED'){if(unk)return;unk=true;t='Truck '+r.unit+" isn't in your truck list";}
     a.push({t,txn:f.code==='UNMAPPED'?null:f.txnId});});
   return a;}
-function unitState(r){if(UW.sel==null){UW.sel=new Set(r.ex?r.ex.reasons:[]);UW.note=r.ex?r.ex.note||'':'';UW.dirty=false;UW.err='';}}
+function unitState(r){if(UW.sel==null){UW.sel=new Set(r.ex?r.ex.reasons:[]);UW.note=r.ex?r.ex.note||'':'';UW.o=uwSig();UW.dirty=false;UW.err='';}}
+/* 1.0.986: "unsaved" only while the reasons or the note really differ from what the window opened with */
+function uwSig(){return [...(UW.sel||[])].sort().join('|')+'\n'+String(UW.note||'').trim();}
+function uwCalc(){UW.dirty=uwSig()!==UW.o;}
 function drawUnit(g){g.classList.add('v982-uw');const d=__d,r=d&&d.rows.find(r=>r.key===UW.key);
   if(!r){g.innerHTML='<div class="none"><b>This truck has no data in the selected period.</b></div>';return;}
   unitState(r);const ro=PERM.write?'':'disabled',W=wip(S.p),cond=condOf(r),dash='<span class="mut">–</span>';
@@ -1792,10 +1795,10 @@ function drawUnit(g){g.classList.add('v982-uw');const d=__d,r=d&&d.rows.find(r=>
     `<div class="tabs utabs" role="tablist">${[['ov','Overview'],['pur','Purchases · '+r.L.length],['hist','History']].map(([k,l])=>`<button class="tab${UW.tab===k?' active':''}" role="tab" aria-selected="${UW.tab===k}" data-ut="${k}">${l}</button>`).join('')}</div><div class="ub">${body}</div>${foot}`;
   if(top)g.querySelector('.ub').scrollTop=top;
   if(!g._b){g._b=1;
-    g.addEventListener('input',e=>{if(e.target.matches('[data-unote]')){UW.note=e.target.value;UW.dirty=true;}});
+    g.addEventListener('input',e=>{if(e.target.matches('[data-unote]')){UW.note=e.target.value;uwCalc();}});
     g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const X=X982();
       if(b.dataset.ut){UW.tab=b.dataset.ut;X.redraw('fuelunit');return;}
-      if(b.dataset.ur){const k=b.dataset.ur;if(UW.sel.has(k))UW.sel.delete(k);else UW.sel.add(k);UW.dirty=true;UW.err='';X.redraw('fuelunit');return;}
+      if(b.dataset.ur){const k=b.dataset.ur;if(UW.sel.has(k))UW.sel.delete(k);else UW.sel.add(k);uwCalc();UW.err='';X.redraw('fuelunit');return;}
       if(b.dataset.upur){X.focus('fuelpurchases');openChild({type:'purchase',id:b.dataset.upur});return;}
       if('ugo' in b.dataset){const rr=__d&&__d.rows.find(x=>x.key===UW.key);X.focus('fuelpurchases');S.q=rr?String(rr.unit).toLowerCase():'';switchTab('purchases');return;}
       if('usave' in b.dataset){const note=String(UW.note||'').trim(),reasons=Object.keys(REASONS).filter(k=>UW.sel.has(k));
