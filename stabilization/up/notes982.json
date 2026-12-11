@@ -1,0 +1,44 @@
+{
+ "b": "1.0.982",
+ "d": "Dec 11",
+ "h": "Fuel: Needs review and truck detail windows, condition as text, chips, in-progress weeks",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "Fuel › Needs review is now a normal window with one row per item. For a truck number that is not in your list it suggests the likely truck (for example a number typed wrong at the pump) and offers Use, Add as new truck, Pick truck or Not ours. Several new trucks can be added in one step. Each change has an Undo."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: the truck detail is now a normal window with four tiles, Overview / Purchases / History tabs and reason chips."
+  },
+  {
+   "t": "chg",
+   "x": "Fuel › Report: the Condition column shows a coloured dot and text with its own list and “Reset to automatic”."
+  },
+  {
+   "t": "chg",
+   "x": "Fuel › Report: the bars between the toolbar and the table were replaced by one row of small chips. The import result now shows as a short message at the bottom right with Undo."
+  },
+  {
+   "t": "fix",
+   "x": "Fuel › Report: a week that is still in progress no longer marks trucks as “High MPG”. MPG is shown in grey with “so far” until the week has ended and its fuel is imported."
+  },
+  {
+   "t": "fix",
+   "x": "Fuel › Report: a truck with miles or purchases is never shown as Inactive automatically."
+  },
+  {
+   "t": "fix",
+   "x": "Fuel: the “need review” count and the Needs review window now use the same list."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: a truck without a driver shows “+ driver” so you can choose or add one."
+  },
+  {
+   "t": "fix",
+   "x": "Fuel › Report: clicking a selected row again clearly removes the highlight."
+  }
+ ]
+}

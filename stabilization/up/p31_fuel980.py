@@ -71,7 +71,7 @@ window.FA980=(function(){
   q('v980QMove').onclick=()=>{const v=q('v980QM').value;if(!v){q('v980QE').textContent='Choose the correct truck.';return;}fin({map:v});};
   q('v980QNot').onclick=()=>fin({notOurs:true});
   q('v980QA').onclick=()=>{const id=String(q('v980QU').value||'').trim();if(!id){q('v980QE').textContent='Enter the unit number.';return;}
-   try{if(v969Find(id)){q('v980QE').textContent='Truck '+id+' is already in the Truck list.';return;}}catch(e){}
+   try{if(v969Find(id)){if(id.toUpperCase()===String(o.unit).toUpperCase()){q('v980QE').textContent='Truck '+id+' is already in the Truck list.';return;}/* 1.0.982: the number typed is a truck that exists: use it, never add it twice */try{v80CopyToast('Truck '+id+' is already in the Truck list: the purchases were moved to it');}catch(e){}fin({map:id});return;}}catch(e){}
    const L=v5Collection('trucks');
    L.push({truck:v965Canon(id),type:'',year:'',make:'',model:'',license:'',state:'',vin:'',inSvc:'',off:q('v980QO').value||'Company',status:q('v980QS').value||'Active',odom:'0',down:'',notes:'',scheduled:[],completed:[],lastSvc:'',nextSvc:''});
    if(!save()){L.pop();q('v980QE').textContent='The truck could not be saved.';return;}
