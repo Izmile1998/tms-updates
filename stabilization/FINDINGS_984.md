@@ -1,4 +1,4 @@
-# 1.0.984 test build (not published)
+# 1.0.984
 
 Fuel › Report, Purchases and State Mileage: column headers are centred across and up-down.
 
@@ -9,3 +9,6 @@ Fuel › Report, Purchases and State Mileage: column headers are centred across 
 
 Cell values under the headers keep their alignment (text left, numbers right).
 Tests: 982 Fuel suite 56 pass, 0 fail; real PDF suite 6 pass; smoke test clean.
+
+## Published
+Published to live on Dec 11.
