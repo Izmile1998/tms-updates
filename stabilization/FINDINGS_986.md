@@ -1,4 +1,4 @@
-# 1.0.986 — test build (not published)
+# 1.0.986 — published
 
 Fuel › Report: the summary band and the financial details panel are restyled in dark mode only.
 Fuel window: driver names are shown in capital letters (display only).
@@ -64,3 +64,9 @@ reproduces the problem (3 of the cases ask).
 ## Not run
 
 - Full regression gate and the Supabase test branch (style-only change).
+
+## Published
+
+Published to live on Dec 11 on the owner's instruction. Publish checks: 42/42 protected lines restored, name set unchanged,
+release notes 477 → 478 with the old entries untouched, sign-in smoke test clean, served file identical to the built file.
+The owner chose to publish without waiting for the final full run of the Fuel suites on the last rebuild.
