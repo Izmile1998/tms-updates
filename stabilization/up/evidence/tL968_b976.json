@@ -1,0 +1,402 @@
+[
+ {
+  "id": "L1",
+  "test": "Damon opens W1; Wade opens W1",
+  "expected": "server lock = Damon; Wade gets view-only with \"Damon Test has this open since <time>.\"; Edit/Delete/Service/Complete disabled; no Unlock button for Wade",
+  "actual": {
+   "server_lock": "Damon Test",
+   "reached_wade_s": 0.0,
+   "wade_banner": "Damon Test has this open since Dec 11, 6:37 AM.",
+   "wade_unlock_button": false,
+   "wade_can_change": false,
+   "wade_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 11, 6:37 AM. You can view it, but you cannot change or delete it until they close it.",
+   "buttons_disabled": [
+    true,
+    true,
+    true
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L2",
+  "test": "Damon's computer is offline for 66 s while he has W1 open; Wade tries to delete W1 (button, then a raw save without W1)",
+  "expected": "the lock stays Damon's the whole time; Wade stays view-only; the Delete button is refused; the raw delete is not saved (W1 stays on the server and comes back on Wade's computer, with a notice)",
+  "actual": {
+   "samples": [
+    {
+     "s": 11,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    },
+    {
+     "s": 22,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    },
+    {
+     "s": 34,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    },
+    {
+     "s": 45,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    },
+    {
+     "s": 57,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    },
+    {
+     "s": 69,
+     "server": "Damon Test",
+     "wade_view_only": true,
+     "wade_can_change": false
+    }
+   ],
+   "delete_notice": "Work Order \u2014 View Only: Work Order #W1 is open by Damon Test since Dec 11, 6:37 AM. You can view it, but you cannot change or delete it until they close it.",
+   "delete_confirm_shown": false,
+   "raw_delete_notice": "Work Order In Use: Work Order #W1 is open by Damon Test since Dec 11, 6:37 AM. Your change to it was not saved.",
+   "W1_on_server": true,
+   "W1_back_on_wade": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L3",
+  "test": "Damon closes the browser with W1 open (no sign-out); 65 s later",
+  "expected": "the lock is still Damon's; Wade still view-only",
+  "actual": {
+   "after_s": 65,
+   "server_lock": "Damon Test",
+   "wade_view_only": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L4",
+  "test": "After a restart Damon signs in again: W1 still his; he opens W1 and closes it",
+  "expected": "still locked after the restart; Damon can edit (no banner); closing releases it; Wade can then edit",
+  "actual": {
+   "server_after_restart": "Damon Test",
+   "wade_view_only_after_restart": true,
+   "damon_can_change": true,
+   "damon_banner": "",
+   "wade_view_only_while_damon_has_it": true,
+   "released_reached_wade_s": 0.0,
+   "server_after_close": null,
+   "wade_can_change_after": true
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L5",
+  "test": "Damon has W2 open on PC 1 (offline); he signs in on PC 2, opens W2 and closes it",
+  "expected": "PC 2 can edit it (same account); closing it on PC 2 releases the lock; Wade sees it free",
+  "actual": {
+   "server_before": "Damon Test",
+   "pc2_can_change": true,
+   "released_reached_wade_s": 0.0,
+   "server_after": null
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L6",
+  "test": "Damon has W3 and W4 open and signs out",
+  "expected": "both locks released; Wade sees both free",
+  "actual": {
+   "server_before": {
+    "W3": "Damon Test",
+    "W4": "Damon Test"
+   },
+   "server_after": {},
+   "released_reached_wade_s": 0.0
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L7",
+  "test": "Master unlocks W1 (held by Damon) from the banner",
+  "expected": "Unlock button only for the master; question \"Unlock Work Order #W1 held by Damon Test?\"; lock moves to the master, W1 opens for editing; the unlock is logged; Damon is told",
+  "actual": {
+   "izzy_banner": "Damon Test has this open since Dec 11, 6:42 AM. Unlock",
+   "unlock_button": true,
+   "question": "Unlock Work Order #W1 held by Damon Test?",
+   "izzy_can_change": true,
+   "izzy_banner_after": "",
+   "server_lock": "Izzy Test",
+   "damon_view_only_s": 0.0,
+   "damon_notice": "Work Order Unlocked: Izzy Test unlocked Work Order #W1. Your unsaved changes were not kept.",
+   "log": [
+    {
+     "n": 16,
+     "at": "2026-12-11T06:42:07.531876+00:00",
+     "by": "Izzy Test",
+     "id": "W1",
+     "from": "Damon Test",
+     "acked": "2026-12-11T06:42:07.94016+00:00",
+     "from_since": "2026-12-11T06:42:03.678858+00:00"
+    }
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L8",
+  "test": "Master unlocks W2 from Management > Locked work orders",
+  "expected": "the list shows W2, unit, Damon Test, since; Unlock asks the question; lock moves to the master; W2 opens for editing; the list and the recent unlocks update",
+  "actual": {
+   "rows_before": [
+    [
+     "#W2",
+     "585512",
+     "Damon Test",
+     "Dec 11, 6:42 AM",
+     "Unlock"
+    ]
+   ],
+   "question": "Unlock Work Order #W2 held by Damon Test?",
+   "opened_editable": true,
+   "server_lock": "Izzy Test",
+   "rows_after": [
+    [
+     "#W2",
+     "585512",
+     "Izzy Test",
+     "Dec 11, 6:42 AM",
+     "you"
+    ]
+   ],
+   "recent_unlocks": [
+    [
+     "Dec 11, 6:42 AM",
+     "#W2",
+     "Izzy Test",
+     "Damon Test (since Dec 11, 6:42 AM)"
+    ],
+    [
+     "Dec 11, 6:42 AM",
+     "#W1",
+     "Izzy Test",
+     "Damon Test (since Dec 11, 6:42 AM)"
+    ]
+   ]
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L9",
+  "test": "Wade (standard) and an Admin of the company try to unlock W3 held by Damon",
+  "expected": "no Unlock button for either, no Locked work orders tab for Wade; the server refuses both; the lock stays Damon's",
+  "actual": {
+   "wade_button": false,
+   "wade_tab": false,
+   "wade_server_answer": {
+    "error": "only the master account can unlock a work order",
+    "code": "42501"
+   },
+   "admin_is_admin_not_master": [
+    true,
+    false
+   ],
+   "admin_view_only": true,
+   "admin_button": false,
+   "admin_server_answer": {
+    "error": "only the master account can unlock a work order",
+    "code": "42501"
+   },
+   "server_lock": "Damon Test"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L10",
+  "test": "Damon edits W3 offline (notes, PO; not yet on the server); the master unlocks W3, saves notes \"master save\" and closes it; Damon comes back online",
+  "expected": "the master's save stays; Damon's old changes are dropped everywhere (server and his computer); he sees \"Izzy Test unlocked Work Order #W3. Your unsaved changes were not kept.\"; no review item",
+  "actual": {
+   "damon_waiting_before": 2,
+   "server_after_master": [
+    "master save",
+    ""
+   ],
+   "server_final": [
+    "master save",
+    ""
+   ],
+   "damon_final": [
+    "master save",
+    ""
+   ],
+   "damon_notice": "Work Order Unlocked: Izzy Test unlocked Work Order #W3. Your unsaved changes were not kept.",
+   "damon_review_items": []
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L11",
+  "test": "Old F5 race, 3 runs: Wade deletes W2 while Damon saves a change to W2 at the same moment (no window open)",
+  "expected": "the server lets only one of them through; both computers agree; whoever lost is told (\"\u2026 was not saved\"), nothing is dropped silently",
+  "actual": [
+   {
+    "run": 1,
+    "server_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "wade_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "damon_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "W2_notes": null,
+    "wade_notice": "",
+    "damon_notice": "Work Order Changed: Work Order #W2 was deleted on another computer at the same moment. Your change to it was not saved.",
+    "damon_review": [],
+    "ok": true
+   },
+   {
+    "run": 2,
+    "server_ids": [
+     "W1",
+     "W3",
+     "W4",
+     "W2"
+    ],
+    "wade_ids": [
+     "W1",
+     "W3",
+     "W4",
+     "W2"
+    ],
+    "damon_ids": [
+     "W1",
+     "W3",
+     "W4",
+     "W2"
+    ],
+    "W2_notes": "damon edit",
+    "wade_notice": "Work Order Changed: Work Order #W2 was changed on another computer at the same moment, so it was not deleted.",
+    "damon_notice": "",
+    "damon_review": [],
+    "ok": true
+   },
+   {
+    "run": 3,
+    "server_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "wade_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "damon_ids": [
+     "W1",
+     "W3",
+     "W4"
+    ],
+    "W2_notes": null,
+    "wade_notice": "",
+    "damon_notice": "Work Order Changed: Work Order #W2 was deleted on another computer at the same moment. Your change to it was not saved.",
+    "damon_review": [],
+    "ok": true
+   }
+  ],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L13",
+  "test": "Damon and Wade open W1 at the same instant, 3 runs",
+  "expected": "exactly one can edit (the server holder); the other sees the banner and cannot edit",
+  "actual": [
+   {
+    "run": 1,
+    "editable": {
+     "Damon": true,
+     "Wade": false
+    },
+    "banner": {
+     "Damon": "",
+     "Wade": "Damon Test has this open since Dec 11, 6:44 AM."
+    },
+    "server_holder": "Damon Test",
+    "ok": true
+   },
+   {
+    "run": 2,
+    "editable": {
+     "Damon": true,
+     "Wade": false
+    },
+    "banner": {
+     "Damon": "",
+     "Wade": "Damon Test has this open since Dec 11, 6:45 AM."
+    },
+    "server_holder": "Damon Test",
+    "ok": true
+   },
+   {
+    "run": 3,
+    "editable": {
+     "Damon": true,
+     "Wade": false
+    },
+    "banner": {
+     "Damon": "",
+     "Wade": "Damon Test has this open since Dec 11, 6:45 AM."
+    },
+    "server_holder": "Damon Test",
+    "ok": true
+   }
+  ],
+  "result": "PASS",
+  "database": "real isolated test branch"
+ },
+ {
+  "id": "L12",
+  "test": "Server guard: Wade's account writes the work-order list straight to the database (bypassing the app) without W4, which Damon has open, and with W1 changed",
+  "expected": "the database keeps W4 as it was; the W1 change (not locked) goes through",
+  "actual": {
+   "answer": {
+    "error": null,
+    "ids": [
+     "W1",
+     "W2",
+     "W3",
+     "W4"
+    ]
+   },
+   "W4_on_server": true,
+   "W1_notes": "wade direct"
+  },
+  "result": "PASS",
+  "database": "real isolated test branch"
+ }
+]

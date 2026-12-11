@@ -1,0 +1,24 @@
+{
+ "b": "1.0.977",
+ "d": "Dec 11",
+ "h": "Mileage: Samsara history fills missing days, and miles by state",
+ "noimg": 1,
+ "i": [
+  {
+   "t": "new",
+   "x": "Mileage › Distance: when PCS has no saved odometer reading for a truck on the first or last day of a period, the miles are taken from Samsara's own odometer history instead of showing N/A. Those rows are marked with a small S."
+  },
+  {
+   "t": "new",
+   "x": "Mileage › By State: miles per state for every truck, read from Samsara's state-mileage report for months that have ended. Choose Month, Quarter or Year."
+  },
+  {
+   "t": "new",
+   "x": "Ask AI can answer questions about miles driven (by day, week or month), saved odometer readings and miles by state. It can only read these numbers, never change them."
+  },
+  {
+   "t": "fix",
+   "x": "Nothing in your saved mileage history is changed: Samsara answers are only read and shown."
+  }
+ ]
+}
