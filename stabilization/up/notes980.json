@@ -1,0 +1,16 @@
+{
+ "b": "1.0.980",
+ "d": "Dec 11",
+ "h": "Fuel: files import by themselves, the weekly report builds itself, new yellow totals band and A4 print preview",
+ "noimg": 1,
+ "i": [
+  {"t": "new", "x": "Fuel › Import: drop one or many fuel card files on the Fuel window (or choose them with Import) and they are saved straight away. One line tells you the result, for example “235 new · 0 already imported · 2 need review”. The same file, or a month that overlaps weeks you already have, never adds a purchase twice."},
+  {"t": "new", "x": "Fuel › Report: every purchase is kept with its own date and time in US Eastern. A week runs Monday to Sunday Eastern and the report is always added up from the purchases and Samsara miles inside the dates you look at. The window opens on the current week; a week that is still receiving purchases says so."},
+  {"t": "new", "x": "Fuel › Report: one yellow band with Total mileage, Retail price, Discount, Discounted price, Price / gal, Gallons, Discount / gal and Discount %. The table header has the colour of the window title bar. Fuel cost is diesel + DEF; MPG uses diesel gallons only."},
+  {"t": "new", "x": "Fuel › Report: Condition is a coloured choice in every row (Normal, Need to check, Inactive). The app picks it; you can change it and your choice is saved for everyone."},
+  {"t": "new", "x": "Fuel: a truck number or driver name from a fuel file that is not in PCS is shown with a red dashed underline. Double-click it to add the truck or driver. For a wrong truck number choose Not my truck: move the purchases to the right truck (remembered for next time) or mark them as not ours."},
+  {"t": "new", "x": "Fuel › Report › Print: opens an A4 print preview with Portrait / Landscape, page arrows and a Print button. It prints the yellow band, all trucks of the current view, the header on every page and a footer with the date, who printed it and the page number."},
+  {"t": "new", "x": "Fuel › Purchases: Undo last import removes everything the last upload added. A single line can be deleted from its details panel."},
+  {"t": "fix", "x": "Fuel: only the last four digits of a fuel card are kept, and driver phone numbers from the files are not stored."}
+ ]
+}
