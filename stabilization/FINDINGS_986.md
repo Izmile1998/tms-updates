@@ -30,7 +30,8 @@ Only style rules were added, all limited to dark mode. No program logic, data or
   1px gold outline; labels gold (contrast 9.1); values contrast 7.7 or better; panel text contrast 4.5 or better;
   arrow has no box and gets a faint highlight on hover; the narrow 4-column layout uses the dark divider too.
 - No script errors.
-- Existing suites on 1.0.986: see results below.
+- Existing suites on 1.0.986: 1.0.982 suite 56 pass / 0 fail; right-click menu and delete suite 26 pass / 0 fail;
+  print suite 6 pass / 0 fail; sign-in smoke test clean.
 
 ## Not run
 
