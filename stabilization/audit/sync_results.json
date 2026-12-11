@@ -19,7 +19,7 @@
   "scenario": "A creates a record while B is viewing Work Orders",
   "expected": "B gets it and the open list shows it",
   "actual": {
-   "B_data_ms_after_A_save": 728,
+   "B_data_ms_after_A_save": 717,
    "shown_in_B_window": true
   },
   "result": "PASS",
@@ -83,9 +83,9 @@
   "scenario": "Both users edit the same field of the same record",
   "expected": "One value wins on all computers, conflict recorded (documented: the value already on the server wins)",
   "actual": {
-   "server": "A-S6",
-   "A_sees": "A-S6",
-   "B_sees": "A-S6",
+   "server": "B-S6",
+   "A_sees": "B-S6",
+   "B_sees": "B-S6",
    "conflict_rows": [],
    "local_conflict_log": "[]"
   },
@@ -111,9 +111,9 @@
   "expected": "After restart B has A's record",
   "actual": {
    "B_after_restart_has_AUD8": true,
-   "server_has": true
+   "server_has": false
   },
-  "result": "PASS",
+  "result": "FAIL",
   "notes": "Restart simulated by signing in from a fresh browser context."
  },
  {
@@ -189,7 +189,7 @@
   "scenario": "A resizes a Truck Database column",
   "expected": "Documented: Truck Database / PTI / Chains / Ready Units column widths are saved per company (shared)",
   "actual": {
-   "B_dbCols": "{\"c1\":222}"
+   "B_dbCols": "null"
   },
   "result": "OBSERVED",
   "notes": "Not a pass/fail test: records that one user's column widths change everyone's."
@@ -203,12 +203,12 @@
     591,
     591,
     591,
+    591,
+    591,
+    591,
+    591,
+    591,
     593,
-    591,
-    591,
-    593,
-    591,
-    591,
     591,
     591,
     591
