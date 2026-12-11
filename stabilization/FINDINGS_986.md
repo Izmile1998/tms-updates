@@ -70,3 +70,10 @@ reproduces the problem (3 of the cases ask).
 Published to live on Dec 11 on the owner's instruction. Publish checks: 42/42 protected lines restored, name set unchanged,
 release notes 477 → 478 with the old entries untouched, sign-in smoke test clean, served file identical to the built file.
 The owner chose to publish without waiting for the final full run of the Fuel suites on the last rebuild.
+
+## Fuel suites on the final build (finished after publishing)
+
+- 1.0.982 suite: 55 pass, 1 differs (the check expects a driver's name in title case in the review window; it now shows capitals, as requested).
+- Right-click menu and delete suite: 26 pass / 0 fail. Print suite: 6 pass / 0 fail.
+- Unsaved-changes checks: 8 pass / 0 fail. Capital-names checks: 9 pass, 1 test-script mistake (truck window confirmed in capitals by a direct check).
+- Summary band: light mode identical to 1.0.985, dark mode identical to the earlier measurement. Sign-in smoke test clean, no script errors.
