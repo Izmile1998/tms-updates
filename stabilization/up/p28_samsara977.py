@@ -45,7 +45,7 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
    return (j&&typeof j==='object'&&j.reason)?j:{ok:false,reason:'net',why:'The Samsara history service could not be reached.'};}
   catch(e){return {ok:false,reason:'net',why:'The Samsara history service could not be reached.'};}}
  const samShown=()=>!!document.querySelector('.v976m');
- const samDone=()=>{if(samShown())rr();};
+ const samDone=()=>{SAM.rev=(SAM.rev||0)+1;if(samShown())rr();try{if(mdiWindows.has('fuelpurchases')&&window.FA9&&FA9.cur)FA9.cur.reload(false);}catch(e){}};   /* the Fuel report shows the same miles */
  const samTry=k=>!SAM.busy[k]&&!(SAM.fail[k]&&Date.now()-SAM.fail[k]<300000);
  const samWhy=r=>{SAM.warn=true;SAM.msg=r.reason==='not-configured'?((()=>{try{return v9IsAdm();}catch(e){return false;}})()?'Samsara history is not switched on for this company yet.':''):r.reason==='off'?'':(r.why||'Samsara history is not available right now.');};
  /* a Samsara vehicle -> the PCS truck. The same rule as the live map (stored Samsara id first, then the unit number in
@@ -118,7 +118,9 @@ SAM = r""" /* ---------- Samsara through the PCS server (read-only): odometer at
   return '';}
  /* for Ask AI: the last three months that have ended, asked once */
  function samPreload(){if(!samOn())return;const t=today();let p=shift(period('month',t),-1);for(let i=0;i<3;i++){if(!SAM.ifta[p.start.slice(0,7)]){samIftaLoad(p);}p=shift(p,-1);}}
- window.PCSSAM={state:SAM,on:samOn,months:samMonths,preload:samPreload};
+ /* one truck, one period, for the Fuel report: the same fill the Distance view uses */
+ function samFillOne(u,r,p){const want={},o=samFill(String(u),r,p,want),w=Object.keys(want);if(w.length)samOdoLoad(w);return o;}
+ window.PCSSAM={state:SAM,on:samOn,months:samMonths,preload:samPreload,fill:samFillOne,rev:()=>SAM.rev||0};
 
 """
 
@@ -169,6 +171,8 @@ def patch(s):
     s = rep(s, " · “—” means no record, 0 means a recorded zero</div>", " · “—” means no record, 0 means a recorded zero${d.note?` <span class=\"v977-n\">· ${esc(d.note)}</span>`:''}</div>")
     s = rep(s, "/* V976 Mileage reports: styles */\n(function(){const st=document.createElement('style');st.id='v976mCss';st.textContent=",
             "/* V976 Mileage reports: styles */\n(function(){const st=document.createElement('style');st.id='v977mCss';st.textContent=" + json.dumps(CSS) + ";document.head.append(st);})();\n(function(){const st=document.createElement('style');st.id='v976mCss';st.textContent=")
+    # Fuel report: miles of a truck with a missing boundary reading come from the same Samsara fill
+    s = rep(s, " mileCalc:(a,s,e,m)=>PCSMILE.calc(a,s,e,m),", " mileCalc:(a,s,e,m)=>PCSMILE.calc(a,s,e,m),\n mileFill:(u,r,p)=>{try{return window.PCSSAM&&PCSSAM.fill?PCSSAM.fill(u,r,p):r;}catch(e){return r;}},\n mileRev:()=>{try{return window.PCSSAM&&PCSSAM.rev?PCSSAM.rev():0;}catch(e){return 0;}},")
     a = "/* ===== Shared AI assistant window: chat with memory, files in/out, whole-app data ===== */"
     assert s.count(a) == 1, 'anchor'
     i = s.index(a)

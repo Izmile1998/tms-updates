@@ -5,6 +5,8 @@
 |---|---|---|
 | Mileage › Distance, truck without a saved reading on a boundary day | N/A | miles from Samsara's own odometer history (both readings from Samsara), row marked **S** |
 | Mileage › Distance, truck with two saved readings | saved readings | unchanged |
+| Fuel › Report, fuelled truck without a saved reading on a boundary day | Miles N/A, no MPG, no cost per mile, finding "mileage not available" | miles from the same Samsara fill (whole miles, marked **S**), MPG and cost per mile worked out; the open window fills in by itself when the answer arrives |
+| Fuel › Report, truck with miles from saved readings, a weekly report or mileage records | those miles | unchanged |
 | Mileage › By State | only entered / imported records | plus Samsara's state-mileage report for calendar months that have ended |
 | Ask AI | no mileage report data | five read-only data sets: miles driven by day / week / month, odometer readings, miles by state |
 | Saved mileage history, trucks, Fuel store | – | not written by any of this |
@@ -28,7 +30,7 @@ PCS (signed-in user) --> server function "samsara-mileage" (checks the session, 
 
 ## Server side
 * Function deployed on the isolated test database and tested there (no session: refused; anonymous key: refused;
-  signed-in active user: answered). **Not deployed to production** – waiting for the owner.
+  signed-in active user: answered). Deployed to production with the owner's approval on Dec 11 (additive, read-only; no database change). The app that calls it (1.0.977) is not published.
 * Secret needed on the production server: `SAMSARA_TOKEN` (read-only token: Read Vehicle Statistics, Read IFTA (US)).
   Other companies: `SAMSARA_TOKEN_<COMPANY>`.
 * No database change. Rollback: delete the function and the secret; the app falls back to 1.0.976 behaviour.
@@ -36,7 +38,8 @@ PCS (signed-in user) --> server function "samsara-mileage" (checks the session, 
 ## Tests (real Samsara answers; PCS data in the isolated stand-in; expected values computed separately)
 | Suite | Result |
 |---|---|
-| `tsam` – Distance fill, unchanged rows, By State month / quarter / open month / week, entered records win, exports, Ask AI data sets, history and trucks untouched, asked once, kept after reload, three failure modes, two looks, no script errors | 23 of 23 |
+| `tsam` – Distance fill, unchanged rows, By State month / quarter / open month / week, entered records win, exports, Ask AI data sets, history and trucks untouched, asked once, kept after reload, three failure modes, two looks, no script errors | 24 of 24 |
+| `tfsam` – Fuel report: N/A without the service as in 976; with it every fuelled truck filled without a click and equal to the separate calculation and to Mileage › Distance; MPG worked out; S marks; rows with saved readings unchanged; history and fuel records byte-identical; service down / error keeps N/A; recovery; a note being typed is not redrawn over; no script errors | 12 of 12 |
 | Matching against the production truck list (read-only copy) | all state rows matched; Distance values equal the separate calculation |
 | Real app + real sign-in + deployed function on the test database | function reached, "not switched on" shown to an admin, no errors |
 | Work-order locks on the real test database (`tL968`, build 976) | 13 of 13 |
@@ -50,6 +53,6 @@ PCS (signed-in user) --> server function "samsara-mileage" (checks the session, 
   moved to a separate database so it can never crowd PCS data.
 
 ## Limits
-* Fuel window miles still come from saved readings only.
+* Fuel report: a truck whose saved reading did not change although fuel was bought stays N/A (not replaced from Samsara).
 * Ask AI's conversation service could not be reached from the test environment; its data sets and queries were
   tested directly.

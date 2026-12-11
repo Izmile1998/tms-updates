@@ -1,12 +1,16 @@
 {
  "b": "1.0.977",
  "d": "Dec 11",
- "h": "Mileage: Samsara history fills missing days, and miles by state",
+ "h": "Mileage and Fuel: Samsara history fills missing miles, and miles by state",
  "noimg": 1,
  "i": [
   {
    "t": "new",
    "x": "Mileage › Distance: when PCS has no saved odometer reading for a truck on the first or last day of a period, the miles are taken from Samsara's own odometer history instead of showing N/A. Those rows are marked with a small S."
+  },
+  {
+   "t": "new",
+   "x": "Fuel › Report: trucks that showed N/A miles because PCS had no saved odometer reading on the first or last day now get their miles from Samsara's odometer history, so MPG and cost per mile are worked out. Those miles are marked with a small S."
   },
   {
    "t": "new",
