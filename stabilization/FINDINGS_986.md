@@ -1,0 +1,37 @@
+# 1.0.986 — test build (not published)
+
+Fuel › Report: the summary band and the financial details panel are restyled in dark mode only.
+
+## What changed (dark mode only)
+
+| Part | Before (1.0.985) | After (1.0.986) |
+|---|---|---|
+| Band background | yellow label row, white value row | same dark colour as the table rows |
+| Band outline | 1px strong yellow, 3px corners | 1px gold, 8px corners |
+| Dividers | yellow | same dark divider colour as the table |
+| Labels | dark text on yellow | soft gold text on dark |
+| Values | dark text on white | white; Discount green, Discounted price blue, Price / gal red (brighter dark-mode shades) |
+| Arrow in Discount % | pale box with border | plain gold chevron, faint highlight on hover |
+| Financial details panel | white with yellow outline | dark with gold outline, dark tiles |
+| Sizes, spacing, order, numbers | – | identical |
+
+Light mode: unchanged. Print: unchanged.
+
+Only style rules were added, all limited to dark mode. No program logic, data or database change.
+
+## Checks (real runs in the test build)
+
+- Light mode: every measured style, position and size of the band and the open panel is identical to 1.0.985,
+  and the screenshots are pixel-identical (closed and open).
+- Print: the print document is byte-identical to 1.0.985, both when printed from light and from dark mode,
+  and still contains the light (yellow) band.
+- Dark mode: positions, sizes, fonts, padding, border widths and all texts are identical to 1.0.985;
+  band background equals the table row colour; no light fill anywhere in the band or panel;
+  1px gold outline; labels gold (contrast 9.1); values contrast 7.7 or better; panel text contrast 4.5 or better;
+  arrow has no box and gets a faint highlight on hover; the narrow 4-column layout uses the dark divider too.
+- No script errors.
+- Existing suites on 1.0.986: see results below.
+
+## Not run
+
+- Full regression gate and the Supabase test branch (style-only change).
