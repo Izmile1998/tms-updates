@@ -17,3 +17,6 @@
 - Message suite: 7 pass, 0 fail (two overlapping files, dropped twice, then one file alone; stored records and batches unchanged).
 - Start-up smoke: no script errors.
 - Not run, by the owner's decision: regression suites.
+
+## Published
+Live on `main` (commit 3384451). Live file check: 42 of 42 production lines restored, notes 487 -> 488, start-up smoke clean, served file identical to the built file.
