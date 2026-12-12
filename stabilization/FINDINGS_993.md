@@ -1,4 +1,4 @@
-# 1.0.993 (test build, not published)
+# 1.0.993 (published)
 
 ## What changed (Fuel: Condition)
 The owner's decision: the Condition changes only when a person changes it, it starts as what each truck shows now,
@@ -26,3 +26,6 @@ and a value set by hand stays until it is changed again.
 - 1.0.990 multi-select suite 21/0 after its "Reset to automatic" steps were changed (removed by design).
 - Start-up smoke: no script errors.
 - Not run: full regression gate, Supabase test branch.
+
+## Published
+Live on main as 1.0.993 (commit d5ba881). Served file compared byte for byte with the prepared file: same.
