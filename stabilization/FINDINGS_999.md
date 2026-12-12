@@ -1,4 +1,4 @@
-# 1.0.999 — Fuel: text in the Fuel window can no longer be highlighted (test build)
+# 1.0.999 — Fuel: text in the Fuel window can no longer be highlighted (published)
 
 ## What changed
 | | Before (1.0.998) | Now (1.0.999) |
@@ -21,4 +21,5 @@
 
 Start-up smoke test: no errors. No older regression suites were run.
 
-Not published.
+## Published
+Live on main as 1.0.999 (commit e943be4). Live file checked byte for byte against the built file; 42 of 42 protected lines restored; release notes 490 → 491.
