@@ -165,7 +165,7 @@ function derive(p){const W=wip(p);
            missing:cohort('Miles or diesel missing',rows.filter(r=>r.unitLevel&&(r.L.length||r.m.length||r.S.length)&&!(r.mi>0&&r.g>0))),unmatched:cohort('Not matched to a truck',rows.filter(r=>r.key==='UNMAPPED')),matched:cohort('All trucks with both values',both)};
   const flaggedLines=lines.filter(x=>openFlags(x.id).length);
   return {p,gone,lines,ms,diesel,rows,tf,openFlags,products,providers,dz,C,flaggedLines,plan,slines,
-    spendC:sum(lines,x=>x.netC)+sum(slines,x=>x.netC),otherC:sum(lines.filter(x=>x.product!=='Diesel'),x=>x.netC),miles:sum(ms,x=>x.miles)+sumMiles+sum(rows,r=>r.od&&r.od.mi!=null?r.od.mi:0),mileTrucks:rows.filter(r=>r.mi!=null).length,odoTrucks:rows.filter(r=>r.od&&r.od.mi!=null).length,samTrucks:rows.filter(r=>r.od&&r.od.mi!=null&&r.od.sam).length,odoNA:rows.filter(r=>r.od&&r.od.mi==null&&r.f.length),
+    spendC:sum(lines,x=>x.netC)+sum(slines,x=>x.netC),otherC:sum(lines.filter(x=>x.product!=='Diesel'),x=>x.netC),miles:sum(ms,x=>x.miles)+sumMiles+sum(rows,r=>r.od&&r.od.mi!=null?r.od.mi:0),mileTrucks:rows.filter(r=>r.mi!=null).length,odoTrucks:rows.filter(r=>r.od&&r.od.mi!=null).length,samTrucks:rows.filter(r=>r.od&&r.od.mi!=null&&r.od.sam).length,odoNA:rows.filter(r=>r.od&&r.od.mi==null&&!r.od.samWait&&r.f.length),
     mpg:ratio(C.screened.mi,C.screened.gK/1000),cpm:ratio(C.screened.costC/100,C.screened.mi),mpgAll:ratio(C.matched.mi,C.matched.gK/1000),cpmAll:ratio(C.matched.costC/100,C.matched.mi),
     notListed:rows.filter(r=>!r.v&&r.key.startsWith('U:')).length,
     corrected:diesel.filter(confirmed).length,mileDays:new Set(ms.map(x=>x.date)).size,hasData:lines.length>0||ms.length>0||slines.length>0||sumMiles>0};
