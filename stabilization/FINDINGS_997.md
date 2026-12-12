@@ -1,4 +1,4 @@
-# 1.0.997 — Fuel: purchases on units marked "not ours" are counted (test build)
+# 1.0.997 — Fuel: purchases on units marked "not ours" are counted (published)
 
 ## What changed
 | | Before (1.0.996) | Now (1.0.997) |
@@ -19,4 +19,5 @@
 ## Known side effect
 The unit's Report row shows "Need to check" with "Unit not matched", and the purchase appears under "purchase to verify", because the unit is not a truck in PCS.
 
-Not published.
+## Published
+Live on main as 1.0.997 (commit fe13694). Live file checked byte for byte against the built file; 42 of 42 protected lines restored; release notes 488 → 489.
