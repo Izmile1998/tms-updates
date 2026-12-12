@@ -722,12 +722,30 @@ async function readChosenFile(file){
     else if(name.endsWith('.xlsx')||name.endsWith('.xlsm')){IM.parsed=await readXLSX(buf);}
     else if(name.endsWith('.xls'))throw new Error('Old .xls files cannot be read. Open it in Excel and save as .xlsx or CSV.');
     else{const p=parseCSV(new TextDecoder().decode(buf));if(p.unterminated)throw new Error('The CSV has an unclosed quotation mark, so rows cannot be separated safely. Nothing was imported.');IM.parsed=p;const rk=relayKind(p);if(rk){relayRead(p,rk);IM.busy=false;drawImport();return;}}
-    if(IM.parsed){if(!IM.parsed.sheets[0].rows.length)throw new Error('The file has no rows.');IM.sheet=0;setSheet();IM.step='map';}
+    if(IM.parsed){if(!IM.parsed.sheets[0].rows.length)throw new Error('The file has no rows.');IM.sheet=0;setSheet();v992auto();IM.step='map';}
   }catch(e){IM.err=e.message||String(e);IM.step='pick';}
   IM.busy=false;drawImport();
 }
 function setSheet(){const rows=IM.parsed.sheets[IM.sheet].rows;IM.head=Math.max(0,findHeader(rows,IM.kind));IM.header=rows[IM.head].c.map(c=>String(c));IM.map=autoMap(IM.header,IM.kind);IM.prodMap={};IM.res=null;}
 
+/* 1.0.992 - the unit number inside a vehicle name ("Ryder Unit#207327", "Unit 285865 (Ryder)", "SUBUNIT# 273006"):
+   used when the text as written is not a PCS truck and it holds exactly one number. Purchases keep the text as written
+   unless the number is a PCS truck. */
+function v992unit(u0,kind){const raw=String(u0??'').trim();try{if(!raw||vehicleByUnit(raw))return raw;const g=[...new Set(raw.match(/\d{3,7}/g)||[])];if(g.length!==1)return raw;
+  if(!/[A-Za-z#|()]/.test(raw.replace(g[0],'')))return raw;const sub=/sub/i.test(raw),c=sub?g[0]+' Sub':g[0];
+  if(vehicleByUnit(c))return c;if(sub&&vehicleByUnit(g[0]+' SUB'))return g[0]+' SUB';return kind==='mileage'?c:raw;}catch(e){return raw;}}
+/* a mileage file without a date column may say which calendar month each row covers */
+const v992mcol=()=>{try{return IM.kind==='mileage'&&!(IM.map.date>=0)?IM.header.findIndex((h,i)=>/^(month|period|month year|report month)$/.test(normH(h))&&!Object.values(IM.map).includes(i)):-1;}catch(e){return -1;}};
+function v992span(x){const s=String(x??'').trim();let y=0,mo=0,m;
+  if((m=/^([A-Za-z]{3,9})\.?[\s\-\/,]+(\d{4})$/.exec(s))){mo=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].slice(0,3).toLowerCase())+1;y=+m[2];}
+  else if((m=/^(\d{4})[-\/](\d{1,2})(?:[-\/]0?1)?$/.exec(s))){y=+m[1];mo=+m[2];}
+  else if((m=/^(\d{1,2})[-\/](\d{4})$/.exec(s))){mo=+m[1];y=+m[2];}
+  if(!(y>=2000&&y<2100&&mo>=1&&mo<=12))return null;const e=new Date(Date.UTC(y,mo,0)).getUTCDate();return {start:y+'-'+p2(mo)+'-01',end:y+'-'+p2(mo)+'-'+p2(e)};}
+/* a file that holds unit + state + miles and no fuel quantities is a mileage file; in a workbook the sheet with a Month column is preferred */
+function v992auto(){try{if(IM.kind!=='purchases'||!IM.parsed)return;let best=-1,bs=0;
+  IM.parsed.sheets.forEach((s,i)=>{const hi=findHeader(s.rows,'mileage');if(hi<0)return;const H=s.rows[hi].c.map(normH),has=f=>H.some(h=>SYN[f].includes(h));
+    if(!has('unit')||!has('miles')||!has('state')||has('qty')||has('ppg')||has('billed')||has('retail'))return;const sc=1+(H.some(h=>/^(month|period|month year|report month)$/.test(h))?2:0);if(sc>bs){bs=sc;best=i;}});
+  if(best<0)return;IM.kind='mileage';IM.sheet=best;setSheet();if(!IM.source&&/samsara/i.test((IM.file&&IM.file.name)||''))IM.source='Samsara';}catch(e){}}
 /* ---- review: every row gets a state; only rows in state "new" would be saved ---- */
 function buildPreview(){
   const rows=IM.parsed.sheets[IM.sheet].rows.slice(IM.head+1),M=IM.map,get=(r,f)=>M[f]>=0?String(r.c[M[f]]??'').trim():'',out=[],occ={},kind=IM.kind,src=IM.source;
@@ -742,12 +760,13 @@ function buildPreview(){
       o.rec={unitRaw:unit,name:get(r,'name'),mi:mi.v,costC:c.v,qtyK:q.v,raw:o.raw,line:r.n,warn:o.warns.slice()};return;}
     const dRaw=get(r,'date'),d=dRaw?parseDate(dRaw):null;
     if(kind==='purchases'||M.date>=0){if(!dRaw){if(/total|subtotal|summary|count/i.test(text)||r.c.filter(c=>String(c).trim()).length<=3){o.state='skipped';o.why='total or blank line';return;}mark('date','date is missing');}else if(!d)mark('date','date "'+dRaw+'" is not readable');}
-    const unit=get(r,'unit'),card=get(r,'card');
+    const unit=v992unit(get(r,'unit'),kind),card=get(r,'card');
     if(kind==='mileage'){const mi=numOrNull(get(r,'miles'));if(!unit){if(/total|summary/i.test(text)){o.state='skipped';o.why='total line';return;}mark('unit','unit is missing');}
       if(mi.v==null)mark('miles',mi.bad?'miles "'+get(r,'miles')+'" is not a number':'miles are missing');else if(mi.v<0)mark('miles','miles are negative');
       if(o.errs.length){o.state='error';return;}
-      const v=vehicleByUnit(unit),date=d?d.date:IM.range.start,key=[src,d?date:IM.range.start+'..'+IM.range.end,normUnit(unit),get(r,'state').toUpperCase(),mi.v].join('|');occ[key]=(occ[key]||0)+1;
-      o.rec={id:'M|'+key+'|'+occ[key],batch:'',line:r.n,date,unitRaw:unit,vehicleId:v?v.id:null,driver:get(r,'driver'),state:get(r,'state').toUpperCase().slice(0,2),miles:mi.v,provider:src,raw:o.raw};if(!d)o.rec.span={...IM.range};
+      const mc=d?-1:v992mcol(),rg=d?null:(mc>=0?v992span(r.c[mc]):IM.range);if(!d&&!rg){mark('date','month "'+String(r.c[mc]??'')+'" is not readable');o.state='error';return;}
+      const v=vehicleByUnit(unit),date=d?d.date:rg.start,key=[src,d?date:rg.start+'..'+rg.end,normUnit(unit),get(r,'state').toUpperCase(),mi.v].join('|');occ[key]=(occ[key]||0)+1;
+      o.rec={id:'M|'+key+'|'+occ[key],batch:'',line:r.n,date,unitRaw:unit,vehicleId:v?v.id:null,driver:get(r,'driver'),state:get(r,'state').toUpperCase().slice(0,2),miles:mi.v,provider:src,raw:o.raw};if(!d)o.rec.span={...rg};
       if(!v)o.unmatched=1;}
     else{
       if(!unit&&!card)mark('unit','no unit or card number');
@@ -776,7 +795,8 @@ function buildPreview(){
     if(IM.limit&&d&&IM.range&&(d.date<IM.range.start||d.date>IM.range.end)){o.state='outside';o.why='outside the confirmed dates';}
   });
   const ok=out.filter(o=>o.state==='new'),cnt=s=>out.filter(o=>o.state===s).length,dates=out.filter(o=>o.rec&&o.rec.date&&!o.rec.span&&o.state!=='error').map(o=>o.rec.date).sort();
-  const res={rows:out,ok,kind,detected:dates.length?{start:dates[0],end:dates[dates.length-1]}:null,
+  const sp992=kind==='mileage'&&v992mcol()>=0?out.filter(o=>o.rec&&o.rec.span&&o.state!=='error').map(o=>o.rec.span):[];if(sp992.length)IM.range={start:sp992.map(x=>x.start).sort()[0],end:sp992.map(x=>x.end).sort().pop()};
+  const res={rows:out,ok,kind,detected:dates.length?{start:dates[0],end:dates[dates.length-1]}:(sp992.length?{...IM.range}:null),
     counts:{read:out.length,new:ok.length,existing:cnt('existing'),errors:cnt('error'),skipped:cnt('skipped'),scope:cnt('scope'),outside:cnt('outside'),dup:ok.filter(o=>o.dup).length,unmatched:ok.filter(o=>o.unmatched).length,warn:ok.filter(o=>o.warns.length).length},
     newUnits:[...new Map(ok.filter(o=>o.unmatched||kind==='weekly'&&!vehicleByUnit(o.rec.unitRaw)).map(o=>[normUnit(o.rec.unitRaw),{unit:o.rec.unitRaw,driver:o.rec.driver||o.rec.name||''}])).values()].filter(u=>u.unit)};
   if(kind==='purchases'){const dz=ok.filter(o=>o.rec.product==='Diesel');res.totals={billedC:sum(ok,o=>o.rec.netC),dieselC:sum(dz,o=>o.rec.netC),dieselK:sum(dz,o=>o.rec.qtyK),retailC:nsum(dz.map(o=>o.rec),r=>r.retailC),discC:nsum(dz.map(o=>o.rec),r=>r.discC),
@@ -860,7 +880,7 @@ function drawImport(){
   if(IM.step==='rdrivers'){back.hidden=false;C.innerHTML=relayDriversHtml(err);go.textContent='Save driver links';return;}
   if(IM.step==='map'){back.hidden=false;const sh=IM.parsed.sheets,rows=sh[IM.sheet].rows,F=FIELDS[IM.kind],sample=i=>i<0?'':rows.slice(IM.head+1,IM.head+4).map(r=>String(r.c[i]??'')).filter(Boolean).join(' · ');
     const prodLabels=IM.kind==='purchases'&&IM.map.product>=0?[...new Set(rows.slice(IM.head+1).map(r=>String(r.c[IM.map.product]??'').trim()).filter(Boolean))].slice(0,30):[];
-    const needDate=IM.kind!=='purchases'&&!(IM.map.date>=0);
+    const mcol992=v992mcol(),needDate=IM.kind!=='purchases'&&!(IM.map.date>=0)&&mcol992<0;
     C.innerHTML=`<p><b>${esc(IM.file.name)}</b> · ${rows.length-IM.head-1} data rows${IM.fromPdf?' · read from PDF text – please check carefully':''}</p>
       <div class="fields three"><label>What is in the file?<select id="fa9-imKind">${[['purchases','Fuel purchases'],['mileage','Mileage'],['weekly','Weekly report (per truck)']].map(([k,l])=>`<option value="${k}" ${IM.kind===k?'selected':''}>${l}</option>`).join('')}</select></label>
         <label>Source<select id="fa9-imSource">${optList(SOURCES[IM.kind],IM.source,'— choose —')}</select></label>
@@ -869,7 +889,7 @@ function drawImport(){
       ${IM.kind==='purchases'?`<div class="fields three">${IM.map.product>=0?'':`<label>No product column – every line is<select id="fa9-imDefProduct">${optList(PRODUCTS.slice(0,3).concat('Other'),IM.defProduct,'— choose —')}</select></label>`}
         <label>Product scope<select id="fa9-imScope"><option value="all" ${IM.scope==='all'?'selected':''}>All products (kept separate from diesel)</option><option value="diesel" ${IM.scope==='diesel'?'selected':''}>Diesel lines only</option></select></label></div>`:''}
       ${prodLabels.length?`<h4>Products found</h4><div class="chips">${prodLabels.map(pl=>`<label>${esc(pl)} → <select data-prod="${esc(pl)}">${optList(PRODUCTS,IM.prodMap[pl]||classify(pl))}</select></label>`).join('')}</div>`:''}
-      ${needDate?`<div class="fields"><label>Period these figures cover – from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label></div><p class="inline-muted">The file has no date column, so the period cannot be detected. Enter it; it is not guessed.</p>`:''}${err}`;
+      ${needDate?`<div class="fields"><label>Period these figures cover – from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label></div><p class="inline-muted">The file has no date column, so the period cannot be detected. Enter it; it is not guessed.</p>`:''}${mcol992>=0?`<p class="inline-muted">Each row covers the calendar month in the “${esc(IM.header[mcol992])}” column.</p>`:''}${err}`;
     go.textContent='Review rows';return;}
   if(IM.step==='preview'){back.hidden=false;const R=IM.res,c=R.counts,T=R.totals,bad=R.rows.filter(o=>o.state==='error'),show=[...bad,...R.ok.filter(o=>o.warns.length),...R.ok.filter(o=>!o.warns.length)].slice(0,60),cols=FIELDS[IM.kind].filter(([f])=>IM.map[f]>=0);
     const stat=(l,v,cls='')=>`<div><small>${l}</small><b class="${cls}">${v}</b></div>`,needConfirm=IM.kind!=='purchases'&&!(IM.map.date>=0)?true:!!R.detected;
