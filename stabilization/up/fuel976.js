@@ -64,6 +64,30 @@ const nsum=(a,f)=>a.every(x=>f(x)!=null)&&a.length?sum(a,f):null;          // nu
 /* Which approved summaries may feed a period. A summary supplies fuel figures only when the ledger has no purchase
    lines in its period, and mileage only when the ledger has no mileage there. Otherwise it is shown for reconciliation only. */
 const WEEKLY_ON=false;   /* 1.1.3: see FINDINGS_113 (D17) before switching this on */
+/* state miles of a period. A record of a whole month counts only when the whole month is selected. Records with a single
+   date (a daily or weekly file) count by their date – but never on top of a monthly record: in a month that has monthly
+   records the dated ones are left out, and the tab says so. */
+const ymOf=x=>String((x.span&&x.span.start)||x.date||'').slice(0,7);
+const isMonthRec=x=>!!(x.span&&x.span.start&&x.span.end&&x.span.start.slice(0,7)===x.span.end.slice(0,7)&&x.span.start.slice(8)==='01'&&x.span.end===monthOf(x.span.start).end);
+let ST_LEFT=0;
+function stRecs(p){const A=MILEAGE.filter(x=>live(x)&&!x.day&&inPeriod(x,p)),mm=new Set(A.filter(isMonthRec).map(ymOf));
+  const out=A.filter(x=>isMonthRec(x)||!mm.has(ymOf(x)));ST_LEFT=A.length-out.length;return out;}
+/* what is on file: every month that has state miles, and how it is recorded */
+function stMonths(){const o={};MILEAGE.forEach(x=>{if(!live(x)||x.day)return;const k=ymOf(x);if(!k)return;const e=o[k]=o[k]||{ym:k,monthly:0,dated:0};if(isMonthRec(x))e.monthly++;else e.dated++;});return Object.values(o).sort((a,b)=>a.ym<b.ym?-1:1);}
+const ymName=k=>{const d=D(k+'-01');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.getUTCFullYear();};
+const ymP=k=>monthOf(k+'-01');
+function stPicks(){const M=stMonths().filter(m=>m.monthly),has=new Set(M.map(m=>m.ym)),out=M.map(m=>({l:ymName(m.ym),p:ymP(m.ym),k:'m'}));
+  const ys=[...new Set(M.map(m=>m.ym.slice(0,4)))];
+  ys.forEach(y=>{[1,2,3,4].forEach(q=>{const ks=[0,1,2].map(i=>y+'-'+String((q-1)*3+i+1).padStart(2,'0'));if(ks.every(k=>has.has(k)))out.push({l:'Q'+q+' '+y,p:{start:ks[0]+'-01',end:ymP(ks[2]).end},k:'q'});});
+    const all=[...Array(12)].map((_,i)=>y+'-'+String(i+1).padStart(2,'0'));if(all.every(k=>has.has(k)))out.push({l:'Year '+y,p:{start:y+'-01-01',end:y+'-12-31'},k:'y'});});
+  /* every run of months without a hole, when it is longer than one month */
+  let run=[];const flush=()=>{if(run.length>1)out.push({l:ymName(run[0])+' – '+ymName(run[run.length-1])+' ('+run.length+' months)',p:{start:run[0]+'-01',end:ymP(run[run.length-1]).end},k:'r'});run=[];};
+  M.forEach(m=>{if(run.length){const d=D(run[run.length-1]+'-01'),nx=iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1))).slice(0,7);if(nx!==m.ym)flush();}run.push(m.ym);});flush();
+  return out;}
+function stPicksHtml(){const P=stPicks(),cur=S.p.start+'|'+S.p.end;if(!P.length)return '';
+  return `<div class="v114-av" id="fa9-stAvail"><span class="mut">On file:</span>${P.map((x,i)=>`<button class="v114-pk${x.p.start+'|'+x.p.end===cur?' on':''}" data-stpick="${i}" title="Show ${esc(x.l)}">${esc(x.l)}</button>`).join('')}</div>`;}
+/* months of monthly records that the selected period only touches in part (they cannot be split) */
+function stPartial(p){return stMonths().filter(m=>m.monthly).map(m=>({m,q:ymP(m.ym)})).filter(x=>overlaps(x.q,p)&&!inside(x.q,p)).map(x=>ymName(x.m.ym));}
 function summaryPlan(p){
   const ok=SUMMARIES.filter(s=>s.status==='approved'&&overlaps(s.period,p));
   const partial=ok.filter(s=>!inside(s.period,p)), full=ok.filter(s=>inside(s.period,p));
@@ -101,7 +125,7 @@ function summaryPlan(p){
 }
 
 function derive(p){const W=wip(p);
-  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)), gone=[], st=MILEAGE.filter(x=>live(x)&&!x.day&&inPeriod(x,p)), ms=MILEAGE.filter(x=>x.day&&!x.void&&x.vehicleId&&within(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
+  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)), gone=[], st=stRecs(p), ms=MILEAGE.filter(x=>x.day&&!x.void&&x.vehicleId&&within(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
   // transaction-level flags
   const tf={}, add=(id,code,text)=>(tf[id]=tf[id]||[]).push({code,text});
   // raised on the SOURCE quantity: a correction never clears a flag, only verification with evidence does
@@ -336,13 +360,14 @@ function renderMileage(d){
   const states=[...new Set(d.st.map(x=>x.state||'—'))].sort(), ids=[...new Set(a.map(mKey))].sort(numSort), st=x=>x.state||'—';
   const tot=sum(a,x=>x.miles), byState=sum(states,s=>sum(a.filter(x=>st(x)===s),x=>x.miles)), same=Math.abs(byState-tot)<1e-6, fromSum=[];
   $('top').innerHTML=`<div class="finance"><b>${miT(tot)} recorded miles</b><span class="mut">${ids.length} truck${ids.length===1?'':'s'} · ${states.length} state${states.length===1?'':'s'}</span><i class="f9split"></i><span class="${same?'green':'red'}">State columns add up to ${miT(byState)} ${same?'✓ matches':'≠ recorded miles'}</span>`+
-    (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut">Mileage on ${new Set(d.st.map(x=>x.span?x.span.start:x.date)).size} of ${days(S.p)} days</span></div>`;
+    (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut" id="fa9-stBasis">${(()=>{const mo=[...new Set(d.st.filter(isMonthRec).map(ymOf))].sort(),dt=d.st.filter(x=>!isMonthRec(x)).length;return (mo.length?'Monthly records: '+(mo.length===1?ymName(mo[0]):ymName(mo[0])+' – '+ymName(mo[mo.length-1])+' ('+mo.length+' months)'):'')+(mo.length&&dt?' · ':'')+(dt?n(dt)+' dated record'+(dt===1?'':'s'):'');})()}</span></div>`
+    +stPicksHtml()+(()=>{const pt=stPartial(S.p),nt=[];if(pt.length)nt.push('Not included: '+pt.join(', ')+' – only part of '+(pt.length===1?'that month is':'those months are')+' selected, and a monthly record cannot be split.');if(ST_LEFT)nt.push(n(ST_LEFT)+' dated record'+(ST_LEFT===1?' is':'s are')+' not added: the same month already has monthly records.');return nt.length?`<div class="v994-note" id="fa9-stNote">${esc(nt.join(' '))}</div>`:'';})();
   $('filters').innerHTML=`<b>State mileage</b><span class="mut">miles per truck per state · states in alphabetical order</span><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.st.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
-  if(!ids.length){$('top').innerHTML='<div class="finance"><b>No state mileage on file</b></div>';$('gridwrap').innerHTML=stateEmpty(d);$('foot').textContent='';return;}
+  if(!ids.length){$('top').innerHTML=`<div class="finance"><b>${stMonths().length?'No state mileage shown for '+esc(label(S.p)):'No state mileage on file'}</b></div>`+stPicksHtml();$('gridwrap').innerHTML=stateEmpty(d);$('foot').textContent='';return;}
   $('gridwrap').innerHTML=`<table class="grid milegrid" id="fa9-mil"><thead><tr><th class="stick">Unit</th><th>Driver</th>${states.map(s=>`<th class="num">${esc(s)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${ids.map(k=>{const r=a.filter(x=>mKey(x)===k);
     return `<tr><td class="strong stick">${esc(unitLabel(k))}${k.startsWith('U:')?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td class="v986-dn">${esc([...new Set(r.map(x=>x.driver).filter(Boolean))].join(', '))}</td>${states.map(s=>{const m=sum(r.filter(x=>st(x)===s),x=>x.miles);return `<td class="num">${m?miT(m):'<span class="mut">·</span>'}</td>`;}).join('')}<td class="num strong">${miT(sum(r,x=>x.miles))}</td></tr>`;}).join('')}`+
     `<tr class="tot"><td class="stick">Total</td><td></td>${states.map(s=>`<td class="num">${miT(sum(a.filter(x=>st(x)===s),x=>x.miles))}</td>`).join('')}<td class="num">${miT(tot)}</td></tr></tbody></table>`;
-  $('foot').textContent='State totals reconcile to recorded mileage · scroll sideways inside the grid when there are many states';
+  $('foot').textContent='Figures exactly as in the imported file (0.1 mile) · nothing is estimated · scroll sideways when there are many states';
 }
 
 
@@ -414,6 +439,7 @@ ROOT.addEventListener('click',e=>{
   const b=e.target.closest('button'), id=b&&fid(b);
   if(!e.target.closest('#fa9-printBtn')&&!e.target.closest('#fa9-printMenu')) $('printMenu').hidden=true;
   if(b&&b.dataset.tab){const tb=b.dataset.tab;if(S.dirty){HOST.ask('You have an unsaved explanation. Discard it?').then(ok=>{if(ok){S.dirty=false;switchTab(tb);}});return;}switchTab(tb);return;}
+  if(b&&b.dataset.stpick!=null){const x=stPicks()[+b.dataset.stpick];if(x){S.mode=x.k==='m'?'month':'custom';S.p={...x.p};render();drawChild();}return;}
   if(b&&b.dataset.mode){S.mode=b.dataset.mode;if(S.mode==='week')S.p=weekOf(S.p.start);if(S.mode==='month')S.p=monthOf(S.p.start);render();drawChild();return;}
   if(b&&b.dataset.openPurchase){const pid=b.dataset.openPurchase;S.pf={provider:'all',product:'all',unit:'all',flag:'all'};S.child=null;S.dirty=false;switchTab('purchases');openChild({type:'purchase',id:pid});return;}
   if(id==='prev'||id==='next'){const k=id==='prev'?-1:1;if(k>0&&$('next').disabled)return;S.p=S.mode==='month'?monthOf(k<0?plus(S.p.start,-1):plus(S.p.end,1)):{start:plus(S.p.start,k*days(S.p)),end:plus(S.p.end,k*days(S.p))};render();drawChild();return;}
@@ -861,7 +887,7 @@ async function commitImport(){
   mem.p.forEach(r=>{const i=PURCHASES.findIndex(x=>x.id===r.id);if(i>=0)PURCHASES.splice(i,1);PURCHASES.push(r);});SEQ+=mem.p.length;
   mem.m.forEach(r=>{const i=MILEAGE.findIndex(x=>x.id===r.id);if(i>=0)MILEAGE.splice(i,1);MILEAGE.push(r);});
   mem.sup.forEach(r=>{const s=SUMMARIES.find(s=>s.id===r.id);if(s)Object.assign(s,r);});mem.s.forEach(r=>{const i=SUMMARIES.findIndex(s=>s.id===r.id);if(i>=0)SUMMARIES.splice(i,1);SUMMARIES.push(r);});BATCHES.push(batch);
-  const first=batch.range&&batch.range.start||(IM.res&&IM.res.detected&&IM.res.detected.start);if(first){S.mode='week';S.p=weekOf(first);}
+  const first=batch.range&&batch.range.start||(IM.res&&IM.res.detected&&IM.res.detected.start);if(first&&!(IM.kind==='mileage'&&mem.m.some(r=>!r.day))){S.mode='week';S.p=weekOf(first);}
   return batch;
 }
 /* undo = mark the batch's records void (kept, auditable); nothing is physically deleted */
@@ -1326,7 +1352,9 @@ function relayNote(){const m=IM.relay,ns=Object.entries(m.notSettled).map(([k,v]
     (m.mismatch.length?` <span class="amber">${m.mismatch.length} transaction(s) have a total that differs from their products + fee; the difference is kept as its own line.</span>`:'')+
     (m.lineFile?' Reporting date = the transaction date on the report.':` Reporting date = Relay work date (the day at the fuel station). ${m.etShift?m.etShift+' transaction(s) fall on the next or previous day in Eastern time'+(m.etWeekShift?', '+m.etWeekShift+' of them in a different week':', none in a different week')+'; the original time stamp is kept on every line.':'The original time stamp is kept on every line.'}`)+'</p>';}
 /* State Mileage tab when there are no state records: say why, and show what PCS does have (odometer readings) */
-function stateEmpty(d){return `<div class="empty" style="text-align:left"><p><b>No miles-by-state records for ${label(S.p)}.</b> State miles come only from an imported state-mileage file. They are shown on this tab and are not used for the Report miles.</p></div>`;}
+function stateEmpty(d){const M=stMonths().filter(m=>m.monthly),pt=stPartial(S.p),wk=days(S.p)<28;
+  if(pt.length)return `<div class="empty" id="fa9-stWhy" style="text-align:left"><p><b>State mileage is on file per calendar month.</b> ${wk?'A week':'Part of a month'} cannot be shown by state: the file gives one figure per truck, state and month, and PCS does not estimate or divide it.</p><p>Choose a whole month above${M.length>1?', or several whole months':''}.</p></div>`;
+  return `<div class="empty" id="fa9-stWhy" style="text-align:left"><p><b>No miles-by-state records for ${label(S.p)}.</b> ${M.length?'On file: '+esc(M.map(m=>ymName(m.ym)).join(', '))+'.':'State miles come only from an imported state-mileage file.'} They are shown on this tab and are not used for the Report miles.</p></div>`;}
 
 /* ============================ 1.0.980 ============================
    One rule: every purchase is stored once with its own date and time in US Eastern; a week is Monday–Sunday Eastern;
@@ -2137,7 +2165,7 @@ function escStep(){        /* one Esc = one step back; returns true when somethi
   if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={stRecs,stMonths,stPicks,stPartial,RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
 if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
