@@ -100,7 +100,7 @@ function summaryPlan(p){
 }
 
 function derive(p){const W=wip(p);
-  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)&&!notOurs(x)), gone=PURCHASES.filter(x=>live(x)&&within(x,p)&&notOurs(x)), st=MILEAGE.filter(x=>live(x)&&!x.day&&inPeriod(x,p)), ms=MILEAGE.filter(x=>x.day&&!x.void&&x.vehicleId&&within(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
+  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)), gone=[], st=MILEAGE.filter(x=>live(x)&&!x.day&&inPeriod(x,p)), ms=MILEAGE.filter(x=>x.day&&!x.void&&x.vehicleId&&within(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
   // transaction-level flags
   const tf={}, add=(id,code,text)=>(tf[id]=tf[id]||[]).push({code,text});
   // raised on the SOURCE quantity: a correction never clears a flag, only verification with evidence does
@@ -308,7 +308,7 @@ function renderPurchases(d){
   let a=d.lines.filter(x=>(f.provider==='all'||x.provider===f.provider)&&(f.product==='all'||x.product===f.product)&&(f.unit==='all'||(pKey(x))===f.unit)&&(f.flag==='all'||flagOf(x)===f.flag)&&(x.unitRaw+' '+x.driver+' '+x.vendor+' '+(x.state||'')+' '+x.txn+' '+x.provider).toLowerCase().includes(S.q));
   const key=S.sort, get=x=>key==='netgal'?(effQtyK(x)?x.netC/effQtyK(x):null):key==='qty'?effQtyK(x):key==='flag'?flagOf(x):x[key];
   a.sort((x,y)=>{const u=get(x),v=get(y);if(u==null)return v==null?x.seq-y.seq:1;if(v==null)return -1;return (typeof u==='number'?u-v:String(u).localeCompare(String(v),undefined,{numeric:true}))*S.dir||x.seq-y.seq;});
-  const A=a.filter(x=>!notOurs(x)),dz=A.filter(x=>x.product==='Diesel');
+  const A=a,dz=A.filter(x=>x.product==='Diesel');
   $('top').innerHTML=`<div class="finance"><span class="mut">Shown</span><b>${a.length} of ${d.lines.length} lines</b><i class="f9split"></i><span class="mut">Total <b>${usdC(sum(A,x=>x.netC))}</b></span><span class="mut">Diesel <b>${gal(sum(dz,effQtyK))} gal</b></span><span class="mut">Discounts <b class="green">${usdC(sum(A,x=>x.discC))}</b></span><span class="mut">Fees <b>${usdC(sum(A,x=>x.feeC))}</b></span><span class="sp"></span><span class="mut">${d.slines&&d.slines.length?'Period total incl. weekly summary':'Period total, all lines'}: <b>${usdC(d.spendC)}</b></span></div>`;
   const opt=(v,l,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
   const units=[...new Set(d.lines.map(x=>pKey(x)))].map(k=>[k,k==='UNMAPPED'?'Unmatched':unitLabel(k)]).sort((x,y)=>x[1].localeCompare(y[1],undefined,{numeric:true}));
@@ -1382,7 +1382,7 @@ const lastBatch=()=>BATCHES.filter(b=>!b.undone).slice(-1)[0]||null;
 function decor(){
   if(S.tab==='purchases'){const b=lastBatch(),f=$('filters');
     if(f&&b&&PERM.write)f.insertAdjacentHTML('beforeend',`<button id="fa9-undoLast" title="${esc('Removes everything the last upload added: '+(b.name||'manual entry')+' · '+String(b.at||'').slice(0,16).replace('T',' '))}">Undo last import</button>`);
-    ROOT.querySelectorAll('#fa9-pur tr[data-purchase]').forEach(tr=>{const x=PURCHASES.find(p=>p.id===tr.dataset.purchase);if(x&&notOurs(x)){tr.classList.add('v980-gone');const td=tr.lastElementChild;if(td)td.innerHTML='<span class="tag mut">Not ours</span>';}});}
+    ROOT.querySelectorAll('#fa9-pur tr[data-purchase]').forEach(tr=>{const x=PURCHASES.find(p=>p.id===tr.dataset.purchase);if(x&&notOurs(x)){const td=tr.lastElementChild;if(td)td.innerHTML='<span class="tag mut">Not ours</span>';}});}
 }
 {const base=render;render=function(){DRVIX=null;titleTint();base();try{decor();}catch(e){console.error(e);}};}
 {const t=setInterval(titleTint,900);CLEAN.push(()=>clearInterval(t));}
@@ -1852,7 +1852,7 @@ function chipsHtml(d){const c=[];
   if(d.odoNA.length){const why=['These trucks bought fuel but have no miles in the uploaded miles file for this period.'];c.push(`<button class="v982-chip g${S.only?' on':''}" id="fa9-nmChip" title="${esc(why.join('\n'))}\n\n${esc(d.odoNA.map(r=>r.unit).join(', '))}\n${S.only?'Click to show all trucks again.':'Click to show only these trucks.'}">${ico('road')}${d.odoNA.length} truck${d.odoNA.length>1?'s':''} fuelled, no miles${ico('chevr')}</button>`);}
   else if(S.only)S.only=null;
   if(d.flaggedLines.length)c.push(`<button class="v982-chip g" id="fa9-reviewBtn" title="These purchases stay in every total until someone verifies or corrects them.">${ico('rcpt')}${d.flaggedLines.length} purchase${d.flaggedLines.length>1?'s':''} to verify${ico('chevr')}</button>`);
-  if(d.gone.length)c.push(`<span class="v982-chip g" title="Marked “not ours”. They stay visible in Purchases and are left out of every total.">${d.gone.length} line${d.gone.length>1?'s':''} marked not ours · ${usdC(sum(d.gone,x=>x.netC))} left out</span>`);
+  {const g=d.lines.filter(notOurs);if(g.length)c.push(`<span class="v982-chip g" id="fa9-notOurs" title="Bought on a unit marked “not ours”. These purchases are counted in the Report and in every total.">${g.length} line${g.length>1?'s':''} marked not ours · ${usdC(sum(g,x=>x.netC))} included</span>`);}
   return (c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'')+(CV.mAny?'':`<div class="v994-note" id="fa9-noMilesNote">Miles, $/mi and MPG show “–” until the file is uploaded.</div>`);}
 
 /* ---- truck detail: a normal window ---- */
