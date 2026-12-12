@@ -477,7 +477,7 @@ const Store={mode:'pcs',failNext:false,
   /* ops: [{s:store, put:record}] – written together with one history entry in a single save, or not at all */
   commit(ops,auditEntry){
     if(!PERM.write) return Promise.reject(new Error('You do not have permission to change fuel data.'));
-    const entry=auditEntry?{id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),...auditEntry,by:S.demoBy,at:nowIso()}:null;
+    const entry=auditEntry?{...auditEntry,...(auditEntry.id!=null?{ref:auditEntry.id}:{}),id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),by:S.demoBy,at:nowIso()}:null;
     try{
       if(Store.failNext){Store.failNext=false;throw new Error('The save did not go through – nothing was written.');}
       const o=HOST.read(), arr=k=>Array.isArray(o[k])?o[k]:(o[k]=[]);
@@ -494,7 +494,11 @@ const Store={mode:'pcs',failNext:false,
       LASTRAW=HOST.raw();
     }catch(e){return Promise.reject(e);}
     if(entry)AUDIT.push(entry);
-    return Promise.resolve(entry);
+    const big=!!(entry&&/^(import|miles import|undo import)$/.test(String(entry.action||'')));
+    return (HOST.durable?HOST.durable(big):Promise.resolve('local')).then(how=>{Store.lastSafe=how;
+      if(how==='none'&&Date.now()-(Store.warnedAt||0)>60000){Store.warnedAt=Date.now();try{HOST.notice('This change is not stored safely yet. This computer could not store it and the database has not confirmed it. Keep PCS open until the status line at the bottom shows “All changes saved”.');}catch(e){}}
+      else if(big&&how==='local'){try{HOST.notice('The data is stored on this computer, but it has not reached the database yet. It uploads automatically. Keep PCS open until the status line at the bottom shows “All changes saved”.');}catch(e){}}
+      return entry;},()=>entry);
   }};
 function clearMemory(){[VEHICLES,PURCHASES,MILEAGE,SUMMARIES,BATCHES,AUDIT].forEach(a=>a.length=0);[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}
 function loadAll(){
