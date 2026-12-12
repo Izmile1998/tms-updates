@@ -1,4 +1,4 @@
-# 1.0.994 (test build, not published)
+# 1.0.994 (published)
 
 ## What changed (Fuel > Report: miles only from the uploaded miles file)
 The owner's decision: the Fuel window reads no truck odometer and asks Samsara nothing. Miles of a truck in a period
@@ -54,3 +54,6 @@ Ask AI and the Samsara server function are untouched.
 - Older Report code that is no longer used (earlier Report versions, weekly-PDF import, old Fuel Purchases form) is
   still in the file; its clean-up is a separate build.
 - Column headings without a year take the year from the file name, otherwise the latest year that is not in the future.
+
+## Published
+Live on `main` (commit ea6f8e6). Live file check: 42 of 42 production lines restored, notes 485 -> 486, start-up smoke clean, served file identical to the built file.
