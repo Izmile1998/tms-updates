@@ -1,4 +1,4 @@
-# 1.0.989 - Fuel: one sort arrow, link only on the value, Condition box on selected rows (test build)
+# 1.0.989 - Fuel: one sort arrow, link only on the value, Condition box on selected rows (published)
 
 ## What changed
 1. **Sort mark.** A sorted Fuel column showed two marks (Fuel's arrow and the triangle of the app's shared table sorter).
@@ -29,3 +29,11 @@
   The big State Mileage table uses the same header code as Report and Purchases.
 - Start-up smoke check: clean.
 - Not run: full regression gate, Supabase test branch.
+
+## Later checks on the same build
+- Delete-truck checks from 1.0.988: 23 pass / 0 fail.
+- Row-menu checks: 24 pass; 2 differ only because the menu has the extra Delete truck item (intended, same as on 1.0.988).
+- Truck-window unsaved-changes checks: 6 pass / 0 fail.
+
+## Published
+Live files on main replaced with 1.0.989 (restored lines 42/42, release notes 480 -> 481, served file identical to the built file). No database or server change.
