@@ -1,4 +1,4 @@
-# 1.0.998 — Fuel: units marked "not ours" no longer raise warnings (test build)
+# 1.0.998 — Fuel: units marked "not ours" no longer raise warnings (published)
 
 ## What changed (for a unit marked "not ours")
 | | Before (1.0.997) | Now (1.0.998) |
@@ -21,4 +21,5 @@ Real trucks keep all their warnings.
 - 1.0.997: warnings shown as in the table. 1.0.998: none of them; other rows unchanged; no page errors.
 - Start-up smoke test: no errors.
 
-Not published.
+## Published
+Live on main as 1.0.998 (commit 6fbc9d8). Live file checked byte for byte against the built file; 42 of 42 protected lines restored; release notes 489 → 490.
