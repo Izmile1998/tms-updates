@@ -1,0 +1,1 @@
+{"b":"1.0.998","d":"Dec 12","h":"Fuel: units marked “not ours” no longer raise warnings","noimg":1,"i":[{"t":"chg","x":"Fuel: a unit marked “not ours” still counts in the Report and in every total, but it no longer shows “Need to check”, “Unit not matched”, “purchase to verify” or “truck to check”. Its row shows a grey “Not ours” label instead."}]}

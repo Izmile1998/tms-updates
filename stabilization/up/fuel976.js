@@ -107,7 +107,7 @@ function derive(p){const W=wip(p);
   diesel.forEach(x=>{ if(x.qtyK>RULES.singlePurchaseGallons*1000) add(x.id,'LARGE_TXN','Large single purchase: '+galT(x.qtyK)+' gal on the statement – verify against the statement'); });
   const groups={}; lines.forEach(x=>{if(x.credit)return;const k=[x.vehicleId||x.unitRaw,x.ts,x.product,x.qtyK,x.netC].join('|');(groups[k]=groups[k]||[]).push(x);});
   Object.values(groups).filter(g=>g.length>1).forEach(g=>g.forEach(x=>add(x.id,'DUPLICATE','Possible duplicate: same '+(x.ts.length>10?'time':'date')+', quantity and amount as '+g.filter(y=>y!==x).map(y=>y.txn||('line '+y.line)).join(', '))));
-  lines.filter(x=>!x.vehicleId).forEach(x=>add(x.id,'UNMAPPED','Unit "'+x.unitRaw+'" on the statement is not matched to a truck'));
+  lines.filter(x=>!x.vehicleId&&!notOurs(x)).forEach(x=>add(x.id,'UNMAPPED','Unit "'+x.unitRaw+'" on the statement is not matched to a truck'));
   const openFlags=id=>VERIFIED[id]?[]:(tf[id]||[]);
   // approved weekly summaries that fill gaps in the ledger
   const plan=summaryPlan(p), contrib={}, slines=[]; let sumMiles=0;
@@ -129,9 +129,9 @@ function derive(p){const W=wip(p);
           costC=(f.length||Sc.length)?sum(f,x=>x.netC)+sum(Sc,r=>r.costC):null, otherC=sum(L.filter(x=>x.product!=='Diesel'),x=>x.netC);
     const g=gK==null?null:gK/1000, mpg=ratio(mi,g), cpm=ratio(costC==null?null:costC/100,mi), cpmA=ratio((costC==null&&!L.length)?null:((costC||0)+(otherC||0))/100,mi);   /* cpmA = the $/mi the table shows (diesel + DEF + fees) */
     const drivers=[...new Set([...[...m,...L].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(x=>x.driver),...Sx.map(r=>/^inactive$/i.test(r.name||'')?'':r.name)].filter(Boolean))];
-    const findings=[];
+    const findings=[], nO=!v&&key.startsWith('U:')&&!!MARKS['X|'+key.slice(2)];   /* 1.0.998 */
     L.forEach(x=>(tf[x.id]||[]).forEach(fl=>findings.push({...fl,txnId:x.id,open:!VERIFIED[x.id]})));
-    if(unitLevel){
+    if(unitLevel&&!nO){
       if(g>lim) findings.push({code:'PERIOD_GAL',text:'High diesel volume for the period: '+n(g,0)+' gal'});
       if(!W&&mi>=RULES.noFuelMinMiles&&!(g>0)&&(!od||odAct)) findings.push({code:'NO_FUEL',text:n(mi,0)+' miles recorded, no fuel purchases'});
       Sx.filter(r=>/check/i.test((r.raw&&r.raw.CONDITION)||'')).forEach(r=>findings.push({code:'REPORT_FLAG',text:'Marked “'+String(r.raw.CONDITION).replace(/[,\s]+$/,'')+'” on the weekly report'}));
@@ -144,7 +144,7 @@ function derive(p){const W=wip(p);
     }
     const active=findings.filter(x=>x.open!==false&&!x.info), ex=EXPLANATIONS[explKey(key,p)]||null, severeOpen=active.some(x=>SEVERE[x.code]);
     const status=(!L.length&&!m.length&&!Sx.length&&!odAct&&!(mi>0))?(v&&v.active?'No data':'Inactive'):!active.length?'OK':(ex&&ex.reasons.length&&!severeOpen)?'Explained':'Review';
-    return {key,v,unitLevel,od,note:[...new Set(Sx.map(r=>String(r.note||'').trim()).filter(Boolean))].join('; '),rcond:[...new Set(Sx.map(r=>String((r.raw&&r.raw.CONDITION)||'').replace(/[,\s]+$/,'')).filter(Boolean))].join('; '),unit:v?v.unit:key.startsWith('U:')?key.slice(2):'Unmatched',driver:drivers.join(', ')||(v&&v.driver)||'',drivers,mi,gK,g,costC,otherC,mpg,cpm,L,f,m,S:Sx,findings,active,ex,status,
+    return {key,v,unitLevel,notOurs:nO,od,note:[...new Set(Sx.map(r=>String(r.note||'').trim()).filter(Boolean))].join('; '),rcond:[...new Set(Sx.map(r=>String((r.raw&&r.raw.CONDITION)||'').replace(/[,\s]+$/,'')).filter(Boolean))].join('; '),unit:v?v.unit:key.startsWith('U:')?key.slice(2):'Unmatched',driver:drivers.join(', ')||(v&&v.driver)||'',drivers,mi,gK,g,costC,otherC,mpg,cpm,L,f,m,S:Sx,findings,active,ex,status,
             finding:status==='Explained'?ex.reasons.map(r=>REASONS[r]).join('; '):(active[0]||findings[0]||{}).text||(ex&&(ex.reasons.map(r=>REASONS[r]).join('; ')||ex.note))||''};
   });
   // ledger totals: every in-period line, whatever its status, flag, explanation or the truck's active setting
@@ -1325,10 +1325,10 @@ const condAuto=r=>(!r.v&&r.unitLevel&&r.L.length)?'Need to check':!rowAct(r)?((r
    A truck that has no saved value yet shows what the earlier rule gave and gets exactly that saved once. */
 const condKeyOld=r=>'K|'+explKey(r.key,S.p);
 const condKey=r=>'KT|'+r.key;
-const condOf=r=>{const m=MARKS[condKey(r)];if(m&&CONDS.includes(m.c))return m.c;const o=MARKS[condKeyOld(r)];return o&&CONDS.includes(o.c)?o.c:condAuto(r);};
+const condOf=r=>{if(r.notOurs)return 'Normal';const m=MARKS[condKey(r)];if(m&&CONDS.includes(m.c))return m.c;const o=MARKS[condKeyOld(r)];return o&&CONDS.includes(o.c)?o.c:condAuto(r);};
 let v993t=0,v993busy=false;
 function v993freeze(){if(!PERM.write)return;clearTimeout(v993t);
-  v993t=setTimeout(async()=>{try{if(v993busy||!__d||IM.busy||S.tab!=='report'||!(HOST.cloudLive&&HOST.cloudLive()))return;const R=__d.rows.filter(r=>r.key&&!MARKS[condKey(r)]);
+  v993t=setTimeout(async()=>{try{if(v993busy||!__d||IM.busy||S.tab!=='report'||!(HOST.cloudLive&&HOST.cloudLive()))return;const R=__d.rows.filter(r=>r.key&&!r.notOurs&&!MARKS[condKey(r)]);
     if(!R.length)return;const at=nowIso(),put=R.map(r=>({id:condKey(r),v:{c:condOf(r),at,first:1}}));v993busy=true;
     await Store.commit(put.map(x=>({s:'marks',put:x})),{action:'fuel condition saved per truck',trucks:put.length,period:S.p});put.forEach(x=>{MARKS[x.id]=x.v;});}catch(e){}v993busy=false;},4000);}
 async function setMark(id,v,log){await Store.commit([{s:'marks',put:{id,v}}],log);if(v==null)delete MARKS[id];else MARKS[id]=v;}
@@ -1744,7 +1744,7 @@ function pickList(anchor,items,o,cb){const el=popAt(anchor,`<input type="search"
   el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;const v=b.dataset.o;closePop();cb(v==='\u0001'?null:v);});setTimeout(()=>inp.focus(),0);}
 
 /* ---- condition: dot + coloured text; its own list with "Reset to automatic" ---- */
-function condBtn(r){return `<button class="v982-cd ${CCLS[r.cond]}" data-cond="${esc(r.key)}" aria-haspopup="listbox" aria-label="Condition: ${r.cond}" title="${r.manual?'Set by hand':'Saved for this truck'} – changes only when you change it" ${PERM.write?'':'disabled'}><i class="dot"></i><span>${r.cond}</span>${ico('chev')}</button>`;}
+function condBtn(r){if(r.notOurs)return '<span class="tag mut" data-notours="1" title="Marked “not ours”. Its purchases are counted in every total.">Not ours</span>';return `<button class="v982-cd ${CCLS[r.cond]}" data-cond="${esc(r.key)}" aria-haspopup="listbox" aria-label="Condition: ${r.cond}" title="${r.manual?'Set by hand':'Saved for this truck'} – changes only when you change it" ${PERM.write?'':'disabled'}><i class="dot"></i><span>${r.cond}</span>${ico('chev')}</button>`;}
 async function pickCond(key,c){const r=__d&&__d.rows.find(r=>r.key===key);if(!r||!c||r.cond===c)return;
   try{await setMark(condKey(r),{c,by:S.demoBy,at:nowIso()},{action:'fuel condition',unit:r.unit,condition:c,was:r.cond});}catch(err){HOST.notice(err.message||String(err));}
   render();const b=[...ROOT.querySelectorAll('.v982-cd')].find(b=>b.dataset.cond===key);if(b)b.focus();}
