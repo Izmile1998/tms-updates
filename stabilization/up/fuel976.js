@@ -1657,9 +1657,21 @@ function condBtn(r){return `<button class="v982-cd ${CCLS[r.cond]}" data-cond="$
 async function pickCond(key,c){const r=__d&&__d.rows.find(r=>r.key===key);if(!r)return;const auto=condAuto(r);
   try{await setMark(condKey(r),(c==null||c===auto)?null:{c,by:S.demoBy,at:nowIso()},{action:'fuel condition',unit:r.unit,period:S.p,condition:c||auto,automatic:auto});}catch(err){HOST.notice(err.message||String(err));}
   render();const b=[...ROOT.querySelectorAll('.v982-cd')].find(b=>b.dataset.cond===key);if(b)b.focus();}
-function condMenu(btn){const r=__d&&__d.rows.find(r=>r.key===btn.dataset.cond);if(!r)return;
-  const el=popAt(btn,CONDS.map(c=>`<button role="option" aria-selected="${c===r.cond}" data-o="${c}" class="o ${CCLS[c]}"><i class="dot"></i><span>${c}</span>${c===r.cond?ico('tick'):''}</button>`).join('')+`<hr><button data-o="" class="o rs" ${r.manual?'':'disabled'}>Reset to automatic</button>`,'cm');
-  el.setAttribute('role','listbox');el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const v=b.dataset.o;closePop();pickCond(r.key,v||null);});
+/* 1.0.990: with several rows selected, a choice made on one of them applies to all the selected rows */
+function condSel(btn){const tr=btn.closest('tr[data-row]');if(!tr||!tr.classList.contains('v114-ms'))return null;
+  const ks=[...tr.parentNode.querySelectorAll('tr.v114-ms[data-row]')].map(t=>t.dataset.row),rs=ks.map(k=>__d&&__d.rows.find(r=>r.key===k)).filter(Boolean);return rs.length>1?rs:null;}
+async function pickConds(rs,c,focusKey){const at=nowIso(),ch=[];
+  rs.forEach(r=>{const auto=condAuto(r),id=condKey(r),prev=MARKS[id]||null,v=(c==null||c===auto)?null:{c,by:S.demoBy,at};
+    if((prev?prev.c:null)===(v?v.c:null))return;ch.push({id,prev,v,unit:String(r.unit)});});
+  if(!ch.length){toast('Nothing to change – the selected trucks already have that condition',null,4000);return;}
+  const put=k=>ch.map(x=>({s:'marks',put:{id:x.id,v:x[k]}})),set=k=>ch.forEach(x=>{if(x[k]==null)delete MARKS[x.id];else MARKS[x.id]=x[k];});
+  try{await Store.commit(put('v'),{action:'fuel condition (several trucks)',units:ch.map(x=>x.unit),trucks:ch.length,period:S.p,condition:c||'automatic'});}catch(err){HOST.notice(err.message||String(err));return;}
+  set('v');render();const b=[...ROOT.querySelectorAll('.v982-cd')].find(b=>b.dataset.cond===focusKey);if(b)b.focus();
+  toast(n(rs.length)+' selected trucks '+(c?'are now '+c:'reset to automatic'),async()=>{try{await Store.commit(put('prev'),{action:'fuel condition (several trucks) undone',units:ch.map(x=>x.unit),trucks:ch.length,period:S.p});}catch(err){HOST.notice(err.message||String(err));return;}
+    set('prev');render();toast('Condition put back for the '+n(rs.length)+' selected trucks',null,4000);},10000);}
+function condMenu(btn){const r=__d&&__d.rows.find(r=>r.key===btn.dataset.cond);if(!r)return;const M=condSel(btn),same=M&&M.every(x=>x.cond===M[0].cond)?M[0].cond:null,cur0=M?same:r.cond;
+  const el=popAt(btn,(M?`<div class="v990-mh">Change ${n(M.length)} selected trucks</div>`:'')+CONDS.map(c=>`<button role="option" aria-selected="${c===cur0}" data-o="${c}" class="o ${CCLS[c]}"><i class="dot"></i><span>${c}</span>${c===cur0?ico('tick'):''}</button>`).join('')+`<hr><button data-o="" class="o rs" ${(M?M.some(x=>x.manual):r.manual)?'':'disabled'}>Reset to automatic</button>`,'cm');
+  el.setAttribute('role','listbox');el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const v=b.dataset.o;closePop();if(M)pickConds(M,v||null,r.key);else pickCond(r.key,v||null);});
   const cur=el.querySelector('[aria-selected="true"]')||el.querySelector('button');setTimeout(()=>cur&&cur.focus(),0);}
 
 /* ---- messages at the bottom right of a window ---- */

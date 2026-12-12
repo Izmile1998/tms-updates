@@ -983,3 +983,7 @@ body.v14-dark .v985-ask.v988-ask p.sm{color:#a3afbd!important}
 .fa9 th .v23-ind{position:absolute;margin-left:4px;font-size:12px;font-weight:400;color:inherit!important;pointer-events:none}
 body.v14-dark .fa9 tr.v114-ms .v982-cd,body.v14-dark .fa9 tr.v114-ms .v982-cd svg{color:#fff!important}
 body.v14-dark .fa9 tr.v114-ms.v114-ms.v114-ms .v982-cd.v982-cd,body.v14-dark .fa9 tr.v114-ms.v114-ms.v114-ms .v982-cd.v982-cd:hover,body.v14-dark .fa9 tr.v114-ms.v114-ms.v114-ms .v982-cd.v982-cd:hover *,body.v14-dark .fa9 tr.v114-ms.v114-ms.v114-ms .v982-cd.v982-cd *{color:#fff!important}
+
+/* 1.0.990 condition for several selected rows */
+.v982-pop .v990-mh{padding:6px 10px 7px;margin:0 0 4px;border-bottom:1px solid #e1e6ec;font-size:12px;font-weight:600;color:#2f6db5;white-space:nowrap}
+body.v14-dark .v982-pop .v990-mh{border-bottom-color:#323b46;color:#84b8f2}
