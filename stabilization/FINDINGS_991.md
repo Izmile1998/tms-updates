@@ -1,4 +1,4 @@
-# 1.0.991 (test build, not published)
+# 1.0.991 (published)
 
 ## What changed
 1. **Fuel window opens wide enough.** Each time the Fuel window opens it is widened once so its table needs no
@@ -22,3 +22,6 @@
 - Earlier Fuel suites on 1.0.991: 1.0.990 suite 20/0, 1.0.989 suite 39/0, 1.0.988 suite 23/0.
 - Start-up smoke: no script errors.
 - Not run: full regression gate, Supabase test branch, the suites that need live Samsara answers.
+
+## Published
+Live on main as 1.0.991 (commit 5f8a33b). Served file compared byte for byte with the prepared file: same.
