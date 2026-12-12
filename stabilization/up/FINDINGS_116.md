@@ -44,3 +44,33 @@ empty week; import check keeps Confirm locked until the box is ticked; no script
 
 ## Rollback
 1.1.5 is the fallback. Nothing stored differs between 1.1.5 and 1.1.6, so either build can open the same data.
+
+# Stage I: regression run on 1.1.6
+
+Real-data checks ran against the isolated test database with the owner's files; the other suites use the local
+stand-in backend. The last full run before this one was on 1.0.979; its recorded results are the comparison.
+
+| Area | Suite | 1.1.6 |
+|---|---|---|
+| Fuel totals, conditions, calculations | Stage D | 32 / 32 |
+| State mileage (monthly records, no proration) | Stage E | 19 / 19 |
+| Purchases table and light refresh | Stage G | same output as 1.1.5, no errors |
+| Look, printing, window size, empty period, import check | Stage H | 21 / 21 |
+| Duplicate prevention: real files imported a second time, 4 PCs | real import | 21 / 21, totals equal the reference |
+| Authorization and server protection (edit, view-only, hidden) | server checks | 47 / 47 |
+| Multi-user sync, locks, offline conflict | multi-user | 7 / 7 |
+| Failed local and remote saving, crash, kill | persistence | 18 / 19 (storage-full warning: same result as 1.1.0 and 1.1.2, the test browser does not report a full disk) |
+| Rollback: 1.1.5 opened on the same data after 1.1.6 | baseline | identical figures |
+| Other windows: layers, pickers, notes, read-only, documents (classic light, compact dark) | window suites | 156 / 156 |
+| Sync and saving, other modules | sync suites | 33/33, 13/13, 3/3, 15/15, 16 of 17, 1 of 2 (same as 1.0.979) |
+| Mileage history and odometer | mileage suite | 54 of 58 (the same four date-dependent checks as on 1.0.979) |
+| Fuel stand-in suites | three suites | completed, no script errors |
+
+Not run on 1.1.6:
+- From-scratch import of the real files, two people importing at once, undo after an interrupted import. They need
+  the Fuel records of the test database cleared first; that step waits for the owner's confirmation. All three passed
+  on 1.1.2, and import, save and undo code is unchanged since then.
+- The two Samsara stand-in suites: their stand-in service was not available. The Samsara and odometer patches are
+  byte-identical to 1.0.999 and the Fuel module contains no Samsara calls.
+
+Production: read-only check only. The Fuel fingerprint is unchanged.
