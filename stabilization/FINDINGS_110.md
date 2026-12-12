@@ -18,7 +18,7 @@ Stage A of the Fuel stabilization. Nothing is live; the production database was 
 |---|---|
 | Database rules called directly as master / edit / view / hidden account | 47 of 47 pass |
 | Real app on the test database: import of all files, second PC, view-only, hidden, files imported twice | 21 of 21 pass; all reference totals equal; second import adds 0 records |
-| Same run with 1.0.999 against the new database rules (older PCs) | 19 of 19 pass |
+| Same run with 1.0.999 against the new database rules (older PCs) | 20 of 21; nothing blocked or stuck. The one miss is the history-log defect that 1.1.0 fixes |
 | Backup, simulated loss on 7 lists, restore | all Fuel lists identical to before the loss (checksum) |
 | Backup pruning after 14 days | newest copy of each Fuel list kept |
 | Local storage: content, restart, leaving the page, renderer crash, failed write, failed write + no connection | pass |
