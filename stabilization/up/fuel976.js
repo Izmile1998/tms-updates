@@ -16,18 +16,18 @@ const SEVERE = { LARGE_TXN:1, DUPLICATE:1, UNMAPPED:1 };   // transaction flags 
 const $=id=>ROOT.querySelector('#fa9-'+id), fid=el=>String(el&&el.id||'').replace(/^fa9-/,'');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NA='<span class="mut">–</span>', DASH='<span class="mut">—</span>';
-const n=(x,d=0)=>x==null?null:x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const NF115={};const n=(x,d=0)=>x==null?null:typeof x!=='number'?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):(NF115[d]||(NF115[d]=new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(x);
 const fN=(x,d=0)=>x==null?DASH:n(x,d);
 const usdC=c=>c==null?DASH:(c<0?'−$':'$')+n(Math.abs(c)/100,2);       // integer cents -> $1,234.56
 const usd=x=>x==null?NA:(x<0?'−$':'$')+n(Math.abs(x),2);
-const galT=t=>t==null?'—':(t/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});   // integer thousandths of a gallon (source precision kept)
+const GF115=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});const galT=t=>t==null?'—':typeof t!=='number'?(t/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3}):GF115.format(t/1000);   // integer thousandths of a gallon (source precision kept)
 const gal=t=>t==null?DASH:galT(t);
 const miT=x=>x==null?'—':n(x,Math.abs(x-Math.round(x))<5e-7?0:2), miF=x=>x==null?DASH:miT(x);
 const ratio=(a,b)=>(a!=null&&b>0)?a/b:null;                            // zero / missing denominator -> null (shown as N/A)
 const sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
 const D=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
 const plus=(s,k)=>iso(new Date(+D(s)+k*864e5)), days=p=>Math.round((D(p.end)-D(p.start))/864e5)+1;
-const md=s=>D(s).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const MD115=new Map();const md=s=>{let v=MD115.get(s);if(v===undefined){v=D(s).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});if(typeof s==='string'&&MD115.size<5000)MD115.set(s,v);}return v;};
 const dow=s=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][D(s).getUTCDay()];
 const monthOf=s=>{const d=D(s);return{start:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1))),end:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)))}};
 const weekOf=s=>{const a=plus(s,-((D(s).getUTCDay()+6)%7));return{start:a,end:plus(a,6)}};   // Monday–Sunday
@@ -239,7 +239,7 @@ function render(){
   $('printHead').textContent='Fuel · '+({report:'Report',purchases:'Purchases',mileage:'State mileage'}[S.tab])+' · '+label(S.p)+', '+D(S.p.end).getUTCFullYear();
   $('foot2').textContent='Week = Mon–Sun · '+REPORT_TZ+' · '+'miles file on '+d.mileDays+' of '+days(S.p)+' days'
   if(S.tab==='report') renderReport(d,c,cp,cOK); else if(S.tab==='purchases') renderPurchases(d); else renderMileage(d);
-  $('gridwrap').scrollTop=keep;
+  $('gridwrap').scrollTop=keep;if(S.tab==='purchases')purDraw($('gridwrap').scrollTop,false);
   drawPbar();
   __d=d; v7after(); savePrefs();
 }
@@ -330,6 +330,26 @@ function cohortTable(d){
   return `<table class="mini" id="fa9-cohTable"><thead><tr><th>Group</th><th class="num">Trucks</th><th class="num">Miles</th><th class="num">QTY (gal)</th><th class="num">Fuel cost</th><th class="num">MPG (purch.)</th><th class="num">PM</th><th>Units</th></tr></thead><tbody>${row(d.C.screened)}${row(d.C.flagged)}${row({...m,name:'Subtotal: trucks with both miles and diesel',units:[]},{tot:1})}${row(d.C.missing,{noRatio:1})}${row(d.C.unmatched,{noRatio:1,noMiles:1})}${row({name:'All recorded',n:d.C.screened.n+d.C.flagged.n+d.C.missing.n+d.C.unmatched.n,mi:d.miles,gK:d.dz.gK,costC:d.dz.netC,units:['ratio not shown: miles and gallons are not from the same trucks']},{tot:1,noRatio:1})}</tbody></table>`;}
 
 
+/* ---- 1.1.5: virtual rows for the Purchases table ----
+   PV115.a = every line that matches (sorted). Only rows [first, last) are in the page; two spacer rows keep the scroll
+   bar and the row striping exactly as with all rows. Rows selected with Ctrl/Shift (class v114-ms) are remembered by id. */
+const PV115={a:[],rowH:null,empty:'',head:'',on:false,first:-1,last:0,RH:28,MIN:120,OVER:45,ms:new Set(),raf:0};
+function purSync(){ROOT.querySelectorAll('#fa9-pur tr[data-purchase]').forEach(t=>{if(t.classList.contains('v114-ms'))PV115.ms.add(t.dataset.purchase);else PV115.ms.delete(t.dataset.purchase);});}
+function purRange(st,ch){const N=PV115.a.length;if(!PV115.on)return [0,N];let f=Math.max(0,Math.floor(st/PV115.RH)-PV115.OVER);if(f>0&&f%2===0)f--;   /* an odd first row keeps the stripes where they are with all rows */
+  return [f,Math.min(N,Math.ceil((st+ch)/PV115.RH)+PV115.OVER)];}
+function purBody(f,l){const A=PV115.a,N=A.length,sp=h=>h>0?`<tr class="v115-sp" aria-hidden="true" style="height:${h}px"></tr>`:'';
+  if(!N)return PV115.empty;let h='';for(let i=f;i<l;i++)h+=PV115.rowH(A[i]);return sp(f*PV115.RH)+h+sp((N-l)*PV115.RH);}
+function purTable(all){const N=PV115.a.length;return `<table class="grid" id="fa9-pur" style="min-width:1180px">${PV115.head}<tbody>${all?(N?PV115.a.map(PV115.rowH).join(''):PV115.empty):purBody(PV115.first,PV115.last)}</tbody></table>`;}
+function purDraw(st,full){const g=$('gridwrap');if(!g)return;const ch=g.clientHeight||600,[f,l]=purRange(st||0,ch);
+  if(full){PV115.first=f;PV115.last=l;g.innerHTML=purTable(false);
+    if(PV115.on){const r=g.querySelector('#fa9-pur tr[data-purchase]'),hh=r?r.getBoundingClientRect().height:0;if(hh>8&&Math.abs(hh-PV115.RH)>0.01){PV115.RH=hh;const [f2,l2]=purRange(st||0,ch);PV115.first=f2;PV115.last=l2;g.querySelector('#fa9-pur tbody').innerHTML=purBody(f2,l2);}}
+    return;}
+  if(!PV115.on||S.tab!=='purchases')return;const tb=g.querySelector('#fa9-pur tbody');if(!tb)return;
+  {const vf=Math.floor((st||0)/PV115.RH),vl=Math.ceil(((st||0)+ch)/PV115.RH),N=PV115.a.length;if(!(PV115.first>0&&vf-10<PV115.first)&&!(PV115.last<N&&vl+10>PV115.last))return;}   /* still well inside the drawn rows */
+  purSync();const ae=document.activeElement,fid2=ae&&ae.closest&&tb.contains(ae)&&ae.closest('tr[data-purchase]')?ae.closest('tr[data-purchase]').dataset.purchase:null;
+  PV115.first=f;PV115.last=l;tb.innerHTML=purBody(f,l);
+  if(fid2){const t=[...tb.querySelectorAll('tr[data-purchase]')].find(t=>t.dataset.purchase===fid2);try{if(t)t.focus({preventScroll:true});else{g.tabIndex=-1;g.style.outline='none';g.focus({preventScroll:true});}}catch(e){}}}   /* the keyboard keeps scrolling the list when the focused row has left the drawn part */
+{const g=$('gridwrap');if(g)g.addEventListener('scroll',()=>{if(!PV115.on||S.tab!=='purchases'||PV115.raf)return;PV115.raf=requestAnimationFrame(()=>{PV115.raf=0;purDraw(g.scrollTop,false);});},{passive:true});}
 function renderPurchases(d){
   const f=S.pf, flagOf=x=>VERIFIED[x.id]&&(d.tf[x.id]||[]).length?'verified':d.openFlags(x.id).length?'open':(CORRECTIONS[x.id]||[]).length?'corrected':'';
   let a=d.lines.filter(x=>(f.provider==='all'||x.provider===f.provider)&&(f.product==='all'||x.product===f.product)&&(f.unit==='all'||(pKey(x))===f.unit)&&(f.flag==='all'||flagOf(x)===f.flag)&&(x.unitRaw+' '+x.driver+' '+x.vendor+' '+(x.state||'')+' '+x.txn+' '+x.provider).toLowerCase().includes(S.q));
@@ -346,11 +366,13 @@ function renderPurchases(d){
     `<select id="fa9-pfFlag" aria-label="Flag">${opt('all','All lines',f.flag)}${opt('open','To verify',f.flag)}${opt('verified','Verified',f.flag)}${opt('corrected','Corrected',f.flag)}</select>`+
     (Object.values(f).some(v=>v!=='all')?'<button id="fa9-pfClear">Clear filters</button>':'');
   const cols=[['ts','Date','136px'],['unitRaw','Unit','74px'],['driver','Driver','140px'],['state','State','58px'],['qty','Gallons','78px',1],['netgal','Price/Gal','76px',1,'Billed amount ÷ gallons'],['netC','Total','94px',1,'Amount billed by the provider'],['discC','Saved','86px',1,'Provider discount'],['vendor','Vendor',''],['odometer','Odometer','82px',1],['provider','Card','88px',0,'Card / provider'],['product','Classification','98px',0,'Diesel, DEF, reefer, fee, credit…'],['txn','Ref','104px'],['flag','Flag','84px']];
-  $('gridwrap').innerHTML=`<table class="grid" id="fa9-pur" style="min-width:1180px">${th(cols)}<tbody>${a.map(x=>{const c=confirmed(x), fl=flagOf(x);
-    return `<tr data-purchase="${esc(x.id)}" tabindex="0" class="${S.selP===x.id||(S.child&&S.child.type==='purchase'&&S.child.id===x.id)?'f9sel':''}"><td>${dow(x.date)} ${md(x.date)} ${x.ts.slice(11,16)}</td><td class="strong">${nipU(x)}</td><td class="v986-dn">${nipD(x.driver,x.unitRaw)}</td><td>${esc(x.state)}</td>`+
+  const rowH=x=>{const c=confirmed(x), fl=flagOf(x);return `<tr data-purchase="${esc(x.id)}" tabindex="0" class="${S.selP===x.id||(S.child&&S.child.type==='purchase'&&S.child.id===x.id)?'f9sel':''}${PV115.ms.has(x.id)?' v114-ms':''}"><td>${dow(x.date)} ${md(x.date)} ${x.ts.slice(11,16)}</td><td class="strong">${nipU(x)}</td><td class="v986-dn">${nipD(x.driver,x.unitRaw)}</td><td>${esc(x.state)}</td>`+
       `<td class="num" ${c?`title="Source quantity ${galT(x.qtyK)} gal; confirmed correction ${galT(c.qtyK)} gal"`:''}>${x.qtyK||c?gal(effQtyK(x))+(c?'*':''):DASH}</td><td class="num">${effQtyK(x)?usd(x.netC*10/effQtyK(x)):DASH}</td><td class="num strong" ${x.netCalc?'title="Calculated – the source has no billed amount"':''}>${usdC(x.netC)}${x.netCalc?'<span class="amber">°</span>':''}</td><td class="num green">${x.discC?usdC(x.discC):DASH}</td>`+
       `<td title="${esc(x.vendor)}">${esc(x.vendor)}</td><td class="num">${fN(x.odometer)}</td><td>${esc(x.provider)}</td><td>${x.credit?'Credit':esc(x.product)}</td><td class="mut">${esc(x.txn||(x.manual?'manual':'row '+x.line))}</td>`+
-      `<td>${fl==='open'?'<span class="tag amber">To verify</span>':fl==='verified'?'<span class="tag green">Verified</span>':fl==='corrected'?'<span class="tag mut">Corrected</span>':''}</td></tr>`;}).join('')||`<tr><td colspan="14" class="empty">${d.slines&&d.slines.length&&!d.lines.length?'Summary only: '+label(S.p)+' is recorded as a weekly summary ('+usdC(d.spendC)+'). No individual purchase transactions have been imported for it.':'No purchase lines match in '+label(S.p)+'.'}</td></tr>`}</tbody></table>`;
+      `<td>${notOurs(x)?'<span class="tag mut">Not ours</span>':fl==='open'?'<span class="tag amber">To verify</span>':fl==='verified'?'<span class="tag green">Verified</span>':fl==='corrected'?'<span class="tag mut">Corrected</span>':''}</td></tr>`;};
+  const g=$('gridwrap'),had=!!g.querySelector('#fa9-pur');purSync();
+  PV115.a=a;PV115.rowH=rowH;PV115.empty=`<tr><td colspan="14" class="empty">${d.slines&&d.slines.length&&!d.lines.length?'Summary only: '+label(S.p)+' is recorded as a weekly summary ('+usdC(d.spendC)+'). No individual purchase transactions have been imported for it.':'No purchase lines match in '+label(S.p)+'.'}</td></tr>`;PV115.head=th(cols);PV115.on=a.length>PV115.MIN;PV115.first=-1;
+  purDraw(had?g.scrollTop:0,true);
   $('foot').textContent=`${a.length} of ${d.lines.length} lines · double-click a line to open / edit · * = confirmed quantity correction (billed amount unchanged) · ° = billed amount calculated, not on the source`;
 }
 
@@ -506,7 +528,17 @@ const SHARED=[['batchName','name'],['at','at'],['by','by']];
 const slim=(rec,BM)=>{const b=rec&&rec.batch&&BM[rec.batch];if(b)SHARED.forEach(([f,g])=>{if(rec[f]!=null&&rec[f]===b[g])delete rec[f];});return rec;};
 const full=(rec,BM)=>{const b=rec&&rec.batch&&BM[rec.batch];if(b)SHARED.forEach(([f,g])=>{if(rec[f]==null&&b[g]!=null)rec[f]=b[g];});return rec;};
 const SIG=()=>{const r=HOST.rev?HOST.rev():null;return r!=null?r:HOST.raw();};
-let LASTRAW=null, LASTVEH='';
+let LASTRAW=null, LASTVEH='', LASTSIGS=null, LOADS115={full:0,light:0};
+const sigsNow=()=>{try{return HOST.sigs?HOST.sigs():null;}catch(e){return null;}};
+const LIGHT115=new Set(['fmarks','flog','fnotes','frdrv']);
+function lightLoad(ch,now){const o=HOST.lists?HOST.lists(ch):null;if(!o)return false;
+  if(ch.includes('fmarks')){const M={};(Array.isArray(o.fmarks)?o.fmarks:[]).forEach(x=>{if(x&&typeof x.id==='string'&&x.v!=null)M[x.id]=x.v;});
+    const al=m=>JSON.stringify(Object.keys(m).filter(k=>k[0]==='A'&&k[1]==='|').sort().map(k=>[k,m[k]&&m[k].to]));if(al(M)!==al(MARKS))return false;   /* a truck link changed: everything is read again */
+    Object.keys(MARKS).forEach(k=>delete MARKS[k]);Object.assign(MARKS,M);}
+  if(ch.includes('flog')){AUDIT.length=0;AUDIT.push(...(Array.isArray(o.flog)?o.flog:[]));}
+  if(ch.includes('fnotes')){[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(q=>Object.keys(q).forEach(k=>delete q[k]));(Array.isArray(o.fnotes)?o.fnotes:[]).forEach(x=>{if(!x||typeof x.id!=='string')return;const t=x.id[0],k=x.id.slice(2);(t==='E'?EXPLANATIONS:t==='V'?VERIFIED:CORRECTIONS)[k]=x.v;});}
+  if(ch.includes('frdrv')){Object.keys(RDRV).forEach(k=>delete RDRV[k]);(Array.isArray(o.frdrv)?o.frdrv:[]).forEach(x=>{if(x&&x.id)RDRV[cid(x.id)]={...x,id:cid(x.id)};});}
+  LASTRAW=SIG();LASTSIGS=now;LOADS115.light++;return true;}
 const hostSig=()=>JSON.stringify(HOST.vehicles())+'|'+HOST.drivers().length;
 const Store={mode:'pcs',failNext:false,
   /* ops: [{s:store, put:record}] – written together with one history entry in a single save, or not at all */
@@ -538,7 +570,7 @@ const Store={mode:'pcs',failNext:false,
       });
       if(entry){arr('flog').push(JSON.parse(JSON.stringify(entry)));dirty.add('flog');}
       if(part)HOST.writeLists(o,[...dirty]); else HOST.write(o);            /* throws when this computer cannot store it */
-      LASTRAW=SIG();
+      LASTRAW=SIG();LASTSIGS=sigsNow();
     }catch(e){return Promise.reject(e);}
     if(entry)AUDIT.push(entry);
     const big=!!(entry&&/^(import|miles import|undo import)$/.test(String(entry.action||'')));
@@ -549,7 +581,7 @@ const Store={mode:'pcs',failNext:false,
   }};
 function clearMemory(){[VEHICLES,PURCHASES,MILEAGE,SUMMARIES,BATCHES,AUDIT].forEach(a=>a.length=0);[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}
 function loadAll(){
-  clearMemory(); const o=HOST.read(); LASTRAW=SIG();
+  clearMemory(); const o=HOST.read(); LASTRAW=SIG(); LASTSIGS=sigsNow(); LOADS115.full++;
   VEHICLES.push(...HOST.vehicles()); LASTVEH=hostSig(); COVD=null; COVF=null;
   Object.keys(RDRV).forEach(k=>delete RDRV[k]); (Array.isArray(o.frdrv)?o.frdrv:[]).forEach(x=>{if(x&&x.id)RDRV[cid(x.id)]={...x,id:cid(x.id)};});
   const BM0={}; (Array.isArray(o.fbatches)?o.fbatches:[]).forEach(b=>{if(b&&b.id)BM0[b.id]=b;});
@@ -573,14 +605,18 @@ function reload(force){
   const veh=hostSig();
   if(!force&&SIG()===LASTRAW&&veh===LASTVEH) return false;
   if(S.dirty&&!force) return false;                                         /* never redraw under an explanation that is being typed */
-  S.demoBy=HOST.user(); loadAll(); render(); drawChild(); return true;
+  S.demoBy=HOST.user();
+  if(!force&&veh===LASTVEH&&LASTSIGS){const now=sigsNow();if(now){const ch=[...new Set([...Object.keys(now),...Object.keys(LASTSIGS)])].filter(k=>now[k]!==LASTSIGS[k]);
+    if(!ch.length){LASTRAW=SIG();return false;}
+    if(ch.every(k=>LIGHT115.has(k))&&lightLoad(ch,now)){render();drawChild();return true;}}}
+  loadAll(); render(); drawChild(); return true;
 }
 let PREFRAW='';
 function savePrefs(){const o={p:S.p,mode:S.mode,compare:S.compare,cmp:S.cmp,hid:S.hid,cw:S.cw,tab:S.tab,pbar:S.pbar!==false,fin:!!S.fin},r=JSON.stringify(o);if(r===PREFRAW)return;PREFRAW=r;HOST.savePrefs(o);}
 /* non-dimming pop-ups that belong to the Fuel window */
 function dlgOpen(d){if(!d.open)d.show();const f=d.querySelector('input,select,textarea,button.primary');if(f)try{f.focus({preventScroll:true});}catch(e){}}
 function printDoc(sheet){const d=__d;if(!d)return;
-  const body=sheet?'<div class="child"><div class="cbody">'+sheetBody(d).replace(/<div class="row sheetactions"[\s\S]*?<\/div>/,'')+'</div></div>':`<div class="printhead">${esc($('printHead').textContent)}</div>${$('top').innerHTML}<div class="gridwrap" id="fa9-gridwrap">${$('gridwrap').innerHTML}</div>`;
+  const body=sheet?'<div class="child"><div class="cbody">'+sheetBody(d).replace(/<div class="row sheetactions"[\s\S]*?<\/div>/,'')+'</div></div>':`<div class="printhead">${esc($('printHead').textContent)}</div>${$('top').innerHTML}<div class="gridwrap" id="fa9-gridwrap">${S.tab==='purchases'&&PV115.rowH?purTable(true):$('gridwrap').innerHTML}</div>`;
   HOST.print('Fuel · '+label(S.p)+', '+D(S.p.end).getUTCFullYear(),`<div class="fa9 fa9-print${sheet?' print-sheet':''}" data-orient="landscape"><div class="win">${body}</div></div>`);}
 
 let SEQ=1001;
@@ -1468,7 +1504,7 @@ const lastBatch=()=>BATCHES.filter(b=>!b.undone).slice(-1)[0]||null;
 function decor(){
   if(S.tab==='purchases'){const b=lastBatch(),f=$('filters');
     if(f&&b&&PERM.write)f.insertAdjacentHTML('beforeend',`<button id="fa9-undoLast" title="${esc('Removes everything the last upload added: '+(b.name||'manual entry')+' · '+String(b.at||'').slice(0,16).replace('T',' '))}">Undo last import</button>`);
-    ROOT.querySelectorAll('#fa9-pur tr[data-purchase]').forEach(tr=>{const x=PURCHASES.find(p=>p.id===tr.dataset.purchase);if(x&&notOurs(x)){const td=tr.lastElementChild;if(td)td.innerHTML='<span class="tag mut">Not ours</span>';}});}
+}
 }
 {const base=render;render=function(){DRVIX=null;titleTint();base();try{decor();}catch(e){console.error(e);}};}
 {const t=setInterval(titleTint,900);CLEAN.push(()=>clearInterval(t));}
@@ -2165,7 +2201,7 @@ function escStep(){        /* one Esc = one step back; returns true when somethi
   if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={stRecs,stMonths,stPicks,stPartial,RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={LOADS115,PV115,purTable,purDraw,stRecs,stMonths,stPicks,stPartial,RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
 if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';

@@ -1024,3 +1024,5 @@ body.v14-dark .v982-toast.v994-toast .tx span.ln{color:#c2ccd7!important}
 .fa9 .v114-av{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px 2px}
 .fa9 .v114-pk{font:inherit;font-size:12px;padding:2px 9px;border:1px solid rgba(120,130,150,.45);border-radius:11px;background:transparent;color:inherit;cursor:pointer}
 .fa9 .v114-pk:hover{background:rgba(70,120,200,.12)}.fa9 .v114-pk.on{background:#2f6fb5;border-color:#2f6fb5;color:#fff}
+/* 1.1.5 */
+.fa9 .grid tbody tr.v115-sp{background:transparent!important;border:0!important}
