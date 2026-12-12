@@ -1014,3 +1014,6 @@ body.v14-dark .v982-toast.v994-toast .tx .wn.wi svg{color:#f0c676!important}
 .v982-toast.v994-toast .tx span.ln{color:#3d4a5a!important}
 body.v14-dark .v982-toast.v994-toast .tx span.wn,body.v14-dark .v982-toast.v994-toast .tx span.wn span{color:#f0c676!important}
 body.v14-dark .v982-toast.v994-toast .tx span.ln{color:#c2ccd7!important}
+/* 1.0.999: text in the Fuel window (and its pop-ups) cannot be highlighted; typing fields still can */
+.fa9,.fa9 *{-webkit-user-select:none!important;user-select:none!important}
+.fa9 input,.fa9 textarea,.fa9 [contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}

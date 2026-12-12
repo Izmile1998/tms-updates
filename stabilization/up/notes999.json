@@ -1,0 +1,1 @@
+{"b":"1.0.999","d":"Dec 12","h":"Fuel: text in the Fuel window can no longer be highlighted","noimg":1,"i":[{"t":"fix","x":"Fuel: dragging the mouse or pressing Ctrl+A in the Fuel window and its pop-ups no longer highlights the text. Fields you type in (search, notes) still let you select text as usual."}]}
