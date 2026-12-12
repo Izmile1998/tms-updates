@@ -991,3 +991,17 @@ body.v14-dark .v982-pop .v990-mh{border-bottom-color:#323b46;color:#84b8f2}
 /* 1.0.991: selected rows - the Condition box gets only an outline on hover, so its text always stays white */
 .fa9 tr.v114-ms.v114-ms .v982-cd.v982-cd:hover:not(:disabled):not(.static),.fa9 tr.v114-ms.v114-ms .v982-cd.v982-cd:focus-visible{background:transparent!important;border-color:rgba(255,255,255,.8)!important;color:#fff!important}
 body.v14-dark .fa9 tr.v114-ms.v114-ms .v982-cd.v982-cd:hover:not(:disabled):not(.static),body.v14-dark .fa9 tr.v114-ms.v114-ms .v982-cd.v982-cd:focus-visible{background:transparent!important;border-color:rgba(255,255,255,.8)!important;color:#fff!important}
+/* 1.0.994: what is uploaded (miles / fuel), the no-miles note, and the miles import message */
+.fa9 .v982-chip.ok{background:#e3f4e8;color:#1c6b36;border-color:#b9dfc5;font-weight:600}
+.fa9 .v994-note{margin:-1px 0 7px 2px;font-size:12px;color:#5c6875}
+.v982-toast.v994-toast{align-items:flex-start;background:#fff;color:#1f2a37;border:1px solid #d5dbe2;border-left:4px solid #2e9a55;padding:10px 10px 10px 12px;min-width:300px;box-shadow:0 6px 22px #0003}
+.v982-toast.v994-toast>svg{color:#2e9a55;width:18px;height:18px;margin-top:1px}
+.v994-toast .tx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.v994-toast .tx b{font-size:13.5px}
+.v994-toast .tx .ln{color:#3d4a5a}.v994-toast .tx .wn{color:#a86400;white-space:normal}
+.v982-toast.v994-toast button[data-u]{color:#1a5fb4!important;align-self:flex-start;padding:2px 0 0!important}
+.v982-toast.v994-toast button[data-x]{color:#6b7683!important}
+body.v14-dark .fa9 .v982-chip.ok{background:#1d3a28!important;color:#9fe0b4!important;border-color:#2f6b45!important}
+body.v14-dark .fa9 .v994-note{color:#a7b2bf!important}
+body.v14-dark .v982-toast.v994-toast{background:#222b36!important;color:#e6ebf1!important;border-color:#3a4654!important;border-left-color:#3fb56a!important}
+body.v14-dark .v994-toast .tx .ln{color:#c2ccd7!important}body.v14-dark .v994-toast .tx .wn{color:#f0c676!important}
+body.v14-dark .v982-toast.v994-toast button[data-u]{color:#8fc0f5!important}

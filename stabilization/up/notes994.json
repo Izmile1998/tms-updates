@@ -1,0 +1,7 @@
+{"b":"1.0.994","d":"Dec 12","h":"Fuel: miles come only from the miles file you upload","noimg":1,"i":[
+{"t":"chg","x":"Fuel > Report: miles now come only from the Truck Mileage file you upload. The Fuel window no longer reads truck odometers and asks Samsara nothing."},
+{"t":"new","x":"Drop the Truck Mileage file (Vehicle, one column per day, Total miles) on the Fuel window and it is imported at once, with Undo. Each truck and day is saved once; a newer file replaces the older figure and the old value stays in history."},
+{"t":"new","x":"Two plain chips under the summary: \"Miles through …\" and \"Fuel through …\". A period without a miles file shows \"No miles file · Upload\", and Miles, $/mi and MPG show \"–\"."},
+{"t":"chg","x":"A vehicle in the miles file that is not a PCS truck goes to Needs review; its miles are not counted until it is matched."},
+{"t":"chg","x":"State Mileage files feed only the State Mileage tab."},
+{"t":"fix","x":"The \"High cost per mile\" finding now uses the same cost as the $/mi column (fuel cost including DEF and fees)."}]}

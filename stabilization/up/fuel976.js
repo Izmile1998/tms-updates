@@ -100,7 +100,7 @@ function summaryPlan(p){
 }
 
 function derive(p){const W=wip(p);
-  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)&&!notOurs(x)), gone=PURCHASES.filter(x=>live(x)&&within(x,p)&&notOurs(x)), ms=MILEAGE.filter(x=>live(x)&&inPeriod(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
+  const lines=PURCHASES.filter(x=>live(x)&&within(x,p)&&!notOurs(x)), gone=PURCHASES.filter(x=>live(x)&&within(x,p)&&notOurs(x)), st=MILEAGE.filter(x=>live(x)&&!x.day&&inPeriod(x,p)), ms=MILEAGE.filter(x=>x.day&&!x.void&&x.vehicleId&&within(x,p)), diesel=lines.filter(x=>x.product==='Diesel');
   // transaction-level flags
   const tf={}, add=(id,code,text)=>(tf[id]=tf[id]||[]).push({code,text});
   // raised on the SOURCE quantity: a correction never clears a flag, only verification with evidence does
@@ -113,7 +113,6 @@ function derive(p){const W=wip(p);
   const plan=summaryPlan(p), contrib={}, slines=[]; let sumMiles=0;
   plan.entries.forEach(e=>{
     if(e.rowsS) e.parts.forEach(pt=>{if(!(pt.fuel||pt.miles))return;(contrib[pt.k]=contrib[pt.k]||[]).push({...pt.r,costC:pt.costC,qtyK:pt.qtyK,mi:pt.mi,fuel:pt.fuel,miles:pt.miles,remainder:pt.hasL||pt.hasM,sid:e.rowsS.id,period:e.period});});
-    if(e.useMiles) sumMiles+=e.remMi||0;
     if(e.useFuel){const whole=e.untouched&&e.F;   // retail / discount of the summary apply only when no part of it is itemised; otherwise they are unknown for the remainder
       slines.push({summary:true,product:'Diesel',provider:(e.F&&e.F.sources.length===1&&e.F.sources[0]!==COMBINED?e.F.sources[0]:'Weekly summary'),netC:e.remC||0,qtyK:e.remQ||0,
         retailC:whole?e.F.retailC:null,discC:whole?e.F.discC:null,feeC:whole?e.F.feeC:null,period:e.period,remainder:!e.untouched});}
@@ -123,12 +122,12 @@ function derive(p){const W=wip(p);
   const lim=RULES.periodGallonsPerWeek*days(p)/7;
   const rows=keys.map(key=>{
     const v=VEHICLES.find(v=>v.id===key)||null, L=lines.filter(x=>(pKey(x))===key), f=L.filter(x=>x.product==='Diesel'), m=ms.filter(x=>mKey(x)===key);
-    const Sx=contrib[key]||[], Sm=Sx.filter(r=>r.miles&&r.mi!=null), Sq=Sx.filter(r=>r.fuel&&r.qtyK!=null), Sc=Sx.filter(r=>r.fuel&&r.costC!=null);
+    const Sx=contrib[key]||[], Sm=[], Sq=Sx.filter(r=>r.fuel&&r.qtyK!=null), Sc=Sx.filter(r=>r.fuel&&r.costC!=null);
     const unitLevel=!!v||key.startsWith('U:');
-    let od=null, mi=(m.length||Sm.length)?sum(m,x=>x.miles)+sum(Sm,r=>r.mi):null; if(mi==null&&unitLevel){od=odoMiles(key,p);if(od.mi===0&&f.some(x=>x.qtyK>0))od={mi:null,why:'the odometer reading did not change in this period although fuel was bought (no telemetry from the truck)',from:od.from,to:od.to};if(od.mi!=null)mi=od.mi;}
+    let od=null, mi=m.length?r1(sum(m,x=>x.miles)):null;   /* 1.0.994: only the uploaded day figures of this truck */
     const fuelIn=lines.length>0||slines.length>0, odAct=!!(od&&od.mi>=RULES.noFuelMinMiles&&fuelIn), gK=(f.length||Sq.length)?sum(f,effQtyK)+sum(Sq,r=>r.qtyK):(Sx.some(r=>r.fuel)?null:0), /* no purchases = 0 gal (as V5); a summary row with an unreadable quantity = not available */
           costC=(f.length||Sc.length)?sum(f,x=>x.netC)+sum(Sc,r=>r.costC):null, otherC=sum(L.filter(x=>x.product!=='Diesel'),x=>x.netC);
-    const g=gK==null?null:gK/1000, mpg=ratio(mi,g), cpm=ratio(costC==null?null:costC/100,mi);
+    const g=gK==null?null:gK/1000, mpg=ratio(mi,g), cpm=ratio(costC==null?null:costC/100,mi), cpmA=ratio((costC==null&&!L.length)?null:((costC||0)+(otherC||0))/100,mi);   /* cpmA = the $/mi the table shows (diesel + DEF + fees) */
     const drivers=[...new Set([...[...m,...L].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(x=>x.driver),...Sx.map(r=>/^inactive$/i.test(r.name||'')?'':r.name)].filter(Boolean))];
     const findings=[];
     L.forEach(x=>(tf[x.id]||[]).forEach(fl=>findings.push({...fl,txnId:x.id,open:!VERIFIED[x.id]})));
@@ -140,7 +139,7 @@ function derive(p){const W=wip(p);
       {const ul=Object.keys(RDRV).length?[...new Set(L.filter(x=>x.drvId&&!(RDRV[x.drvId]&&RDRV[x.drvId].pcs)).map(x=>x.driver||x.drvId))]:[];if(ul.length)findings.push({code:'DRIVER_UNLINKED',info:true,text:'Relay driver not linked to a PCS driver: '+ul.join(', ')});}
       if(!W&&mpg!=null&&mpg<RULES.mpgMin) findings.push({code:'MPG_LOW',text:'Purchase MPG below '+RULES.mpgMin.toFixed(1)});
       if(!W&&mpg!=null&&mpg>RULES.mpgMax) findings.push({code:'MPG_HIGH',text:'Purchase MPG above '+RULES.mpgMax.toFixed(1)});
-      if(!W&&cpm!=null&&cpm>RULES.costPerMileMax) findings.push({code:'CPM_HIGH',text:'Diesel cost above $'+RULES.costPerMileMax.toFixed(2)+' per mile'});
+      if(!W&&cpmA!=null&&cpmA>RULES.costPerMileMax) findings.push({code:'CPM_HIGH',text:'Fuel cost above $'+RULES.costPerMileMax.toFixed(2)+' per mile'});
       if(v&&!v.active&&(L.length||m.length||Sx.length||mi>0)) findings.push({code:'INACTIVE_ACTIVITY',text:'Truck is marked inactive but has activity in this period'});
     }
     const active=findings.filter(x=>x.open!==false&&!x.info), ex=EXPLANATIONS[explKey(key,p)]||null, severeOpen=active.some(x=>SEVERE[x.code]);
@@ -164,11 +163,11 @@ function derive(p){const W=wip(p);
   const C={screened:cohort('Screened: OK trucks',both.filter(r=>r.status==='OK')),flagged:cohort('Review / Explained (both values present)',both.filter(r=>r.status!=='OK')),
            missing:cohort('Miles or diesel missing',rows.filter(r=>r.unitLevel&&(r.L.length||r.m.length||r.S.length)&&!(r.mi>0&&r.g>0))),unmatched:cohort('Not matched to a truck',rows.filter(r=>r.key==='UNMAPPED')),matched:cohort('All trucks with both values',both)};
   const flaggedLines=lines.filter(x=>openFlags(x.id).length);
-  return {p,gone,lines,ms,diesel,rows,tf,openFlags,products,providers,dz,C,flaggedLines,plan,slines,
-    spendC:sum(lines,x=>x.netC)+sum(slines,x=>x.netC),otherC:sum(lines.filter(x=>x.product!=='Diesel'),x=>x.netC),miles:sum(ms,x=>x.miles)+sumMiles+sum(rows,r=>r.od&&r.od.mi!=null?r.od.mi:0),mileTrucks:rows.filter(r=>r.mi!=null).length,odoTrucks:rows.filter(r=>r.od&&r.od.mi!=null).length,samTrucks:rows.filter(r=>r.od&&r.od.mi!=null&&r.od.sam).length,odoNA:rows.filter(r=>r.od&&r.od.mi==null&&!r.od.samWait&&r.f.length),
+  return {p,gone,lines,ms,st,diesel,rows,tf,openFlags,products,providers,dz,C,flaggedLines,plan,slines,
+    spendC:sum(lines,x=>x.netC)+sum(slines,x=>x.netC),otherC:sum(lines.filter(x=>x.product!=='Diesel'),x=>x.netC),miles:r1(sum(rows,r=>r.mi||0)),mileTrucks:rows.filter(r=>r.mi!=null).length,odoTrucks:0,samTrucks:0,odoNA:ms.length?rows.filter(r=>r.v&&r.mi==null&&r.f.some(x=>x.qtyK>0)):[],
     mpg:ratio(C.screened.mi,C.screened.gK/1000),cpm:ratio(C.screened.costC/100,C.screened.mi),mpgAll:ratio(C.matched.mi,C.matched.gK/1000),cpmAll:ratio(C.matched.costC/100,C.matched.mi),
     notListed:rows.filter(r=>!r.v&&r.key.startsWith('U:')).length,
-    corrected:diesel.filter(confirmed).length,mileDays:new Set(ms.map(x=>x.date)).size,hasData:lines.length>0||ms.length>0||slines.length>0||sumMiles>0};
+    corrected:diesel.filter(confirmed).length,mileDays:new Set(ms.map(x=>x.date)).size,hasData:lines.length>0||ms.length>0||slines.length>0};
 }
 
 function comparePeriod(){const p=S.p;
@@ -211,7 +210,7 @@ function render(){
   ROOT.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('primary',b.dataset.mode===S.mode);b.setAttribute('aria-pressed',b.dataset.mode===S.mode);});
   ROOT.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===S.tab);b.setAttribute('aria-selected',b.dataset.tab===S.tab);});
   $('printHead').textContent='Fuel · '+({report:'Report',purchases:'Purchases',mileage:'State mileage'}[S.tab])+' · '+label(S.p)+', '+D(S.p.end).getUTCFullYear();
-  $('foot2').textContent='Week = Mon–Sun · '+REPORT_TZ+' · '+(d.plan.entries.some(e=>e.useMiles)?'mileage from weekly summary':'mileage on '+d.mileDays+' of '+days(S.p)+' days')
+  $('foot2').textContent='Week = Mon–Sun · '+REPORT_TZ+' · '+'miles file on '+d.mileDays+' of '+days(S.p)+' days'
   if(S.tab==='report') renderReport(d,c,cp,cOK); else if(S.tab==='purchases') renderPurchases(d); else renderMileage(d);
   $('gridwrap').scrollTop=keep;
   drawPbar();
@@ -330,13 +329,13 @@ function renderPurchases(d){
 
 const unitLabel=k=>{const v=VEHICLES.find(v=>v.id===k);return v?v.unit:String(k).replace(/^U:/,'');};
 function renderMileage(d){
-  const a=d.ms.filter(x=>(S.mUnit==='all'||mKey(x)===S.mUnit)&&(unitLabel(mKey(x))+' '+(x.state||'')+' '+x.driver).toLowerCase().includes(S.q)), numSort=(x,y)=>unitLabel(x).localeCompare(unitLabel(y),undefined,{numeric:true});
-  const states=[...new Set(d.ms.map(x=>x.state||'—'))].sort(), ids=[...new Set(a.map(mKey))].sort(numSort), st=x=>x.state||'—';
-  const tot=sum(a,x=>x.miles), byState=sum(states,s=>sum(a.filter(x=>st(x)===s),x=>x.miles)), same=Math.abs(byState-tot)<1e-6, fromSum=d.plan.entries.filter(e=>e.useMiles);
+  const a=d.st.filter(x=>(S.mUnit==='all'||mKey(x)===S.mUnit)&&(unitLabel(mKey(x))+' '+(x.state||'')+' '+x.driver).toLowerCase().includes(S.q)), numSort=(x,y)=>unitLabel(x).localeCompare(unitLabel(y),undefined,{numeric:true});
+  const states=[...new Set(d.st.map(x=>x.state||'—'))].sort(), ids=[...new Set(a.map(mKey))].sort(numSort), st=x=>x.state||'—';
+  const tot=sum(a,x=>x.miles), byState=sum(states,s=>sum(a.filter(x=>st(x)===s),x=>x.miles)), same=Math.abs(byState-tot)<1e-6, fromSum=[];
   $('top').innerHTML=`<div class="finance"><b>${miT(tot)} recorded miles</b><span class="mut">${ids.length} truck${ids.length===1?'':'s'} · ${states.length} state${states.length===1?'':'s'}</span><i class="f9split"></i><span class="${same?'green':'red'}">State columns add up to ${miT(byState)} ${same?'✓ matches':'≠ recorded miles'}</span>`+
-    (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut">Mileage on ${d.mileDays} of ${days(S.p)} days</span></div>`;
-  $('filters').innerHTML=`<b>State mileage</b><span class="mut">miles per truck per state · states in alphabetical order</span><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.ms.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
-  if(!ids.length){$('top').innerHTML='<div class="finance"><b>No state mileage on file</b><span class="mut">total miles per truck from the saved odometer readings are listed below</span></div>';$('gridwrap').innerHTML=stateEmpty(d);$('foot').textContent='';return;}
+    (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut">Mileage on ${new Set(d.st.map(x=>x.span?x.span.start:x.date)).size} of ${days(S.p)} days</span></div>`;
+  $('filters').innerHTML=`<b>State mileage</b><span class="mut">miles per truck per state · states in alphabetical order</span><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.st.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
+  if(!ids.length){$('top').innerHTML='<div class="finance"><b>No state mileage on file</b></div>';$('gridwrap').innerHTML=stateEmpty(d);$('foot').textContent='';return;}
   $('gridwrap').innerHTML=`<table class="grid milegrid" id="fa9-mil"><thead><tr><th class="stick">Unit</th><th>Driver</th>${states.map(s=>`<th class="num">${esc(s)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${ids.map(k=>{const r=a.filter(x=>mKey(x)===k);
     return `<tr><td class="strong stick">${esc(unitLabel(k))}${k.startsWith('U:')?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td class="v986-dn">${esc([...new Set(r.map(x=>x.driver).filter(Boolean))].join(', '))}</td>${states.map(s=>{const m=sum(r.filter(x=>st(x)===s),x=>x.miles);return `<td class="num">${m?miT(m):'<span class="mut">·</span>'}</td>`;}).join('')}<td class="num strong">${miT(sum(r,x=>x.miles))}</td></tr>`;}).join('')}`+
     `<tr class="tot"><td class="stick">Total</td><td></td>${states.map(s=>`<td class="num">${miT(sum(a.filter(x=>st(x)===s),x=>x.miles))}</td>`).join('')}<td class="num">${miT(tot)}</td></tr></tbody></table>`;
@@ -462,7 +461,8 @@ onKey(e=>{
    New lists (one record per id, so two people changing different records never overwrite each other):
      wk<year>  weekly fuel report summaries      led<Monday date>  imported / hand-entered purchase lines, one list per week
      frdrv     Relay driver ID -> PCS driver links
-     mil<year> imported / hand-entered mileage   fbatches   import files (name, size, fingerprint)
+     mil<year> imported / hand-entered state mileage   mdy<Monday date> uploaded miles, one record per truck and day
+     fbatches   import files (name, size, fingerprint)
      fnotes    explanations, verifications, quantity corrections        flog  who changed what
    'purchases' and 'mileage' (the records entered in PCS before) are read as they are and never rewritten here.
    Nothing is ever removed from a list: an undo marks records void. */
@@ -472,7 +472,7 @@ const MARKS={};   /* 1.0.980: 'A|unit' typo -> real truck, 'X|unit' not ours, 'K
 const nowIso=()=>new Date().toISOString();
 const yearOf=r=>String((r.period&&r.period.end)||r.date||(r.span&&r.span.end)||nowIso()).slice(0,4);
 let LASTRAW=null, LASTVEH='';
-const hostSig=()=>{let o='';try{const h=HOST.odoHist()||{},k=Object.keys(h).sort();o=k.length+':'+(k[k.length-1]||'');}catch(e){}return JSON.stringify(HOST.vehicles())+'|'+o+'|'+HOST.drivers().length+'|'+(HOST.mileRev?HOST.mileRev():0);};
+const hostSig=()=>JSON.stringify(HOST.vehicles())+'|'+HOST.drivers().length;
 const Store={mode:'pcs',failNext:false,
   /* ops: [{s:store, put:record}] – written together with one history entry in a single save, or not at all */
   commit(ops,auditEntry){
@@ -485,7 +485,7 @@ const Store={mode:'pcs',failNext:false,
         if(!('put' in op)||op.s==='vehicles') return;                       /* nothing is deleted; trucks are never created here */
         const rec=op.s==='notes'?{id:op.put.k,v:op.put.v}:op.put;
         if(rec.batch==='pcs-live') return;                                  /* records entered in PCS are changed only in their own form */
-        const k=op.s==='purchases'?'led'+weekOf(rec.date||nowIso().slice(0,10)).start:YEARED[op.s]?YEARED[op.s]+yearOf(rec):FLAT[op.s]; if(!k) throw new Error('Unknown fuel list: '+op.s);
+        const k=op.s==='miles'?'mdy'+weekOf(rec.date).start:op.s==='purchases'?'led'+weekOf(rec.date||nowIso().slice(0,10)).start:YEARED[op.s]?YEARED[op.s]+yearOf(rec):FLAT[op.s]; if(!k) throw new Error('Unknown fuel list: '+op.s);
         const a=arr(k), i=a.findIndex(x=>x&&x.id===rec.id), clean=JSON.parse(JSON.stringify(rec));
         if(i>=0)a[i]=clean; else a.push(clean);
       });
@@ -499,13 +499,13 @@ const Store={mode:'pcs',failNext:false,
 function clearMemory(){[VEHICLES,PURCHASES,MILEAGE,SUMMARIES,BATCHES,AUDIT].forEach(a=>a.length=0);[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}
 function loadAll(){
   clearMemory(); const o=HOST.read(); LASTRAW=HOST.raw();
-  VEHICLES.push(...HOST.vehicles()); LASTVEH=hostSig(); ODO=null;
+  VEHICLES.push(...HOST.vehicles()); LASTVEH=hostSig(); COVD=null;
   Object.keys(RDRV).forEach(k=>delete RDRV[k]); (Array.isArray(o.frdrv)?o.frdrv:[]).forEach(x=>{if(x&&x.id)RDRV[cid(x.id)]={...x,id:cid(x.id)};});
   const ys=p=>Object.keys(o).filter(k=>k.indexOf(p)===0&&/^\d{4}(-\d\d-\d\d)?$/.test(k.slice(p.length))).sort().flatMap(k=>Array.isArray(o[k])?o[k]:[]);
   Object.keys(MARKS).forEach(k=>delete MARKS[k]);(Array.isArray(o.fmarks)?o.fmarks:[]).forEach(x=>{if(x&&typeof x.id==='string'&&x.v!=null)MARKS[x.id]=x.v;});
   const own=x=>{const y={...x},v=vehicleByUnit(y.unitRaw);y.vehicleId=v?v.id:null;if(y.tsOrig){const E=relayEt(y.tsOrig);if(E){y.date=E.date;y.ts=E.date+'T'+E.time;}}if(y.raw&&typeof y.raw==='object')y.raw=scrub(y.raw);if(y.drvId)y.drvId=cid(y.drvId);return y;};   /* truck identity always comes from the PCS truck list as it is now */
   PURCHASES.push(...(Array.isArray(o.purchases)?o.purchases:[]).map(fromLivePurchase),...ys('led').map(own).sort((a,b)=>(a.seq||0)-(b.seq||0)));
-  MILEAGE.push(...(Array.isArray(o.mileage)?o.mileage:[]).map(fromLiveMileage),...ys('mil').map(own));
+  MILEAGE.push(...(Array.isArray(o.mileage)?o.mileage:[]).map(fromLiveMileage),...ys('mil').map(own),...ys('mdy').map(own));
   SUMMARIES.push(...ys('wk').map(x=>({...x})).sort((a,b)=>a.at<b.at?-1:1));
   BATCHES.push(...(Array.isArray(o.fbatches)?o.fbatches:[]).map(b=>({...b})).sort((a,b)=>a.at<b.at?-1:1));
   AUDIT.push(...(Array.isArray(o.flog)?o.flog:[]));
@@ -719,7 +719,7 @@ async function readChosenFile(file){
     if(name.endsWith('.pdf')){const {lines,pages}=await pdfLines(buf);IM.pdfPages=pages;const wk=weeklyFromPdf(lines);
       if(wk.length){IM.weeks=wk;IM.kind='weekly';IM.sel={};IM.step='weeks';}
       else{const t=tableFromPdf(lines,ALLSYN);if(!t)throw new Error('No table with a recognisable header row was found in this PDF. This statement layout is not supported yet – use the Excel/CSV export or Manual Entry, and send a sample so the layout can be added.');IM.parsed=t;IM.fromPdf=true;}}
-    else if(name.endsWith('.xlsx')||name.endsWith('.xlsm')){IM.parsed=await readXLSX(buf);}
+    else if(name.endsWith('.xlsx')||name.endsWith('.xlsm')){IM.parsed=await readXLSX(buf);if(milesKind(IM.parsed,file.name)){IM.busy=false;try{$('importDialog').close();}catch(e){}autoImport([file]);return;}}
     else if(name.endsWith('.xls'))throw new Error('Old .xls files cannot be read. Open it in Excel and save as .xlsx or CSV.');
     else{const p=parseCSV(new TextDecoder().decode(buf));if(p.unterminated)throw new Error('The CSV has an unclosed quotation mark, so rows cannot be separated safely. Nothing was imported.');IM.parsed=p;const rk=relayKind(p);if(rk){relayRead(p,rk);IM.busy=false;drawImport();return;}}
     if(IM.parsed){if(!IM.parsed.sheets[0].rows.length)throw new Error('The file has no rows.');IM.sheet=0;setSheet();v992auto();IM.step='map';}
@@ -837,9 +837,9 @@ async function commitImport(){
 }
 /* undo = mark the batch's records void (kept, auditable); nothing is physically deleted */
 async function undoBatch(id,reason){const b=BATCHES.find(b=>b.id===id),v={by:S.demoBy,at:nowIso(),reason};
-  const P=PURCHASES.filter(x=>x.batch===id&&!x.void),M=MILEAGE.filter(x=>x.batch===id&&!x.void),SS=SUMMARIES.filter(s=>s.batch===id&&s.status==='approved');
-  await Store.commit([...P.map(x=>({s:'purchases',put:{...x,void:v}})),...M.map(x=>({s:'mileage',put:{...x,void:v}})),...SS.map(s=>({s:'summaries',put:{...s,status:'void',void:v}})),{s:'batches',put:{...b,undone:v}}],{action:'undo import',batch:id,reason,lines:P.length+M.length,summaries:SS.length});
-  P.forEach(x=>x.void=v);M.forEach(x=>x.void=v);SS.forEach(s=>{s.status='void';s.void=v;});b.undone=v;}
+  const P=PURCHASES.filter(x=>x.batch===id&&!x.void),M=MILEAGE.filter(x=>x.batch===id&&!x.void),back=x=>{const h=x.hist&&x.hist[x.hist.length-1],hb=h&&BATCHES.find(b=>b.id===h.batch);return x.day&&h&&!(hb&&hb.undone)?{...x,miles:h.miles,batch:h.batch,batchName:h.batchName,by:h.by,at:h.at,hist:x.hist.slice(0,-1)}:{...x,void:v};},MB=M.map(back),SS=SUMMARIES.filter(s=>s.batch===id&&s.status==='approved');
+  await Store.commit([...P.map(x=>({s:'purchases',put:{...x,void:v}})),...MB.map(x=>({s:x.day?'miles':'mileage',put:x})),...SS.map(s=>({s:'summaries',put:{...s,status:'void',void:v}})),{s:'batches',put:{...b,undone:v}}],{action:'undo import',batch:id,reason,lines:P.length+M.length,summaries:SS.length});
+  P.forEach(x=>x.void=v);M.forEach((x,i)=>{Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,MB[i]);});COVD=null;SS.forEach(s=>{s.status='void';s.void=v;});b.undone=v;}
 async function setSummaryStatus(id,status,reason){const s=SUMMARIES.find(s=>s.id===id),sup=status==='approved'?supersedeOps(s.kind,s.source,s.period,id):[],next={...s,status,statusBy:S.demoBy,statusAt:nowIso(),statusReason:reason||''};
   await Store.commit([{s:'summaries',put:next},...sup.map(r=>({s:'summaries',put:r}))],{action:'summary '+status,id,period:s.period,source:s.source,reason:reason||'',superseded:sup.map(r=>r.id)});
   Object.assign(s,next);sup.forEach(r=>Object.assign(SUMMARIES.find(x=>x.id===r.id),r));}
@@ -978,7 +978,7 @@ async function manualNext(){
 }
 function historyHtml(){
   const B=BATCHES.slice().reverse(),SS=SUMMARIES.slice().reverse(),man=PURCHASES.filter(x=>x.manual).length+MILEAGE.filter(x=>x.manual).length;
-  return `<h4>Imported files</h4>${B.length?`<div class="scrollbox"><table class="mini"><thead><tr><th>When</th><th>File</th><th>Source</th><th>Type</th><th>Dates</th><th>Saved</th><th>By</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.undone?'mut':''}"><td>${b.at.slice(0,16).replace('T',' ')}</td><td title="SHA-256 ${b.sha256}">${esc(b.name)}</td><td>${esc(b.source)}</td><td>${b.kind}</td><td>${fmtP(b.range)}</td><td>${b.counts.weeks!=null?b.counts.weeks+' week(s), '+b.counts.rows+' rows':b.counts.new+' lines'}</td><td>${esc(b.by)}</td>
+  return `<h4>Imported files</h4>${B.length?`<div class="scrollbox"><table class="mini"><thead><tr><th>When</th><th>File</th><th>Source</th><th>Type</th><th>Dates</th><th>Saved</th><th>By</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.undone?'mut':''}"><td>${b.at.slice(0,16).replace('T',' ')}</td><td title="SHA-256 ${b.sha256}">${esc(b.name)}</td><td>${esc(b.source)}</td><td>${b.kind}</td><td>${fmtP(b.range)}</td><td>${b.counts.weeks!=null?b.counts.weeks+' week(s), '+b.counts.rows+' rows':(b.kind==='miles'?b.counts.trucks+' trucks, '+b.counts.new+' truck-days':b.counts.new+' lines')}</td><td>${esc(b.by)}</td>
       <td>${b.undone?'Undone '+b.undone.at.slice(0,10):`<button data-undo="${b.id}" type="button">Undo import</button>`}${b.blob?` <button data-dl="${b.id}" type="button">Original file</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">No files imported yet.</p>'}
     <h4>Weekly summaries</h4>${SS.length?`<div class="scrollbox"><table class="mini"><thead><tr><th>Period</th><th>Source</th><th>Type</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Billed</th><th class="num">QTY</th><th>Status</th><th></th></tr></thead><tbody>${SS.map(s=>{const f=s.kind==='fleet'?s.fleet:(s.blocks||[])[0]||{},rows=s.kind==='weekly';
       return `<tr class="${s.status==='approved'||s.status==='draft'?'':'mut'}"><td>${fmtP(s.period)}</td><td>${esc(s.source)}</td><td>${rows?s.rows.length+' truck rows':'Manual figures'}</td><td class="num">${f.retailC==null?'—':usdC(f.retailC)}</td><td class="num">${f.discC==null?'—':usdC(f.discC)}</td><td class="num">${usdC(rows?sum(s.rows,r=>r.costC):f.billedC)}</td><td class="num">${galT(rows?sum(s.rows,r=>r.qtyK):f.qtyK)}</td><td>${s.status}</td>
@@ -1273,34 +1273,9 @@ function relayDriversHtml(err){const P=HOST.drivers().slice().sort((a,b)=>String
       <td><select data-rdrv="${esc(r.id)}" aria-label="PCS driver for ${esc(r.name)}"><option value="">— not linked —</option>${P.map(d=>`<option value="${esc(d.id)}" ${d.id===r.pcs?'selected':''}>${esc(d.name)}${d.status&&d.status!=='Active'?' ('+esc(d.status)+')':''}</option>`).join('')}</select></td>
       <td class="${r.how==='auto'?'green':r.pcs?'':'amber'}">${lab[r.pcs&&r.how!=='auto'?'manual':r.how]}${r.sig?' <span class="mut">· '+esc(r.sig)+'</span>':''}</td></tr>`).join('')}</tbody></table></div>${err}`;}
 
-/* ============================ MILEAGE FROM THE PCS ODOMETER HISTORY ============================
-   PCS already saves every truck's odometer once a day (the reading Samsara reports through the existing connection).
-   The Fuel window reads that history; it never calls Samsara itself and stores nothing new.
-   Miles for a period = last reading on the period's last day − last reading on the day before the period starts.
-   When one of the two readings is missing, or the readings in between go backwards or jump, the answer is "not
-   available" with the reason – never a guess, and never today's odometer.
-   A reading is saved while PCS is open, so two readings on neighbouring days can be up to two days of driving apart;
-   the jump check allows for that (limit per day × (days between + 1)). */
-let ODO=null;
-function odoIndex(){if(ODO)return ODO;const h=HOST.odoHist()||{},by={};
-  Object.keys(h).sort().forEach(d=>{const day=h[d];if(!/^\d{4}-\d\d-\d\d$/.test(d)||!day||typeof day!=='object')return;
-    Object.keys(day).forEach(g=>{const o=day[g];if(!o||typeof o!=='object')return;Object.keys(o).forEach(u=>{const mi=Number(o[u]);if(!isFinite(mi)||mi<=0)return;const v=vehicleByUnit(u),k=v?v.id:'U:'+normUnit(u);
-      const a=by[k]=by[k]||[];const last=a[a.length-1];if(last&&last.d===d){if(mi>last.mi)last.mi=mi;}else a.push({d,mi});});});});
-  return ODO={by,days:Object.keys(h).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()};}
-function odoMiles(key,p){const ix=odoIndex(),a=ix.by[key];
-  const r=!ix.days.length?{mi:null,why:'PCS has no saved odometer history yet'}:(!a||!a.length)?{mi:null,why:'no odometer readings saved for this truck'}
-    :HOST.mileCalc(a,p.start,p.end,RULES.odoMaxMilesPerDay);   /* the same calculation Maintenance Reports > Mileage uses */
-  return samMiles(key,p,r);}
-/* A truck PCS has no saved reading for on the first or last day: both readings are asked from Samsara's own odometer history
-   (the same fill as Maintenance Reports > Mileage > Distance, read-only, nothing is written to the saved readings). */
-function samMiles(key,p,r){if(r.mi!=null||!HOST.mileFill)return r;
-  try{const v=VEHICLES.find(v=>v.id===key),u=v?v.unit:String(key).replace(/^U:/,'');
-    const q=HOST.mileFill(u,Object.assign({},r,(!a0(r)?{}:{why:'no odometer readings saved for this truck'})),p);
-    if(q&&q.mi!=null&&q.sam)return Object.assign({},q,{mi:Math.round(q.mi)});   /* whole miles, like the saved readings */ if(q&&q.samWait)return Object.assign({},r,{samWait:true});}catch(e){}
-  return r;}
-const a0=r=>/^PCS has no saved odometer history/.test(r.why||'');
-const odSrc=od=>od&&od.sam?"Samsara's odometer history (PCS had no saved reading on the first or last day)":'the odometer readings PCS saved from Samsara';
-const odS=od=>od&&od.sam&&od.mi!=null?'<i class="v977-s" title="From Samsara: odometer at the start and at the end of the period. PCS had no saved reading on one of those days.">S</i>':'';
+/* 1.0.994: the odometer / Samsara miles source was removed from the Fuel window. The two empty helpers below are only
+   referenced by older, no longer used Report code that a later clean-up build removes. */
+const odSrc=()=>'', odS=()=>'';
 /* a weekly report whose fuel figures are, to the cent, the transaction totals of ANOTHER week: its dates are probably wrong */
 function periodMismatch(d){const out=[];d.plan.entries.forEach(e=>{if(!e.rowsS||e.rowsBilledC==null)return;
     [-14,-7,7,14].forEach(sh=>{const q={start:plus(e.period.start,sh),end:plus(e.period.end,sh)},L=PURCHASES.filter(x=>live(x)&&within(x,q));if(!L.length)return;
@@ -1321,9 +1296,7 @@ function relayNote(){const m=IM.relay,ns=Object.entries(m.notSettled).map(([k,v]
     (m.mismatch.length?` <span class="amber">${m.mismatch.length} transaction(s) have a total that differs from their products + fee; the difference is kept as its own line.</span>`:'')+
     (m.lineFile?' Reporting date = the transaction date on the report.':` Reporting date = Relay work date (the day at the fuel station). ${m.etShift?m.etShift+' transaction(s) fall on the next or previous day in Eastern time'+(m.etWeekShift?', '+m.etWeekShift+' of them in a different week':', none in a different week')+'; the original time stamp is kept on every line.':'The original time stamp is kept on every line.'}`)+'</p>';}
 /* State Mileage tab when there are no state records: say why, and show what PCS does have (odometer readings) */
-function stateEmpty(d){const R=d.rows.filter(r=>r.od&&r.unitLevel&&(r.od.mi!=null||r.L.length)).sort((a,b)=>a.unit.localeCompare(b.unit,undefined,{numeric:true})),ok=R.filter(r=>r.od.mi!=null);
-  return `<div class="empty" style="text-align:left"><p><b>No miles-by-state records for ${label(S.p)}.</b> The Samsara connection PCS already has reports each truck's position and odometer; it does not supply miles per state, and state miles are never worked out from fuel stops. Import a Samsara state-mileage export here, or see Limitations in the release notes.</p>`+
-    (R.length?`<p>Total miles per truck below come from the odometer readings PCS saved from Samsara (${ok.length} of ${R.length} truck(s) with both readings${ok.some(r=>r.od.sam)?', '+ok.filter(r=>r.od.sam).length+' of them read from Samsara history':''}).</p><table class="mini" id="fa9-odo"><thead><tr><th>Unit</th><th class="num">Reading before</th><th class="num">Reading at end</th><th class="num">Miles</th><th>Note</th></tr></thead><tbody>${R.map(r=>`<tr><td class="strong">${esc(r.unit)}</td><td class="num">${r.od.mi==null?'':n(r.od.from,0)}</td><td class="num">${r.od.mi==null?'':n(r.od.to,0)}</td><td class="num">${r.od.mi==null?'N/A':n(r.od.mi,0)+odS(r.od)}</td><td class="${r.od.mi==null?'amber':'mut'}">${esc(r.od.mi==null?r.od.why+(r.od.samWait?' · checking Samsara…':''):[r.od.sam?'from Samsara history':'',r.od.partial?'period not finished':''].filter(Boolean).join(' · '))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td></td><td></td><td class="num">${n(sum(ok,r=>r.od.mi),0)}</td><td></td></tr></tbody></table>`:'')+`</div>`;}
+function stateEmpty(d){return `<div class="empty" style="text-align:left"><p><b>No miles-by-state records for ${label(S.p)}.</b> State miles come only from an imported state-mileage file. They are shown on this tab and are not used for the Report miles.</p></div>`;}
 
 /* ============================ 1.0.980 ============================
    One rule: every purchase is stored once with its own date and time in US Eastern; a week is Monday–Sunday Eastern;
@@ -1356,14 +1329,14 @@ const condOf=r=>{const m=MARKS[condKey(r)];if(m&&CONDS.includes(m.c))return m.c;
 let v993t=0,v993busy=false;
 function v993freeze(){if(!PERM.write)return;clearTimeout(v993t);
   v993t=setTimeout(async()=>{try{if(v993busy||!__d||IM.busy||S.tab!=='report'||!(HOST.cloudLive&&HOST.cloudLive()))return;const R=__d.rows.filter(r=>r.key&&!MARKS[condKey(r)]);
-    if(!R.length||__d.rows.some(r=>r.od&&r.od.samWait))return;const at=nowIso(),put=R.map(r=>({id:condKey(r),v:{c:condOf(r),at,first:1}}));v993busy=true;
+    if(!R.length)return;const at=nowIso(),put=R.map(r=>({id:condKey(r),v:{c:condOf(r),at,first:1}}));v993busy=true;
     await Store.commit(put.map(x=>({s:'marks',put:x})),{action:'fuel condition saved per truck',trucks:put.length,period:S.p});put.forEach(x=>{MARKS[x.id]=x.v;});}catch(e){}v993busy=false;},4000);}
 async function setMark(id,v,log){await Store.commit([{s:'marks',put:{id,v}}],log);if(v==null)delete MARKS[id];else MARKS[id]=v;}
 
 /* ---- the yellow band: eight figures, all summed from the purchases and miles of the period ---- */
 function band(d){const z=d.dz,g=z.gK/1000,has=d.lines.length>0||d.slines.length>0;
   return {has,miles:d.mileTrucks?d.miles:null,retail:has?z.retailC:null,disc:has?z.discC:null,paid:has&&z.cnt?z.netC:null,ppg:has&&g>0?z.netC/100/g:null,gal:has&&z.gK>0?z.gK:null,dpg:has&&g>0&&z.discC!=null?z.discC/100/g:null,pct:has&&z.retailC>0&&z.discC!=null?z.discC/z.retailC*100:null};}
-const BAND=[['miles','Total mileage','',v=>miT(v),1,'Miles of every truck in the period (Samsara odometer, same Eastern dates).'],['retail','Retail price','',v=>usdC(v),-1,'Diesel price before discount, both cards.'],['disc','Discount','green',v=>usdC(v),1,'Savings from the card on diesel.'],
+const BAND=[['miles','Total mileage','',v=>miT(v),1,'Miles of every truck in the period, from the uploaded miles file.'],['retail','Retail price','',v=>usdC(v),-1,'Diesel price before discount, both cards.'],['disc','Discount','green',v=>usdC(v),1,'Savings from the card on diesel.'],
   ['paid','Discounted price','blue',v=>usdC(v),-1,'What was billed for diesel (retail − discount). DEF and fees are in the financial details.'],['ppg','Price / gal','red',v=>'$'+n(v,2),-1,'Paid ÷ gallons.'],['gal','Gallons','',v=>n(v/1000,2),0,'Diesel gallons. DEF is never counted in the gallons used for MPG.'],
   ['dpg','Discount / gal','',v=>'$'+n(v,2),1,'Discount ÷ gallons.'],['pct','Discount %','',v=>n(v,2)+'%',1,'Discount ÷ retail × 100.']];
 function bandHtml(B,Bc,cmp){return `<div class="v980-bw"><div class="v980-band" id="fa9-band">${BAND.map(([k,l,cls,f,good,tip])=>{const v=B[k],o=Bc?Bc[k]:null;let dl='';
@@ -1396,7 +1369,7 @@ function renderReport(d,c,cp,cOK){
     const out=r.mpg!=null&&(r.mpg<RULES.mpgMin||r.mpg>RULES.mpgMax), full=r.findings.map(f=>f.text).join(' · ')||r.finding, unk=new Set(drvUnknown(r.L));
     const drv=r.cond==='Inactive'&&!rowAct(r)?`<td class="v982-ina" title="${esc(r.driver)}">Inactive</td>`:`<td class="v986-dn" title="${esc(r.driver)}">${r.drivers.length?r.drivers.map(nm=>unk.has(nm)?nipD(nm,r.unit):esc(nm)).join(', '):(esc(r.driver)||(r.v&&PERM.write?`<button class="v982-adrv" data-adrv="${esc(r.unit)}" title="Choose or add the driver of this truck">+ driver</button>`:EN))}</td>`;
     return `<tr data-row="${esc(r.key)}" tabindex="0" class="${S.sel===r.key||(S.child&&S.child.type==='truck'&&S.child.key===r.key)?'f9sel':''}"><td class="strong">${r.nip?`<span class="v980-nip" data-nip="truck" data-v="${esc(r.unit)}" title="${NIPT}">${esc(r.unit)}</span>`:esc(r.unit)}</td>${drv}`+
-      `<td class="num" title="${esc(r.od?(r.od.mi!=null?'From '+odSrc(r.od)+': '+n(r.od.from,0)+' → '+n(r.od.to,0)+(r.od.partial?' · period not finished':''):r.od.why):'')}">${r.mi==null?EN:miF(r.mi)+odS(r.od)}</td><td class="num" title="${r.L.length?'Diesel '+usdC(r.costC||0)+' · DEF and other '+usdC(r.otherC||0):''}"><span class="f9lk" data-go="pur">${r.fuelC==null?EN:usdC(r.fuelC)}</span></td><td class="num">${r.gK>0?gal(r.gK):EN}</td><td class="num${!WIPD&&r.cpmF>RULES.costPerMileMax?' red':''}">${r.cpmF==null?EN:usd(r.cpmF)}</td><td class="num${WIPD?' v982-sofar':out?' v980-mpg':''}"${WIPD&&r.mpg!=null?' title="The period is not finished or its fuel is not fully imported yet, so this MPG is not final."':''}><span class="f9lk" data-go="hist">${r.mpg==null?EN:n(r.mpg,2)+(WIPD?'<small>so far</small>':'')}</span></td>`+
+      `<td class="num" title="${r.m.length?'Miles file: '+r.m.length+' day'+(r.m.length===1?'':'s'):''}">${r.mi==null?EN:miF(r.mi)}</td><td class="num" title="${r.L.length?'Diesel '+usdC(r.costC||0)+' · DEF and other '+usdC(r.otherC||0):''}"><span class="f9lk" data-go="pur">${r.fuelC==null?EN:usdC(r.fuelC)}</span></td><td class="num">${r.gK>0?gal(r.gK):EN}</td><td class="num${!WIPD&&r.cpmF>RULES.costPerMileMax?' red':''}">${r.cpmF==null?EN:usd(r.cpmF)}</td><td class="num${WIPD?' v982-sofar':out?' v980-mpg':''}"${WIPD&&r.mpg!=null?' title="The period is not finished or its fuel is not fully imported yet, so this MPG is not final."':''}><span class="f9lk" data-go="hist">${r.mpg==null?EN:n(r.mpg,2)+(WIPD?'<small>so far</small>':'')}</span></td>`+
       (cp?`<td class="num mut">${r.delta==null?EN:(r.delta>=0?'+':'−')+n(Math.abs(r.delta),2)}</td>`:'')+
       `<td class="v980-cc">${condBtn(r)}</td><td title="${esc(full)}">${full?'<span class="f9lk" data-go="inv">':''}${v7finding(r)||EN}${full?'</span>':''}</td><td class="mut" title="${esc(r.rcond)}">${esc(r.rcond)}</td><td title="${esc(r.note)}">${esc(r.note)}</td></tr>`;}).join('')||`<tr><td colspan="${cols.length}" class="empty">${d.hasData?'No trucks match.':'No purchases or mileage recorded for '+label(S.p)+'.'}</td></tr>`}</tbody></table>`;
   S._rows=rows;S._band=B;
@@ -1414,6 +1387,86 @@ function decor(){
 {const base=render;render=function(){DRVIX=null;titleTint();base();try{decor();}catch(e){console.error(e);}};}
 {const t=setInterval(titleTint,900);CLEAN.push(()=>clearInterval(t));}
 {const base=renderPurchases;renderPurchases=function(d){base({...d,lines:d.lines.concat(d.gone)});};}
+
+/* ============================ 1.0.994 ============================
+   Report miles come only from uploaded "Truck Mileage" files (a Vehicle column, one column per day, a Total column).
+   One record per truck and day, kept in one list per week ('mdy<Monday>'). A newer file replaces the figure of the same
+   truck and day (the old value stays in the record's history); figures of two files are never added together.
+   The Fuel window reads no odometer and asks Samsara nothing. State-mileage files feed the State Mileage tab only. */
+const r1=x=>Math.round(x*10)/10;
+const dayKey=x=>normUnit(x.unitRaw)+'|'+x.date;   /* one figure per vehicle number and day */
+let COVD=null;
+/* every day that has an uploaded miles figure (any truck) */
+const covDays=()=>{if(!COVD){COVD=new Set();for(const x of MILEAGE){if(x.day&&!x.void)COVD.add(x.date);}}return COVD;};
+function cov(p){const t=todayRT(),C=covDays();let mLast='',all=true,any=false;for(let d=p.start;d<=p.end;d=plus(d,1)){if(C.has(d)){mLast=d;any=true;}else all=false;}
+  let nw='';for(const x of PURCHASES){if(!x.void&&!x.live&&x.date>nw)nw=x.date;}
+  const fLast=!nw||nw<p.start?'':(nw>p.end?p.end:nw);
+  return {mAny:any,mLast,mAll:all&&p.end<t,fLast,fAll:!!nw&&nw>=p.end&&p.end<t};}
+/* a column heading that is a day: "Nov 30", "Dec 01, 2026", "30 Nov", "11/30", "2026-11-30" */
+function v994hd(s){s=String(s??'').trim();let m;
+  if((m=/^(?:[A-Za-z]{3,9},?\s+)?([A-Za-z]{3})[a-z]*\.?[ \-\/](\d{1,2})(?:,?[ \-\/](\d{4}))?$/.exec(s))){const mo=MONTHS[m[1].toLowerCase()];return mo&&+m[2]>=1&&+m[2]<=31?{mo,d:+m[2],y:m[3]?+m[3]:0}:null;}
+  if((m=/^(\d{1,2})[ \-]([A-Za-z]{3})[a-z]*(?:[ \-,]+(\d{4}))?$/.exec(s))){const mo=MONTHS[m[2].toLowerCase()];return mo&&+m[1]>=1&&+m[1]<=31?{mo,d:+m[1],y:m[3]?+m[3]:0}:null;}
+  if((m=/^(\d{4})-(\d\d)-(\d\d)(?:[ T]00:00(?::00)?)?$/.exec(s)))return {mo:+m[2],d:+m[3],y:+m[1]};
+  if((m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(s))&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31)return {mo:+m[1],d:+m[2],y:m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):0};
+  return null;}
+/* Is this a "Truck Mileage" sheet? -> {sheet,head,vcol,tcol,days:[{i,date}]} or null. Headings without a year take the
+   year in the file name, otherwise the latest year that does not put the last day in the future. */
+function milesKind(p,fileName){if(!p||!p.sheets)return null;const VC=/^(vehicle|vehicle name|truck|unit|unit number|truck number|name)$/,TC=/^(total|total miles|total mi|miles total|total distance|total distance mi)$/;
+  for(let si=0;si<Math.min(p.sheets.length,6);si++){const rows=p.sheets[si].rows;
+    for(let hi=0;hi<Math.min(rows.length,15);hi++){const c=rows[hi].c,H=c.map(normH),vcol=H.findIndex(h=>VC.test(h));if(vcol<0)continue;
+      if(H.some(h=>/^(state|st|jurisdiction|state prov|state province)$/.test(h)))continue;
+      const tcol=H.findIndex((h,i)=>i!==vcol&&TC.test(h)),D=c.map((x,i)=>({i,h:i===vcol||i===tcol?null:v994hd(x)})).filter(x=>x.h);
+      if(D.length<2&&!(D.length===1&&tcol>=0))continue;
+      const t=todayRT(),hint=(/(20\d\d)/.exec(String(fileName||''))||[])[1],last=D[D.length-1].h;let y=last.y||(hint?+hint:+t.slice(0,4));
+      const mk=(yy,h)=>yy+'-'+p2(h.mo)+'-'+p2(h.d);if(!last.y&&!hint&&mk(y,last)>plus(t,1))y--;
+      let prev=null,ok=true;for(let k=D.length-1;k>=0;k--){const h=D[k].h;if(h.y)y=h.y;else if(prev&&h.mo>prev.mo)y--;D[k].date=mk(y,h);prev=h;const dt=new Date(Date.UTC(y,h.mo-1,h.d));if(dt.getUTCDate()!==h.d)ok=false;}
+      if(!ok||new Set(D.map(x=>x.date)).size!==D.length)continue;
+      return {sheet:si,head:hi,vcol,tcol,days:D.map(x=>({i:x.i,date:x.date}))};}}
+  return null;}
+/* read the sheet: one entry per vehicle row; the fleet total row is only compared, never imported */
+function milesRead(p,K){const rows=p.sheets[K.sheet].rows.slice(K.head+1),by=new Map(),out={trucks:[],bad:[],sumBad:[],merged:0,fleet:null,rowsTotal:0,range:{start:K.days.map(d=>d.date).sort()[0],end:K.days.map(d=>d.date).sort().pop()}};
+  rows.forEach(r=>{const name=String(r.c[K.vcol]??'').replace(/\s+/g,' ').trim();if(!name)return;
+    const vals=K.days.map(d=>numOrNull(r.c[d.i])),tot=K.tcol>=0?numOrNull(r.c[K.tcol]):{v:null};
+    if(/^(fleet|grand|all|report)?\s*(sub)?\s*totals?\b/i.test(name)||/^total\b/i.test(name)){const s=vals.reduce((a,x)=>a+(x.v||0),0);out.fleet=tot.v!=null?tot.v:s;return;}
+    if(vals.some(x=>x.bad||x.v<0)){out.bad.push({line:r.n,why:'a day figure is not a number'});return;}
+    const unit=v992unit(name,'mileage'),v=vehicleByUnit(unit),key=normUnit(unit),sum=r1(vals.reduce((a,x)=>a+(x.v||0),0));
+    out.rowsTotal+=sum;if(tot.v!=null&&Math.abs(sum-tot.v)>0.05*K.days.length+0.051)out.sumBad.push({unit:v?v.unit:unit,days:sum,total:tot.v});
+    let e=by.get(key);if(e){out.merged++;e.names.push(name);}else{e={key,unit:v?v.unit:unit,unitRaw:unit,v,names:[name],mi:K.days.map(()=>null)};by.set(key,e);out.trucks.push(e);}
+    vals.forEach((x,i)=>{if(x.v!=null)e.mi[i]=r1((e.mi[i]||0)+x.v);});});
+  out.rowsTotal=r1(out.rowsTotal);return out;}
+/* save one miles file: new days are added, changed days replace the older figure (kept in hist), equal days are left alone */
+async function milesCommit(p,K,file,hash){const R=milesRead(p,K),stamp=nowIso(),id='B'+Date.now().toString(36)+Math.floor(Math.random()*1e4),have=new Map();
+  MILEAGE.forEach(x=>{if(x.day&&!x.void){const k=dayKey(x),o=have.get(k);if(!o||String(x.at)>String(o.at))have.set(k,x);}});
+  const puts=[];let neu=0,upd=0,same=0,total=0;const unm=new Set();
+  R.trucks.forEach(e=>{if(!e.v&&!MARKS['X|'+normUnit(e.unitRaw)])unm.add(normUnit(e.unitRaw));
+    K.days.forEach((d,i)=>{const mi=e.mi[i];if(mi==null)return;total+=mi;const old=have.get(e.key+'|'+d.date);
+      if(old&&old.miles===mi){same++;return;}
+      const rec={id:old?old.id:'MD|'+e.key+'|'+d.date,day:1,date:d.date,unitRaw:e.unitRaw,vehicleId:e.v?e.v.id:null,miles:mi,name:e.names.join(' + '),provider:'Truck mileage file',batch:id,batchName:file.name,by:S.demoBy,at:stamp};
+      if(old){rec.hist=(old.hist||[]).concat({miles:old.miles,batch:old.batch,batchName:old.batchName||'',by:old.by||'',at:old.at||''});upd++;}else neu++;
+      puts.push(rec);});});
+  const warn=[];if(R.sumBad.length)warn.push(R.sumBad.length+' truck'+(R.sumBad.length===1?'':'s')+': the day columns do not add up to Total miles ('+R.sumBad.slice(0,6).map(x=>x.unit).join(', ')+(R.sumBad.length>6?'…':'')+')');
+  if(R.fleet!=null&&R.fleet-R.rowsTotal>0.5)warn.push('file total is '+n(r1(R.fleet-R.rowsTotal),1)+' higher than its rows');
+  if(R.merged)warn.push(R.merged+' row'+(R.merged===1?'':'s')+' in the file repeat a vehicle that is already in the file – added together');
+  if(R.bad.length)warn.push(R.bad.length+' row'+(R.bad.length===1?'':'s')+' could not be read');
+  const info={file:file.name,trucks:R.trucks.length,range:R.range,total:r1(total),neu,upd,same,unm:[...unm],warn,batch:null};
+  if(!puts.length)return info;
+  const batch={id,name:file.name,size:file.size||0,sha256:hash||'',blob:null,source:'Samsara',kind:'miles',mapping:null,range:R.range,counts:{new:puts.length,trucks:R.trucks.length,added:neu,updated:upd,same,unmatched:unm.size},totals:{miles:r1(total)},warn,review:R.bad.slice(0,200),by:S.demoBy,at:stamp};
+  await Store.commit([...puts.map(r=>({s:'miles',put:r})),{s:'batches',put:batch}],{action:'miles import',batch:id,file:file.name,trucks:R.trucks.length,days:K.days.length,added:neu,updated:upd,total:r1(total)});
+  puts.forEach(r=>{const i=MILEAGE.findIndex(x=>x.id===r.id);if(i>=0)MILEAGE.splice(i,1);MILEAGE.push(r);});BATCHES.push(batch);COVD=null;info.batch=id;return info;}
+/* the message after a miles file: a small card with Undo */
+function milesToast(M,T,ids){ROOT.querySelectorAll(':scope>.v982-toast').forEach(x=>x.remove());const el=document.createElement('div');el.className='v982-toast v994-toast';el.setAttribute('role','status');
+  const tr=M.reduce((a,x)=>a+x.trucks,0),tot=M.reduce((a,x)=>a+x.total,0),s=M.map(x=>x.range.start).sort()[0],e=M.map(x=>x.range.end).sort().pop(),neu=M.reduce((a,x)=>a+x.neu,0),upd=M.reduce((a,x)=>a+x.upd,0),unm=new Set(M.flatMap(x=>x.unm)).size,any=neu+upd>0;
+  const L=[];if(unm)L.push(unm+' truck'+(unm===1?'':'s')+' not in PCS');if(upd)L.push(n(upd)+' day'+(upd===1?'':'s')+' updated');M.forEach(x=>x.warn.forEach(w=>L.push(w)));
+  if(T.files)L.push(n(T.neu)+' purchase'+(T.neu===1?'':'s')+' imported'+(T.ex?' · '+n(T.ex)+' already imported':''));T.err.forEach(x=>L.push(x));
+  el.innerHTML=`${ico('check')}<div class="tx"><b>${any?'Miles imported':'Nothing new — these miles were already imported'}</b><span class="ln">${n(tr)} truck${tr===1?'':'s'} · ${esc(md(s)+' – '+md(e))} · ${n(tot,0)} mi</span>${L.map(x=>`<span class="wn">${esc(x)}</span>`).join('')}${ids.length&&PERM.write?'<button data-u>Undo</button>':''}</div><button data-x aria-label="Close">×</button>`;
+  ROOT.appendChild(el);const t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},L.length?20000:10000);
+  el.addEventListener('click',async ev=>{if(ev.target.closest('[data-x]')){clearTimeout(t);el.remove();}else if(ev.target.closest('[data-u]')){clearTimeout(t);el.remove();try{for(const id of ids.slice().reverse())await undoBatch(id,'Undo import');S.imp=null;render();toast('Import undone',null,5000);}catch(err){HOST.notice(err.message||String(err));}}});}
+/* choose a miles file from the "No miles file" chip */
+function milesPick(){if(!PERM.write){HOST.notice('View only: importing is not available to your account.');return;}const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.xlsx,.xlsm,.csv';i.style.display='none';
+  i.addEventListener('change',()=>{const f=[...i.files];i.remove();if(f.length)autoImport(f);});ROOT.appendChild(i);i.click();}
+/* trucks in a miles file that are not in the truck list, for Needs review */
+function milesUnmatched(){const U={};for(const x of MILEAGE){if(!x.day||x.void||x.vehicleId)continue;const u=normUnit(x.unitRaw);if(!u||MARKS['X|'+u])continue;(U[u]=U[u]||[]).push(x);}return U;}
+const milesFacts=M=>{const ds=[...new Set(M.map(x=>x.date))].sort();return ds.length+' day'+(ds.length===1?'':'s')+' of miles · '+n(r1(sum(M,x=>x.miles)),1)+' mi not counted yet · '+(ds.length<=1?md(ds[0]):md(ds[0])+' – '+md(ds[ds.length-1]));};
 
 /* ---- automatic import: recognised files are saved at once, with one result line ---- */
 /* a driver's fuel card / Relay id is never kept in full: a short one-way code plus the last four digits identifies it */
@@ -1454,12 +1507,12 @@ function relayPdfRead(rows){
 const txnCount=a=>new Set(a.map(o=>o.rec?(o.rec.ptxn||o.rec.ts+'|'+(o.rec.card||o.rec.unitRaw)):'row'+o.n)).size;
 async function autoImport(files){
   if(!PERM.write){HOST.notice('View only: you can look at Fuel, but importing is not available to your account.');return;}
-  if(IM.busy)return;const list=[...files],B0=new Set(BATCHES.map(b=>b.id)),T={neu:0,ex:0,review:[],unk:[],err:[],pend:0,files:0},keep={p:{...S.p},mode:S.mode},unkUnits=new Set();
+  if(IM.busy)return;const list=[...files],B0=new Set(BATCHES.map(b=>b.id)),T={neu:0,ex:0,review:[],unk:[],err:[],pend:0,files:0,mi:[]},keep={p:{...S.p},mode:S.mode},unkUnits=new Set();
   for(const f of list){resetIM('file');IM.range={...S.p};IM.busy=true;let ok=false;
     try{const buf=await f.arrayBuffer(),name=f.name.toLowerCase();IM.file=f;IM.hash=await sha256(buf);
       if(name.endsWith('.pdf')){const {lines}=await pdfLines(buf),rows=relayPdfRows(lines);if(rows){relayPdfRead(rows);ok=true;}}
-      else if(/\.xls[xm]$/.test(name)){const p=await readXLSX(buf),rk=relayKind(p);if(rk==='txn'||rk==='lines'){IM.parsed=p;relayRead(p,rk);ok=true;}}
-      else if(!name.endsWith('.xls')){const p=parseCSV(new TextDecoder().decode(buf));if(p.unterminated)throw new Error('the file has an unclosed quotation mark');const rk=relayKind(p);if(rk==='txn'||rk==='lines'){IM.parsed=p;relayRead(p,rk);ok=true;}}
+      else if(/\.xls[xm]$/.test(name)){const p=await readXLSX(buf),rk=relayKind(p);let mk;if(rk==='txn'||rk==='lines'){IM.parsed=p;relayRead(p,rk);ok=true;}else if((mk=milesKind(p,f.name))){T.mi.push(await milesCommit(p,mk,f,IM.hash));IM.busy=false;continue;}}
+      else if(!name.endsWith('.xls')){const p=parseCSV(new TextDecoder().decode(buf));if(p.unterminated)throw new Error('the file has an unclosed quotation mark');const rk=relayKind(p);let mk;if(rk==='txn'||rk==='lines'){IM.parsed=p;relayRead(p,rk);ok=true;}else if((mk=milesKind(p,f.name))){T.mi.push(await milesCommit(p,mk,f,IM.hash));IM.busy=false;continue;}}
       if(!ok){T.unk.push(f);IM.busy=false;continue;}
       const R=IM.res,m=IM.relay,isCsv=!m.pdf;T.files++;
       T.neu+=txnCount(R.ok);T.ex+=txnCount(R.rows.filter(o=>o.state==='existing'&&o.rec));if(m.pdf)T.ex+=m.csvHas;
@@ -1478,8 +1531,8 @@ async function autoImport(files){
   [...unkUnits].filter(u=>!MARKS['X|'+u]).forEach(u=>T.review.push({unit:u,what:'Truck '+u+' is not in the truck list (imported, shown underlined)'}));
   T.unk.forEach(f=>T.err.push(f.name+': this file was not recognised as a fuel card export. Nothing was imported from it.'));
   T.err.forEach(e=>T.review.push({what:e}));
-  S.imp={text:(T.files?n(T.neu)+' new · '+n(T.ex)+' already imported · '+n(T.review.length)+' need review':'Nothing imported')+(T.err.length?' — '+T.err[0]:''),review:T.review,note:T.pend?T.pend+' not settled yet (left out)':'',at:nowIso()};
-  render();importToast(T,BATCHES.filter(b=>!B0.has(b.id)&&!b.undone).map(b=>b.id));
+  S.imp={text:(T.files?n(T.neu)+' new · '+n(T.ex)+' already imported · '+n(T.review.length)+' need review':(T.mi.length?'Miles file read':'Nothing imported'))+(T.err.length?' — '+T.err[0]:''),review:T.review,note:T.pend?T.pend+' not settled yet (left out)':'',at:nowIso()};
+  render();{const ids=BATCHES.filter(b=>!B0.has(b.id)&&!b.undone).map(b=>b.id);if(T.mi.length)milesToast(T.mi,T,ids);else importToast(T,ids);}
 }
 function reviewDialog(){const d=__d,R=(S.imp&&S.imp.review)||[],units=[...new Set(PURCHASES.filter(x=>live(x)&&!x.vehicleId&&!notOurs(x)&&normUnit(x.unitRaw)).map(x=>normUnit(x.unitRaw)))].sort();
   const bl=BATCHES.filter(b=>!b.undone&&b.review&&b.review.length).slice(-5).flatMap(b=>b.review.map(r=>({file:b.name,what:'Row '+r.line+' could not be read: '+r.why})));
@@ -1491,7 +1544,7 @@ function reviewDialog(){const d=__d,R=(S.imp&&S.imp.review)||[],units=[...new Se
 /* ---- not in PCS: quick add (the app's own quick-add cards) and "Not my truck" ---- */
 function truckFix(unit){const X=X980();if(!X||!X.canTruck()){HOST.notice('Truck '+unit+' is not in the truck list. Adding trucks is not available to your account.');return;}
   const L=PURCHASES.filter(x=>live(x)&&!x.vehicleId&&normUnit(x.unitRaw)===unit).sort((a,b)=>a.ts<b.ts?-1:1),cnt={};L.forEach(x=>{if(x.driver)cnt[x.driver]=(cnt[x.driver]||0)+1;});
-  const driver=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'',sam=!!(odoIndex().by['U:'+unit]||[]).length;
+  const driver=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'',sam=false;
   X.addTruck({unit,driver,seen:L.length+' purchase line'+(L.length===1?'':'s')+(L.length?', first on '+md(L[0].date):''),sam,trucks:VEHICLES.map(v=>v.unit).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))},async res=>{
     try{if(res.map){await setMark('A|'+unit,{to:String(res.map),by:S.demoBy,at:nowIso()},{action:'fuel unit mapped',from:unit,to:String(res.map),lines:L.length});}
       else if(res.notOurs){await setMark('X|'+unit,{by:S.demoBy,at:nowIso()},{action:'fuel unit marked not ours',unit,lines:L.length});}
@@ -1663,8 +1716,8 @@ Object.assign(IC,{truck:'<path d="M3 7h10v9H3z"/><path d="M13 10h4l3 3v3h-7z"/><
   gauge:'<path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 14l3.5-4.5"/><circle cx="12" cy="14.5" r="1.2"/>',check:'<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.6 2.6 4.8-5.4"/>',
   tick:'<path d="M5.5 12.5l4.2 4.2 8.8-9.4"/>',bulb:'<path d="M9 17h6"/><path d="M10 20h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.5.4.8 1 .8 1.6h5c0-.6.3-1.2.8-1.6A5.5 5.5 0 0 0 12 3.5z"/>',chevr:'<path d="M9.5 6.5L15 12l-5.5 5.5"/>'});
 
-/* a period is "in progress" until it has ended AND fuel has been imported up to its last day */
-function wip(p){if(p.end>=todayRT())return true;let nw='';for(const x of PURCHASES){if(!x.void&&!x.live&&x.date>nw)nw=x.date;}return !!nw&&nw<p.end;}
+/* a period is "in progress" until it has ended AND both the miles file and the fuel cover every day of it */
+function wip(p){const c=cov(p);return !(c.mAll&&c.fAll);}
 
 /* ---- small pop-up lists (condition, pick a truck, pick a driver): they live inside the window they belong to ---- */
 let POP=null;
@@ -1723,7 +1776,8 @@ function reviewItems(){const out=[],U={},Dn={},known=new Map(),kn=nm=>{if(!known
   for(const x of PURCHASES){if(x.void||notOurs(x))continue;
     if(!x.vehicleId){const u=normUnit(x.unitRaw);if(u)(U[u]=U[u]||[]).push(x);}
     if(x.driver&&!(x.drvId&&RDRV[x.drvId]&&RDRV[x.drvId].pcs)&&!kn(x.driver)){const k=nameKey(x.driver);if(k)(Dn[k]=Dn[k]||{name:x.driver,L:[]}).L.push(x);}}
-  Object.keys(U).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(u=>out.push({t:'truck',id:'T|'+u,unit:u,L:U[u]}));
+  const MU=milesUnmatched();Object.keys(MU).forEach(u=>{U[u]=U[u]||[];});
+  Object.keys(U).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(u=>out.push({t:'truck',id:'T|'+u,unit:u,L:U[u],M:MU[u]||[]}));
   Object.keys(Dn).sort().forEach(k=>out.push({t:'driver',id:'D|'+k,k,name:Dn[k].name,L:Dn[k].L}));
   const seen=new Set();
   BATCHES.filter(b=>!b.undone&&b.review&&b.review.length).forEach(b=>b.review.forEach(r=>{seen.add(b.name+'|'+r.line);const id='S|'+b.id+'|'+r.line;if(!MARKS[id])out.push({t:'line',id,file:b.name||'',line:r.line,why:r.why});}));
@@ -1748,7 +1802,7 @@ const topOf=(L,f)=>{const c={};L.forEach(x=>{const v=f(x);if(v)c[v]=(c[v]||0)+1;
 function drawReview(g){RV.g=g;g.classList.add('v982-rvw');const items=reviewItems(),ro=PERM.write?'':'disabled',X=X980(),canT=!!(X&&X.canTruck()),canD=!!(X&&X.canDriver());RV.items=items;
   const free=items.filter(i=>i.t==='truck'&&!(i.hint=truckHint(i)));
   const rows=items.map(it=>{let ic,tone,h,sm,hint='',acts='';
-    if(it.t==='truck'){ic='truck';tone='w';h=`Truck ${esc(it.unit)} isn't in your truck list`;const dn=topOf(it.L,x=>x.driver);sm=facts(it.L,dn?'driver '+esc(tcase(dn)):'');const H=it.hint;
+    if(it.t==='truck'){ic='truck';tone='w';h=`Truck ${esc(it.unit)} isn't in your truck list`;const dn=topOf(it.L,x=>x.driver);sm=[it.L.length?facts(it.L,dn?'driver '+esc(tcase(dn)):''):'',it.M&&it.M.length?milesFacts(it.M):''].filter(Boolean).join(' · ');const H=it.hint;
       if(H)hint=`<span class="hint">${ico('bulb')}Looks like ${esc(H.unit)} (${esc(H.why)})</span>`;
       acts=(H?`<button class="primary" data-a="use" data-v="${esc(H.unit)}" ${ro}>Use ${esc(H.unit)}</button>`:'')+`<button class="${H?'':'primary'}" data-a="add" ${canT&&PERM.write?'':'disabled'}>Add as new truck</button><button data-a="pick" ${ro}>Pick truck…</button><button data-a="notours" ${ro}>Not ours</button>`;}
     else if(it.t==='driver'){ic='person';tone='b';h=`Driver ${esc(tcase(it.name))} isn't in HR`;const us=[...new Set(it.L.map(x=>normUnit(x.unitRaw)).filter(Boolean))];sm=facts(it.L,us.length?'truck '+esc(us.slice(0,3).join(', '))+(us.length>3?'…':''):'');const H=it.hint=driverHint(it);
@@ -1759,7 +1813,7 @@ function drawReview(g){RV.g=g;g.classList.add('v982-rvw');const items=reviewItem
     return `<div class="rv" data-id="${esc(it.id)}"><i class="ic ${tone}">${ico(ic)}</i><div class="tx"><b>${h}</b><small>${sm}</small>${hint}<div class="acts">${acts}</div></div></div>`;}).join('');
   const sc=g.querySelector('.rl'),top=sc?sc.scrollTop:0;
   g.innerHTML=`<div class="rl">${free.length>1&&canT&&PERM.write?`<div class="bulk"><span>${free.length} truck numbers have no close match in your truck list.</span><button data-a="addall">Add all ${free.length} as new trucks</button></div>`:''}${rows||`<div class="none">${ico('check')}<b>Nothing to review</b></div>`}</div>`+
-    `<div class="ft">${items.length?'These purchases are already counted in the totals. Resolving one puts it on the right truck or driver. Lines that could not be read are not in the totals.':'Every imported purchase is matched to a truck and a driver.'}</div>`;
+    `<div class="ft">${items.length?'These purchases are already counted in the totals. Resolving one puts it on the right truck or driver. Lines that could not be read are not in the totals. Miles of a truck that is not in the truck list are not counted until it is matched.':'Every imported purchase is matched to a truck and a driver.'}</div>`;
   if(top)g.querySelector('.rl').scrollTop=top;
   if(!g._b){g._b=1;g.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const row=b.closest('.rv'),it=row&&(RV.items||[]).find(i=>i.id===row.dataset.id);reviewAct(b.dataset.a,it,b);});}}
 async function markDo(id,v,log,msg){try{await setMark(id,v,log);}catch(e){HOST.notice(e.message||String(e));return;}loadAll();render();undoToast(msg,id);}
@@ -1767,8 +1821,8 @@ function reviewAct(a,it,btn){const by={by:S.demoBy,at:nowIso()};
   if(a==='addall'){const L=(RV.items||[]).filter(i=>i.t==='truck'&&!i.hint).map(i=>i.unit);HOST.ask('Add '+L.length+' trucks to the Truck list as active company trucks?\n'+L.join(', ')).then(ok=>{if(!ok)return;const r=X982().addTrucks(L.map(u=>({unit:u})));if(r===null){HOST.notice('The trucks could not be saved.');return;}loadAll();render();toast(r.length+' truck'+(r.length===1?'':'s')+' added to the Truck list',null,8000,RV.g);});return;}
   if(!it)return;
   if(it.t==='truck'){const u=it.unit,n_=it.L.length;
-    if(a==='use')return markDo('A|'+u,{to:String(btn.dataset.v),...by},{action:'fuel unit mapped',from:u,to:String(btn.dataset.v),lines:n_},'Purchases moved to truck '+btn.dataset.v);
-    if(a==='pick')return pickList(btn,VEHICLES.map(v=>v.unit).sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})),{ph:'Search truck…'},v=>{if(v)markDo('A|'+u,{to:String(v),...by},{action:'fuel unit mapped',from:u,to:String(v),lines:n_},'Purchases moved to truck '+v);});
+    if(a==='use')return markDo('A|'+u,{to:String(btn.dataset.v),...by},{action:'fuel unit mapped',from:u,to:String(btn.dataset.v),lines:n_},(it.L.length?'Purchases':'Miles')+' moved to truck '+btn.dataset.v);
+    if(a==='pick')return pickList(btn,VEHICLES.map(v=>v.unit).sort((x,y)=>x.localeCompare(y,undefined,{numeric:true})),{ph:'Search truck…'},v=>{if(v)markDo('A|'+u,{to:String(v),...by},{action:'fuel unit mapped',from:u,to:String(v),lines:n_},(it.L.length?'Purchases':'Miles')+' moved to truck '+v);});
     if(a==='notours')return markDo('X|'+u,by,{action:'fuel unit marked not ours',unit:u,lines:n_},'Truck '+u+' marked not ours');
     if(a==='add')return truckFix(u);}
   if(it.t==='driver'){const k=it.k,nm=tcase(it.name);
@@ -1782,14 +1836,17 @@ function openReview(){const X=X982();if(!X){return;}X.win('fuelreview','Needs re
 
 /* ---- one slim chip row under the yellow band ---- */
 function chipsHtml(d){const c=[];
-  if(d.lines.length&&wip(S.p))c.push(`<span class="v982-chip b" id="fa9-wip" title="Miles are up to date, but fuel is only imported up to this time. MPG and cost-per-mile limits apply once the ${S.mode==='week'?'week':'period'} has ended and its fuel is imported.">${ico('clock')}${S.mode==='week'?'Week':'Period'} in progress · fuel up to ${esc(tsNice(lastIn(d)))}</span>`);
+  const CV=cov(S.p),PW=S.mode==='week'?'week':S.mode==='month'?'month':'period',dn=x=>dow(x)+' '+md(x);
+  if(CV.mAny)c.push(`<span class="v982-chip ok" id="fa9-covM" title="${CV.mAll?'The miles file covers every day of this '+PW+'.':'Miles are uploaded up to this day. MPG and cost-per-mile checks start when miles and fuel cover the whole '+PW+'.'}">${ico('road')}Miles through ${esc(dn(CV.mLast))}</span>`);
+  else c.push(`<button class="v982-chip a" id="fa9-noMiles" title="Drop the Samsara Truck Mileage file on this window, or click here to choose it.">${ico('warn')}No miles file for this ${PW} · Upload</button>`);
+  if(CV.fLast)c.push(`<span class="v982-chip ok" id="fa9-covF" title="${CV.fAll?'Fuel is imported for every day of this '+PW+'.':'Fuel is imported up to this day.'}">${ico('pump')}Fuel through ${esc(dn(CV.fLast))}</span>`);
   periodMismatch(d).forEach(m=>c.push(`<span class="v982-chip r" title="Weekly report dated ${esc(fmtP(m.summary))} has the fuel totals of ${esc(fmtP(m.matches))}.">${ico('warn')}Weekly report dates look wrong</span>`));
   const nr=reviewItems().length;if(nr)c.push(`<button class="v982-chip a" id="fa9-revChip" title="Open Needs review">${ico('warn')}${nr} need review${ico('chevr')}</button>`);
-  if(d.odoNA.length){const why=[...new Set(d.odoNA.map(r=>r.od.why))];c.push(`<button class="v982-chip g${S.only?' on':''}" id="fa9-nmChip" title="${esc(why.join('\n'))}\n\n${esc(d.odoNA.map(r=>r.unit).join(', '))}\n${S.only?'Click to show all trucks again.':'Click to show only these trucks.'}">${ico('road')}${d.odoNA.length} truck${d.odoNA.length>1?'s':''} fuelled, no miles${ico('chevr')}</button>`);}
+  if(d.odoNA.length){const why=['These trucks bought fuel but have no miles in the uploaded miles file for this period.'];c.push(`<button class="v982-chip g${S.only?' on':''}" id="fa9-nmChip" title="${esc(why.join('\n'))}\n\n${esc(d.odoNA.map(r=>r.unit).join(', '))}\n${S.only?'Click to show all trucks again.':'Click to show only these trucks.'}">${ico('road')}${d.odoNA.length} truck${d.odoNA.length>1?'s':''} fuelled, no miles${ico('chevr')}</button>`);}
   else if(S.only)S.only=null;
   if(d.flaggedLines.length)c.push(`<button class="v982-chip g" id="fa9-reviewBtn" title="These purchases stay in every total until someone verifies or corrects them.">${ico('rcpt')}${d.flaggedLines.length} purchase${d.flaggedLines.length>1?'s':''} to verify${ico('chevr')}</button>`);
   if(d.gone.length)c.push(`<span class="v982-chip g" title="Marked “not ours”. They stay visible in Purchases and are left out of every total.">${d.gone.length} line${d.gone.length>1?'s':''} marked not ours · ${usdC(sum(d.gone,x=>x.netC))} left out</span>`);
-  return c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'';}
+  return (c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'')+(CV.mAny?'':`<div class="v994-note" id="fa9-noMilesNote">Miles, $/mi and MPG show “–” until the file is uploaded.</div>`);}
 
 /* ---- truck detail: a normal window ---- */
 const UW={key:null,tab:'ov',sel:null,note:null,dirty:false,saved:0,err:''};
@@ -1814,7 +1871,7 @@ function drawUnit(g){g.classList.add('v982-uw');const d=__d,r=d&&d.rows.find(r=>
   const who=r.unitLevel?[(r.driver?esc(tcase(r.driver.split(',')[0])):'No driver'),r.v?(r.v.active?'':'marked inactive'):'not in the truck list'].filter(Boolean).join(' · '):'purchases without a truck number';
   const tile=(ic,tone,lab,val,tip)=>`<div class="tl" ${tip?`title="${esc(tip)}"`:''}><i class="ic ${tone}">${ico(ic)}</i><span><small>${lab}</small><b>${val}</b></span></div>`;
   const fuelC=(r.costC==null&&!r.L.length)?null:(r.costC||0)+(r.otherC||0),cpm=ratio(fuelC==null?null:fuelC/100,r.mi);
-  const tiles=tile('road','b','Miles'+(r.od&&r.od.mi!=null?' · Samsara':''),r.mi==null?dash:miT(r.mi),r.od?(r.od.mi!=null?'Odometer '+n(r.od.from,0)+' → '+n(r.od.to,0):r.od.why):'')+
+  const tiles=tile('road','b','Miles',r.mi==null?dash:miT(r.mi),r.m.length?'From the miles file · '+r.m.length+' day'+(r.m.length===1?'':'s'):'No miles uploaded for this period')+
     tile('pump','n','Gallons',r.gK>0?galT(r.gK):dash,'Diesel gallons')+tile('coin','g','Fuel cost',fuelC==null?dash:usdC(fuelC),r.L.length?'Diesel '+ct(r.costC||0)+' · DEF and other '+ct(r.otherC||0):'')+
     tile('gauge','p','MPG',r.mpg==null?dash:(W?`<span class="mut">${n(r.mpg,2)} so far</span>`:n(r.mpg,2)),cpm==null?'':'$/mi '+ct(Math.round(cpm*100)));
   let body='',foot='';
@@ -1872,6 +1929,7 @@ ROOT.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('bu
       const set=nm=>{if(!nm)return;if(!X982().setTruckDriver(unit,nm)){HOST.notice('The driver could not be saved on truck '+unit+'.');return;}loadAll();render();toast(tcase(nm)+' is now the driver of truck '+unit);};
       if(v)set(v);else{const X=X980();if(X&&X.canDriver())X.addDriver('',unit,nm=>{DRVIX=null;set(nm);});else HOST.notice('Adding drivers is not available to your account.');}});return;}
   if(id==='revChip'){e.stopPropagation();openReview();return;}
+  if(id==='noMiles'){e.stopPropagation();milesPick();return;}
   if(id==='nmChip'){e.stopPropagation();S.only=S.only?null:{p:S.p.start+S.p.end,keys:new Set(__d.odoNA.map(r=>r.key))};render();return;}
 },true);
 
@@ -1995,7 +2053,7 @@ function escStep(){        /* one Esc = one step back; returns true when somethi
   if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={RDRV,odoMiles,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={RDRV,cov,covDays,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
 if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
