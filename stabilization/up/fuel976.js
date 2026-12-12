@@ -1348,8 +1348,16 @@ const nipD=(nm,unit)=>!nm?EN:drvKnown(nm)?esc(nm):`<span class="v980-nip" data-n
 const CONDS=['Normal','Need to check','Inactive'], CCLS={'Normal':'c-ok','Need to check':'c-chk','Inactive':'c-in'};
 const rowAct=r=>r.L.length>0||r.m.length>0||r.S.length>0||r.mi>0;
 const condAuto=r=>(!r.v&&r.unitLevel&&r.L.length)?'Need to check':!rowAct(r)?((r.v&&!r.v.active)?'Inactive':'Normal'):(r.status==='OK'||r.status==='Explained'||r.status==='No data')?'Normal':'Need to check';
-const condKey=r=>'K|'+explKey(r.key,S.p);
-const condOf=r=>{const m=MARKS[condKey(r)];return m&&CONDS.includes(m.c)?m.c:condAuto(r);};
+/* 1.0.993: the Condition is a saved value of the truck (the same in every period). Imports never change it; only a person does.
+   A truck that has no saved value yet shows what the earlier rule gave and gets exactly that saved once. */
+const condKeyOld=r=>'K|'+explKey(r.key,S.p);
+const condKey=r=>'KT|'+r.key;
+const condOf=r=>{const m=MARKS[condKey(r)];if(m&&CONDS.includes(m.c))return m.c;const o=MARKS[condKeyOld(r)];return o&&CONDS.includes(o.c)?o.c:condAuto(r);};
+let v993t=0,v993busy=false;
+function v993freeze(){if(!PERM.write)return;clearTimeout(v993t);
+  v993t=setTimeout(async()=>{try{if(v993busy||!__d||IM.busy||S.tab!=='report'||!(HOST.cloudLive&&HOST.cloudLive()))return;const R=__d.rows.filter(r=>r.key&&!MARKS[condKey(r)]);
+    if(!R.length||__d.rows.some(r=>r.od&&r.od.samWait))return;const at=nowIso(),put=R.map(r=>({id:condKey(r),v:{c:condOf(r),at,first:1}}));v993busy=true;
+    await Store.commit(put.map(x=>({s:'marks',put:x})),{action:'fuel condition saved per truck',trucks:put.length,period:S.p});put.forEach(x=>{MARKS[x.id]=x.v;});}catch(e){}v993busy=false;},4000);}
 async function setMark(id,v,log){await Store.commit([{s:'marks',put:{id,v}}],log);if(v==null)delete MARKS[id];else MARKS[id]=v;}
 
 /* ---- the yellow band: eight figures, all summed from the purchases and miles of the period ---- */
@@ -1374,8 +1382,9 @@ function renderReport(d,c,cp,cOK){
   h+=chipsHtml(d);
   $('top').innerHTML=h; $('filters').innerHTML='';
   const prev=new Map(cOK?c.rows.map(r=>[r.key,r]):[]);
-  d.rows.forEach(r=>{const o=prev.get(r.key);r.delta=(r.mpg!=null&&o&&o.mpg!=null)?r.mpg-o.mpg:null;r.cond=condOf(r);r.manual=!!MARKS[condKey(r)];r.priority=CONDS.indexOf(r.cond)===1?0:CONDS.indexOf(r.cond)===0?1:2;
+  d.rows.forEach(r=>{const o=prev.get(r.key);r.delta=(r.mpg!=null&&o&&o.mpg!=null)?r.mpg-o.mpg:null;r.cond=condOf(r);r.manual=!!(MARKS[condKey(r)]&&MARKS[condKey(r)].by);r.priority=CONDS.indexOf(r.cond)===1?0:CONDS.indexOf(r.cond)===0?1:2;
     r.nip=!r.v&&r.unitLevel&&r.L.length>0;r.fuelC=(r.costC==null&&!r.L.length)?null:(r.costC||0)+(r.otherC||0);r.cpmF=ratio(r.fuelC==null?null:r.fuelC/100,r.mi);r.gSort=r.gK>0?r.gK:null;});
+  v993freeze();
   const WIPD=wip(S.p);if(S.only&&S.only.p!==S.p.start+S.p.end)S.only=null;
   const rows=d.rows.filter(r=>(r.unit+' '+r.driver).toLowerCase().includes(S.q)&&v7match(r)&&(!S.only||S.only.keys.has(r.key))).sort((a,b)=>{
     const k=S.sort; if(k==='priority') return (a.priority-b.priority)*S.dir||a.unit.localeCompare(b.unit,undefined,{numeric:true});
@@ -1675,16 +1684,16 @@ function pickList(anchor,items,o,cb){const el=popAt(anchor,`<input type="search"
   el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;const v=b.dataset.o;closePop();cb(v==='\u0001'?null:v);});setTimeout(()=>inp.focus(),0);}
 
 /* ---- condition: dot + coloured text; its own list with "Reset to automatic" ---- */
-function condBtn(r){return `<button class="v982-cd ${CCLS[r.cond]}" data-cond="${esc(r.key)}" aria-haspopup="listbox" aria-label="Condition: ${r.cond}" title="${r.manual?'Chosen by hand':'Picked automatically'}" ${PERM.write?'':'disabled'}><i class="dot"></i><span>${r.cond}</span>${ico('chev')}</button>`;}
-async function pickCond(key,c){const r=__d&&__d.rows.find(r=>r.key===key);if(!r)return;const auto=condAuto(r);
-  try{await setMark(condKey(r),(c==null||c===auto)?null:{c,by:S.demoBy,at:nowIso()},{action:'fuel condition',unit:r.unit,period:S.p,condition:c||auto,automatic:auto});}catch(err){HOST.notice(err.message||String(err));}
+function condBtn(r){return `<button class="v982-cd ${CCLS[r.cond]}" data-cond="${esc(r.key)}" aria-haspopup="listbox" aria-label="Condition: ${r.cond}" title="${r.manual?'Set by hand':'Saved for this truck'} – changes only when you change it" ${PERM.write?'':'disabled'}><i class="dot"></i><span>${r.cond}</span>${ico('chev')}</button>`;}
+async function pickCond(key,c){const r=__d&&__d.rows.find(r=>r.key===key);if(!r||!c||r.cond===c)return;
+  try{await setMark(condKey(r),{c,by:S.demoBy,at:nowIso()},{action:'fuel condition',unit:r.unit,condition:c,was:r.cond});}catch(err){HOST.notice(err.message||String(err));}
   render();const b=[...ROOT.querySelectorAll('.v982-cd')].find(b=>b.dataset.cond===key);if(b)b.focus();}
 /* 1.0.990: with several rows selected, a choice made on one of them applies to all the selected rows */
 function condSel(btn){const tr=btn.closest('tr[data-row]');if(!tr||!tr.classList.contains('v114-ms'))return null;
   const ks=[...tr.parentNode.querySelectorAll('tr.v114-ms[data-row]')].map(t=>t.dataset.row),rs=ks.map(k=>__d&&__d.rows.find(r=>r.key===k)).filter(Boolean);return rs.length>1?rs:null;}
-async function pickConds(rs,c,focusKey){const at=nowIso(),ch=[];
-  rs.forEach(r=>{const auto=condAuto(r),id=condKey(r),prev=MARKS[id]||null,v=(c==null||c===auto)?null:{c,by:S.demoBy,at};
-    if((prev?prev.c:null)===(v?v.c:null))return;ch.push({id,prev,v,unit:String(r.unit)});});
+async function pickConds(rs,c,focusKey){if(!c)return;const at=nowIso(),ch=[];
+  rs.forEach(r=>{const id=condKey(r),prev=MARKS[id]||{c:r.cond,at,first:1},v={c,by:S.demoBy,at};
+    if(r.cond===c)return;ch.push({id,prev,v,unit:String(r.unit)});});
   if(!ch.length){toast('Nothing to change – the selected trucks already have that condition',null,4000);return;}
   const put=k=>ch.map(x=>({s:'marks',put:{id:x.id,v:x[k]}})),set=k=>ch.forEach(x=>{if(x[k]==null)delete MARKS[x.id];else MARKS[x.id]=x[k];});
   try{await Store.commit(put('v'),{action:'fuel condition (several trucks)',units:ch.map(x=>x.unit),trucks:ch.length,period:S.p,condition:c||'automatic'});}catch(err){HOST.notice(err.message||String(err));return;}
@@ -1692,7 +1701,7 @@ async function pickConds(rs,c,focusKey){const at=nowIso(),ch=[];
   toast(n(rs.length)+' selected trucks '+(c?'are now '+c:'reset to automatic'),async()=>{try{await Store.commit(put('prev'),{action:'fuel condition (several trucks) undone',units:ch.map(x=>x.unit),trucks:ch.length,period:S.p});}catch(err){HOST.notice(err.message||String(err));return;}
     set('prev');render();toast('Condition put back for the '+n(rs.length)+' selected trucks',null,4000);},10000);}
 function condMenu(btn){const r=__d&&__d.rows.find(r=>r.key===btn.dataset.cond);if(!r)return;const M=condSel(btn),same=M&&M.every(x=>x.cond===M[0].cond)?M[0].cond:null,cur0=M?same:r.cond;
-  const el=popAt(btn,(M?`<div class="v990-mh">Change ${n(M.length)} selected trucks</div>`:'')+CONDS.map(c=>`<button role="option" aria-selected="${c===cur0}" data-o="${c}" class="o ${CCLS[c]}"><i class="dot"></i><span>${c}</span>${c===cur0?ico('tick'):''}</button>`).join('')+`<hr><button data-o="" class="o rs" ${(M?M.some(x=>x.manual):r.manual)?'':'disabled'}>Reset to automatic</button>`,'cm');
+  const el=popAt(btn,(M?`<div class="v990-mh">Change ${n(M.length)} selected trucks</div>`:'')+CONDS.map(c=>`<button role="option" aria-selected="${c===cur0}" data-o="${c}" class="o ${CCLS[c]}"><i class="dot"></i><span>${c}</span>${c===cur0?ico('tick'):''}</button>`).join(''),'cm');
   el.setAttribute('role','listbox');el.addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const v=b.dataset.o;closePop();if(M)pickConds(M,v||null,r.key);else pickCond(r.key,v||null);});
   const cur=el.querySelector('[aria-selected="true"]')||el.querySelector('button');setTimeout(()=>cur&&cur.focus(),0);}
 
