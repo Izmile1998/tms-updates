@@ -1,4 +1,4 @@
-# 1.0.992 (test build, not published)
+# 1.0.992 (published)
 
 ## What changed (Fuel import)
 1. **Unit number is read out of a vehicle name.** "Ryder Unit#207327", "Unit 285865 (Ryder)", "Subunit 527281 (Ryder)"
@@ -23,3 +23,6 @@
 - Saved odometer history and last readings are byte-identical before and after import and undo.
 - Earlier Fuel suites and start-up smoke on 1.0.992: see the report in the session.
 - Not run: full regression gate, Supabase test branch.
+
+## Published
+Live on main as 1.0.992 (commit 436a44c). Served file compared byte for byte with the prepared file: same. Earlier Fuel suites on 1.0.992: 11/0, 20/0, 39/0, 23/0, 7/0; smoke clean.
