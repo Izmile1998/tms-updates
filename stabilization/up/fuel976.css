@@ -1005,3 +1005,12 @@ body.v14-dark .fa9 .v994-note{color:#a7b2bf!important}
 body.v14-dark .v982-toast.v994-toast{background:#222b36!important;color:#e6ebf1!important;border-color:#3a4654!important;border-left-color:#3fb56a!important}
 body.v14-dark .v994-toast .tx .ln{color:#c2ccd7!important}body.v14-dark .v994-toast .tx .wn{color:#f0c676!important}
 body.v14-dark .v982-toast.v994-toast button[data-u]{color:#8fc0f5!important}
+/* 1.0.996: miles import message - a warning line per file, with its icon */
+.v994-toast .tx .ln{margin-top:4px}
+.v994-toast .tx .wn.wi{display:flex;align-items:flex-start;gap:6px}
+.v982-toast.v994-toast .tx .wn.wi svg{width:15px;height:15px;color:#a86400;flex:none;margin-top:1px}
+body.v14-dark .v982-toast.v994-toast .tx .wn.wi svg{color:#f0c676!important}
+.v982-toast.v994-toast .tx span.wn,.v982-toast.v994-toast .tx span.wn span{color:#8a5a00!important}
+.v982-toast.v994-toast .tx span.ln{color:#3d4a5a!important}
+body.v14-dark .v982-toast.v994-toast .tx span.wn,body.v14-dark .v982-toast.v994-toast .tx span.wn span{color:#f0c676!important}
+body.v14-dark .v982-toast.v994-toast .tx span.ln{color:#c2ccd7!important}

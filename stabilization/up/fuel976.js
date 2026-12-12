@@ -1448,18 +1448,25 @@ async function milesCommit(p,K,file,hash){const R=milesRead(p,K),stamp=nowIso(),
   if(R.fleet!=null&&R.fleet-R.rowsTotal>0.5)warn.push('file total is '+n(r1(R.fleet-R.rowsTotal),1)+' higher than its rows');
   if(R.merged)warn.push(R.merged+' row'+(R.merged===1?'':'s')+' in the file repeat a vehicle that is already in the file – added together');
   if(R.bad.length)warn.push(R.bad.length+' row'+(R.bad.length===1?'':'s')+' could not be read');
-  const info={file:file.name,trucks:R.trucks.length,range:R.range,total:r1(total),neu,upd,same,unm:[...unm],warn,batch:null};
+  const days={};R.trucks.forEach(e=>K.days.forEach((d,i)=>{if(e.mi[i]!=null)days[e.key+'|'+d.date]=e.mi[i];}));   /* for the message only: every truck and day of this file */
+  const gap=R.fleet!=null&&R.fleet-R.rowsTotal>0.5?r1(R.fleet-R.rowsTotal):0;
+  const info={file:file.name,trucks:R.trucks.length,range:R.range,total:r1(total),neu,upd,same,unm:[...unm],warn,batch:null,days,gap,other:warn.filter(w=>!/^file total is /.test(w))};
   if(!puts.length)return info;
   const batch={id,name:file.name,size:file.size||0,sha256:hash||'',blob:null,source:'Samsara',kind:'miles',mapping:null,range:R.range,counts:{new:puts.length,trucks:R.trucks.length,added:neu,updated:upd,same,unmatched:unm.size},totals:{miles:r1(total)},warn,review:R.bad.slice(0,200),by:S.demoBy,at:stamp};
   await Store.commit([...puts.map(r=>({s:'miles',put:r})),{s:'batches',put:batch}],{action:'miles import',batch:id,file:file.name,trucks:R.trucks.length,days:K.days.length,added:neu,updated:upd,total:r1(total)});
   puts.forEach(r=>{const i=MILEAGE.findIndex(x=>x.id===r.id);if(i>=0)MILEAGE.splice(i,1);MILEAGE.push(r);});BATCHES.push(batch);COVD=null;info.batch=id;return info;}
 /* the message after a miles file: a small card with Undo */
+/* 1.0.996: how a file is named in the message: "Truck_Mileage_Nov30-Dec11_2026.xlsx" -> "Nov30-Dec11 file" */
+const milesLabel=f=>{const s=String(f||'').replace(/\.[A-Za-z0-9]+$/,'').replace(/\s*\(\d+\)$/,'').replace(/^truck[_ \-]*mileage[_ \-]*/i,'').replace(/[_ \-]*20\d\d$/,'').replace(/_/g,' ').trim();return (s||String(f||'file'))+' file';};
 function milesToast(M,T,ids){ROOT.querySelectorAll(':scope>.v982-toast').forEach(x=>x.remove());const el=document.createElement('div');el.className='v982-toast v994-toast';el.setAttribute('role','status');
-  const tr=M.reduce((a,x)=>a+x.trucks,0),tot=M.reduce((a,x)=>a+x.total,0),s=M.map(x=>x.range.start).sort()[0],e=M.map(x=>x.range.end).sort().pop(),neu=M.reduce((a,x)=>a+x.neu,0),upd=M.reduce((a,x)=>a+x.upd,0),unm=new Set(M.flatMap(x=>x.unm)).size,any=neu+upd>0;
-  const L=[];if(unm)L.push(unm+' truck'+(unm===1?'':'s')+' not in PCS');if(upd)L.push(n(upd)+' day'+(upd===1?'':'s')+' updated');M.forEach(x=>x.warn.forEach(w=>L.push(w)));
+  /* several files at once: a truck is counted once, and a truck's day is counted once (the later file's figure, as stored) */
+  const D={};M.forEach(x=>Object.assign(D,x.days||{}));const K=Object.keys(D),tr=new Set(K.map(k=>k.slice(0,k.lastIndexOf('|')))).size,tot=r1(K.reduce((a,k)=>a+D[k],0));
+  const s=M.map(x=>x.range.start).sort()[0],e=M.map(x=>x.range.end).sort().pop(),neu=M.reduce((a,x)=>a+x.neu,0),upd=M.reduce((a,x)=>a+x.upd,0),unm=new Set(M.flatMap(x=>x.unm)).size,any=neu+upd>0;
+  const L=[];if(unm)L.push(unm+' truck'+(unm===1?'':'s')+' not in PCS');if(upd)L.push(n(upd)+' day'+(upd===1?'':'s')+' updated');
+  const W=[];M.forEach(x=>{const nm=milesLabel(x.file);if(x.gap)W.push(nm+': total is '+n(x.gap,1)+' mi higher than its rows. A truck may be missing.');(x.other||[]).forEach(w=>W.push(nm+': '+w));});
   if(T.files)L.push(n(T.neu)+' purchase'+(T.neu===1?'':'s')+' imported'+(T.ex?' · '+n(T.ex)+' already imported':''));T.err.forEach(x=>L.push(x));
-  el.innerHTML=`${ico('check')}<div class="tx"><b>${any?'Miles imported':'Nothing new — these miles were already imported'}</b><span class="ln">${n(tr)} truck${tr===1?'':'s'} · ${esc(md(s)+' – '+md(e))} · ${miF(r1(tot))} mi</span>${L.map(x=>`<span class="wn">${esc(x)}</span>`).join('')}${ids.length&&PERM.write?'<button data-u>Undo</button>':''}</div><button data-x aria-label="Close">×</button>`;
-  ROOT.appendChild(el);const t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},L.length?20000:10000);
+  el.innerHTML=`${ico('check')}<div class="tx"><b>${any?'Miles imported':'Nothing new · these miles were already imported'}</b><span class="ln">${M.length>1?M.length+' files · ':''}${n(tr)} truck${tr===1?'':'s'} · ${esc(md(s)+' – '+md(e))} · ${miF(tot)} mi</span>${L.map(x=>`<span class="wn">${esc(x)}</span>`).join('')}${W.map(x=>`<span class="wn wi">${ico('warn')}<span>${esc(x)}</span></span>`).join('')}${ids.length&&PERM.write?'<button data-u>Undo</button>':''}</div><button data-x aria-label="Close">×</button>`;
+  ROOT.appendChild(el);const t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},L.length+W.length?20000:10000);
   el.addEventListener('click',async ev=>{if(ev.target.closest('[data-x]')){clearTimeout(t);el.remove();}else if(ev.target.closest('[data-u]')){clearTimeout(t);el.remove();try{for(const id of ids.slice().reverse())await undoBatch(id,'Undo import');S.imp=null;render();toast('Import undone',null,5000);}catch(err){HOST.notice(err.message||String(err));}}});}
 /* choose a miles file from the "No miles file" chip */
 function milesPick(){if(!PERM.write){HOST.notice('View only: importing is not available to your account.');return;}const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.xlsx,.xlsm,.csv';i.style.display='none';

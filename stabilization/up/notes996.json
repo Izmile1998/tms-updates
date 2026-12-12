@@ -1,0 +1,3 @@
+{"b":"1.0.996","d":"Dec 12","h":"Fuel: clearer message when several miles files are dropped at once","noimg":1,"i":[
+{"t":"fix","x":"Fuel: when several miles files are dropped together, the message counts each truck once and each truck's day once, even when two files contain the same day."},
+{"t":"chg","x":"Fuel: the message starts with the number of files, and each warning names its file: \"total is … mi higher than its rows. A truck may be missing.\""}]}
