@@ -1,4 +1,4 @@
-# 1.0.990 - Fuel: change Condition for all selected trucks; header width (test build)
+# 1.0.990 - Fuel: change Condition for all selected trucks; header width (published)
 
 ## What changed
 With several rows selected in Fuel > Report, choosing a Condition on one of the selected rows now changes all the
@@ -40,3 +40,7 @@ selected rows. Before, only the row whose box was clicked changed.
 | Narrowest "Fuel cost" can be dragged | 36 px (text is 51 px) | 86 px |
 
 Limit: the minimum protects the header text. Cell text in a column dragged to its minimum can still be shortened with "...".
+
+## Published
+Live files on main replaced with 1.0.990 (restored lines 42/42, release notes 481 -> 482, served file identical to the built file). No database or server change.
+Published on the owner's word while the re-run of the earlier Fuel checks on the final build was still going; the new checks (20/20) had passed on the final build.
