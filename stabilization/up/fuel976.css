@@ -1026,3 +1026,45 @@ body.v14-dark .v982-toast.v994-toast .tx span.ln{color:#c2ccd7!important}
 .fa9 .v114-pk:hover{background:rgba(70,120,200,.12)}.fa9 .v114-pk.on{background:#2f6fb5;border-color:#2f6fb5;color:#fff}
 /* 1.1.5 */
 .fa9 .grid tbody tr.v115-sp{background:transparent!important;border:0!important}
+/* 1.1.6 (Stage H): screen look only. Every rule below is for the window on screen; .fa9-print (paper) is left as it was. */
+.fa9:not(.fa9-print) .v980-band{grid-template-columns:repeat(9,minmax(0,1fr))}
+.fa9.fa9-print .v980-band .bc[data-b="billed"]{display:none}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band{border:1px solid var(--line);border-top:3px solid #f2c230;border-radius:8px;background:var(--surface);box-shadow:0 1px 2px rgba(16,38,66,.06)}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc{border-left:1px solid var(--line)}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc:first-child{border-left:0}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band label{background:transparent;color:#5d6b7d;font-weight:600;border-bottom:0;padding:6px 2px 0;font-size:clamp(9.5px,1.12cqw,11.5px);letter-spacing:.1px}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band b{background:transparent;padding:2px 2px 7px;font-size:clamp(11px,1.5cqw,17px);font-variant-numeric:tabular-nums}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .dl{background:transparent}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc[data-b="paid"],body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc[data-b="billed"]{background:#f3f7fd}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc[data-b="paid"] label,body:not(.v14-dark) .fa9:not(.fa9-print) .v980-band .bc[data-b="billed"] label{color:#1c2733;font-weight:700}
+body.v14-dark .fa9 .v980-band .bc[data-b="paid"],body.v14-dark .fa9 .v980-band .bc[data-b="billed"]{background:rgba(132,184,242,.07)!important}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v981-tog{border-color:var(--line);background:var(--surface);color:var(--mut)}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v981-tog:hover{background:var(--hover);color:var(--ink)}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v981-fin{border-color:var(--line);border-radius:0 0 8px 8px}
+body:not(.v14-dark) .fa9:not(.fa9-print) .v981-fin button.tile:hover{background:var(--hover);border-color:var(--line)}
+@container (max-width:760px){.fa9:not(.fa9-print) .v980-band{grid-template-columns:repeat(5,minmax(0,1fr))}
+.fa9:not(.fa9-print) .v980-band .bc[data-b="pct"]{grid-column:span 2}
+.fa9:not(.fa9-print) .v980-band .bc:nth-child(5){border-left:1px solid var(--line)}
+.fa9:not(.fa9-print) .v980-band .bc:nth-child(n+5){border-top:0}
+.fa9:not(.fa9-print) .v980-band .bc:nth-child(6){border-left:0}
+.fa9:not(.fa9-print) .v980-band .bc:nth-child(n+6){border-top:1px solid var(--line)}
+.fa9:not(.fa9-print) .v980-band label{font-size:10.5px}.fa9:not(.fa9-print) .v980-band b{font-size:12.5px}}
+/* empty period */
+.fa9 .v116-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;height:100%;padding:18px;text-align:center;color:var(--mut);box-sizing:border-box}
+.fa9 .v116-empty b{font-size:14px;color:var(--ink)}
+.fa9 .v116-empty .v116-er{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.fa9 .v116-empty button{height:26px;padding:0 11px}
+/* import confirmation: the same counts and totals as one compact strip */
+.fa9 p.inline-muted:empty{display:none}
+.fa9 .finance-values.v116-st{display:flex;flex-wrap:wrap;gap:2px 18px;border:1px solid var(--line);border-radius:6px;background:var(--sub);padding:6px 10px;margin:6px 0}
+.fa9 .finance-values.v116-st>div{display:flex;align-items:baseline;gap:6px;border:0;background:transparent;padding:0;min-width:0}
+.fa9 .finance-values.v116-st small{display:inline;font-size:11.5px;color:var(--mut)}
+.fa9 .finance-values.v116-st b{font-size:13px;font-variant-numeric:tabular-nums}
+.fa9 .finance-values.v116-st>div.z b,.fa9 .finance-values.v116-st>div.z small{color:var(--mut);font-weight:500;opacity:.8}
+.fa9 .finance-values.v116-tot{background:transparent}
+/* one print preview */
+.fa9 .v980-pv .pvt{font-size:12px;color:var(--mut)}
+.fa9 .v980-pv.flow [data-pv="prev"],.fa9 .v980-pv.flow [data-pv="next"],.fa9 .v980-pv.flow .pn{display:none}
+/* smallest useful Fuel window (desktop only) */
+@media (min-width:821px){html:not(.tms-m) .mdi-child:has(.fa9):not(.maximized):not(.minimized){min-width:640px;min-height:400px}}
+.fa9:not(.fa9-print) #fa9-toolbar{height:31px;padding-top:2px;padding-bottom:0}

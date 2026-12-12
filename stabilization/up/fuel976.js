@@ -373,7 +373,7 @@ function renderPurchases(d){
   const g=$('gridwrap'),had=!!g.querySelector('#fa9-pur');purSync();
   PV115.a=a;PV115.rowH=rowH;PV115.empty=`<tr><td colspan="14" class="empty">${d.slines&&d.slines.length&&!d.lines.length?'Summary only: '+label(S.p)+' is recorded as a weekly summary ('+usdC(d.spendC)+'). No individual purchase transactions have been imported for it.':'No purchase lines match in '+label(S.p)+'.'}</td></tr>`;PV115.head=th(cols);PV115.on=a.length>PV115.MIN;PV115.first=-1;
   purDraw(had?g.scrollTop:0,true);
-  $('foot').textContent=`${a.length} of ${d.lines.length} lines · double-click a line to open / edit · * = confirmed quantity correction (billed amount unchanged) · ° = billed amount calculated, not on the source`;
+  $('foot').textContent=`${a.length} of ${d.lines.length} lines`+(a.some(confirmed)?' · * = confirmed quantity correction (billed amount unchanged)':'')+(a.some(x=>x.netCalc)?' · ° = billed amount calculated, not on the source':'');$('foot').dataset.more='Double-click a line to open or edit it';
 }
 
 const unitLabel=k=>{const v=VEHICLES.find(v=>v.id===k);return v?v.unit:String(k).replace(/^U:/,'');};
@@ -384,12 +384,12 @@ function renderMileage(d){
   $('top').innerHTML=`<div class="finance"><b>${miT(tot)} recorded miles</b><span class="mut">${ids.length} truck${ids.length===1?'':'s'} · ${states.length} state${states.length===1?'':'s'}</span><i class="f9split"></i><span class="${same?'green':'red'}">State columns add up to ${miT(byState)} ${same?'✓ matches':'≠ recorded miles'}</span>`+
     (fromSum.length?`<span class="tag mut" title="Weekly report totals have no state split, so they are not in this grid.">+ ${miT(sum(fromSum,e=>e.rowsMiles))} miles from weekly summary (no state split)</span>`:'')+`<span class="sp"></span><span class="mut" id="fa9-stBasis">${(()=>{const mo=[...new Set(d.st.filter(isMonthRec).map(ymOf))].sort(),dt=d.st.filter(x=>!isMonthRec(x)).length;return (mo.length?'Monthly records: '+(mo.length===1?ymName(mo[0]):ymName(mo[0])+' – '+ymName(mo[mo.length-1])+' ('+mo.length+' months)'):'')+(mo.length&&dt?' · ':'')+(dt?n(dt)+' dated record'+(dt===1?'':'s'):'');})()}</span></div>`
     +stPicksHtml()+(()=>{const pt=stPartial(S.p),nt=[];if(pt.length)nt.push('Not included: '+pt.join(', ')+' – only part of '+(pt.length===1?'that month is':'those months are')+' selected, and a monthly record cannot be split.');if(ST_LEFT)nt.push(n(ST_LEFT)+' dated record'+(ST_LEFT===1?' is':'s are')+' not added: the same month already has monthly records.');return nt.length?`<div class="v994-note" id="fa9-stNote">${esc(nt.join(' '))}</div>`:'';})();
-  $('filters').innerHTML=`<b>State mileage</b><span class="mut">miles per truck per state · states in alphabetical order</span><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.st.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
+  $('filters').innerHTML=`<b>State mileage</b><span class="sp"></span><select id="fa9-mUnit" aria-label="Unit"><option value="all">All units</option>${[...new Set(d.st.map(mKey))].sort(numSort).map(k=>`<option value="${esc(k)}" ${S.mUnit===k?'selected':''}>Unit ${esc(unitLabel(k))}</option>`).join('')}</select>`;
   if(!ids.length){$('top').innerHTML=`<div class="finance"><b>${stMonths().length?'No state mileage shown for '+esc(label(S.p)):'No state mileage on file'}</b></div>`+stPicksHtml();$('gridwrap').innerHTML=stateEmpty(d);$('foot').textContent='';return;}
   $('gridwrap').innerHTML=`<table class="grid milegrid" id="fa9-mil"><thead><tr><th class="stick">Unit</th><th>Driver</th>${states.map(s=>`<th class="num">${esc(s)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${ids.map(k=>{const r=a.filter(x=>mKey(x)===k);
     return `<tr><td class="strong stick">${esc(unitLabel(k))}${k.startsWith('U:')?' <span class="amber" title="Not in the truck list">?</span>':''}</td><td class="v986-dn">${esc([...new Set(r.map(x=>x.driver).filter(Boolean))].join(', '))}</td>${states.map(s=>{const m=sum(r.filter(x=>st(x)===s),x=>x.miles);return `<td class="num">${m?miT(m):'<span class="mut">·</span>'}</td>`;}).join('')}<td class="num strong">${miT(sum(r,x=>x.miles))}</td></tr>`;}).join('')}`+
     `<tr class="tot"><td class="stick">Total</td><td></td>${states.map(s=>`<td class="num">${miT(sum(a.filter(x=>st(x)===s),x=>x.miles))}</td>`).join('')}<td class="num">${miT(tot)}</td></tr></tbody></table>`;
-  $('foot').textContent='Figures exactly as in the imported file (0.1 mile) · nothing is estimated · scroll sideways when there are many states';
+  $('foot').textContent='Figures as imported (0.1 mile)';
 }
 
 
@@ -615,9 +615,11 @@ let PREFRAW='';
 function savePrefs(){const o={p:S.p,mode:S.mode,compare:S.compare,cmp:S.cmp,hid:S.hid,cw:S.cw,tab:S.tab,pbar:S.pbar!==false,fin:!!S.fin},r=JSON.stringify(o);if(r===PREFRAW)return;PREFRAW=r;HOST.savePrefs(o);}
 /* non-dimming pop-ups that belong to the Fuel window */
 function dlgOpen(d){if(!d.open)d.show();const f=d.querySelector('input,select,textarea,button.primary');if(f)try{f.focus({preventScroll:true});}catch(e){}}
-function printDoc(sheet){const d=__d;if(!d)return;
+function printHtml116(sheet,o){const d=__d;
   const body=sheet?'<div class="child"><div class="cbody">'+sheetBody(d).replace(/<div class="row sheetactions"[\s\S]*?<\/div>/,'')+'</div></div>':`<div class="printhead">${esc($('printHead').textContent)}</div>${$('top').innerHTML}<div class="gridwrap" id="fa9-gridwrap">${S.tab==='purchases'&&PV115.rowH?purTable(true):$('gridwrap').innerHTML}</div>`;
-  HOST.print('Fuel · '+label(S.p)+', '+D(S.p.end).getUTCFullYear(),`<div class="fa9 fa9-print${sheet?' print-sheet':''}" data-orient="landscape"><div class="win">${body}</div></div>`);}
+  return `<div class="fa9 fa9-print${sheet?' print-sheet':''}" data-orient="${o||'landscape'}"><div class="win">${body}</div></div>`;}
+/* 1.1.6: every Fuel print goes through the same preview (openPreview). The PCS print window stays as the fallback. */
+function printDoc(sheet){const d=__d;if(!d)return;try{openPreview(sheet?'sheet':'view');}catch(err){HOST.print('Fuel · '+label(S.p)+', '+D(S.p.end).getUTCFullYear(),printHtml116(sheet));}}
 
 let SEQ=1001;
 /* per-record saves of user input: nothing else is rewritten */
@@ -984,11 +986,11 @@ function drawImport(){
       ${needDate?`<div class="fields"><label>Period these figures cover – from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label></div><p class="inline-muted">The file has no date column, so the period cannot be detected. Enter it; it is not guessed.</p>`:''}${mcol992>=0?`<p class="inline-muted">Each row covers the calendar month in the “${esc(IM.header[mcol992])}” column.</p>`:''}${err}`;
     go.textContent='Review rows';return;}
   if(IM.step==='preview'){back.hidden=false;const R=IM.res,c=R.counts,T=R.totals,bad=R.rows.filter(o=>o.state==='error'),show=[...bad,...R.ok.filter(o=>o.warns.length),...R.ok.filter(o=>!o.warns.length)].slice(0,60),cols=FIELDS[IM.kind].filter(([f])=>IM.map[f]>=0);
-    const stat=(l,v,cls='')=>`<div><small>${l}</small><b class="${cls}">${v}</b></div>`,needConfirm=IM.kind!=='purchases'&&!(IM.map.date>=0)?true:!!R.detected;
+    const stat=(l,v,cls='')=>`<div class="${v===0?'z':''}"><small>${l}</small><b class="${cls}">${v}</b></div>`,needConfirm=IM.kind!=='purchases'&&!(IM.map.date>=0)?true:!!R.detected;
     C.innerHTML=`<p><b>${esc(IM.file.name)}</b> · ${esc(IM.source)} · ${({purchases:'fuel purchases',mileage:'mileage',weekly:'weekly report'})[IM.kind]}</p>${IM.relay?relayNote():''}
-      <div class="finance-values six">${stat('Rows read',c.read)}${stat('Ready to import',c.new,'green')}${stat('Already imported',c.existing)}${stat('Errors (not imported)',c.errors,c.errors?'red':'')}${stat('Possible duplicates',c.dup,c.dup?'amber':'')}${stat('Unmatched units',IM.kind==='weekly'?R.newUnits.length:c.unmatched,(c.unmatched||R.newUnits.length)?'amber':'')}</div>
-      <p class="inline-muted">${[c.skipped?c.skipped+' total/blank line(s) skipped':'',c.scope?c.scope+' non-diesel line(s) left out by the chosen scope':'',c.outside?c.outside+' line(s) outside the confirmed dates left out':'',c.warn?c.warn+' line(s) with a note to check':'',T&&T.calc?T.calc+' line(s) have no billed amount on the file – calculated, marked as such':''].filter(Boolean).join(' · ')||'No lines skipped.'}</p>
-      <div class="finance-values six">${IM.kind==='purchases'?stat('Billed total, all products',usdC(T.billedC))+stat('Diesel billed',usdC(T.dieselC))+stat('Diesel gallons',galT(T.dieselK))+stat('Retail',T.retailC==null?'N/A':usdC(T.retailC))+stat('Discount',T.discC==null?'N/A':usdC(T.discC))+stat('Products',T.byProduct.map(x=>x.p+' '+x.n).join(' · ')||'—')
+      <div class="finance-values six v116-st" id="fa9-imStats">${stat('Rows read',c.read)}${stat('Ready to import',c.new,'green')}${stat('Already imported',c.existing)}${stat('Errors (not imported)',c.errors,c.errors?'red':'')}${stat('Possible duplicates',c.dup,c.dup?'amber':'')}${stat('Unmatched units',IM.kind==='weekly'?R.newUnits.length:c.unmatched,(c.unmatched||R.newUnits.length)?'amber':'')}</div>
+      <p class="inline-muted">${[c.skipped?c.skipped+' total/blank line(s) skipped':'',c.scope?c.scope+' non-diesel line(s) left out by the chosen scope':'',c.outside?c.outside+' line(s) outside the confirmed dates left out':'',c.warn?c.warn+' line(s) with a note to check':'',T&&T.calc?T.calc+' line(s) have no billed amount on the file – calculated, marked as such':''].filter(Boolean).join(' · ')}</p>
+      <div class="finance-values six v116-st v116-tot" id="fa9-imTotals">${IM.kind==='purchases'?stat('Billed total, all products',usdC(T.billedC))+stat('Diesel billed',usdC(T.dieselC))+stat('Diesel gallons',galT(T.dieselK))+stat('Retail',T.retailC==null?'N/A':usdC(T.retailC))+stat('Discount',T.discC==null?'N/A':usdC(T.discC))+stat('Products',T.byProduct.map(x=>x.p+' '+x.n).join(' · ')||'—')
         :IM.kind==='mileage'?stat('Miles',n(T.miles,1))+stat('Units',T.units):stat('Miles',n(T.miles,2))+stat('Fuel cost',usdC(T.costC))+stat('QTY',galT(T.qtyK))}</div>
       <div class="fields three"><label>${R.detected?'Dates found in the file':'Period'}<input readonly value="${esc(R.detected?fmtP(R.detected):fmtP(IM.range))}"></label>
         ${R.detected?`<label>Import from<input type="date" id="fa9-imFrom" value="${IM.range.start}"></label><label>to<input type="date" id="fa9-imTo" value="${IM.range.end}"></label>`:''}</div>
@@ -1457,11 +1459,13 @@ async function setMark(id,v,log){await Store.commit([{s:'marks',put:{id,v}}],log
 
 /* ---- the yellow band: eight figures, all summed from the purchases and miles of the period ---- */
 function band(d){const z=d.dz,g=z.gK/1000,has=d.lines.length>0||d.slines.length>0;
-  return {has,miles:d.mileTrucks?d.miles:null,retail:has?z.retailC:null,disc:has?z.discC:null,paid:has&&z.cnt?z.netC:null,ppg:has&&g>0?z.netC/100/g:null,gal:has&&z.gK>0?z.gK:null,dpg:has&&g>0&&z.discC!=null?z.discC/100/g:null,pct:has&&z.retailC>0&&z.discC!=null?z.discC/z.retailC*100:null};}
+  return {has,miles:d.mileTrucks?d.miles:null,retail:has?z.retailC:null,disc:has?z.discC:null,paid:has&&z.cnt?z.netC:null,billed:has?d.spendC:null,ppg:has&&g>0?z.netC/100/g:null,gal:has&&z.gK>0?z.gK:null,dpg:has&&g>0&&z.discC!=null?z.discC/100/g:null,pct:has&&z.retailC>0&&z.discC!=null?z.discC/z.retailC*100:null};}
 const BAND=[['miles','Total mileage','',v=>miT(v),1,'Miles of the trucks that have a miles record in the period, from the uploaded miles files.'],['retail','Diesel retail','',v=>usdC(v),-1,'Diesel at the pump price, before the card discount. All cards.'],['disc','Diesel discount','green',v=>usdC(v),1,'Card discount on diesel.'],
   ['paid','Net diesel cost','blue',v=>usdC(v),-1,'What was billed for diesel (retail − discount). DEF and other expenses are not in this figure; they are in the financial details.'],['ppg','Net $ / gal','red',v=>'$'+n(v,2),-1,'Net diesel cost ÷ diesel gallons.'],['gal','Diesel gallons','',v=>n(v/1000,2),0,'Diesel gallons. DEF is never counted in the gallons used for MPG.'],
   ['dpg','Discount / gal','',v=>'$'+n(v,2),1,'Diesel discount ÷ diesel gallons.'],['pct','Discount %','',v=>n(v,2)+'%',1,'Diesel discount ÷ diesel retail × 100.']];
-function bandHtml(B,Bc,cmp){return `<div class="v980-bw"><div class="v980-band" id="fa9-band">${BAND.map(([k,l,cls,f,good,tip])=>{const v=B[k],o=Bc?Bc[k]:null;let dl='';
+/* 1.1.6: the screen shows nine figures; the printed report keeps the eight of BAND */
+const BANDS=[...BAND.slice(0,4),['billed','Total billed','',v=>usdC(v),-1,'Everything the cards billed in this period: diesel + DEF + other products and fees. The figure to match against the card statement.'],...BAND.slice(4)];
+function bandHtml(B,Bc,cmp){return `<div class="v980-bw"><div class="v980-band" id="fa9-band">${BANDS.map(([k,l,cls,f,good,tip])=>{const v=B[k],o=Bc?Bc[k]:null;let dl='';
     if(cmp){if(v!=null&&o!=null&&o!==0){const ch=(v-o)/Math.abs(o)*100,up=ch>0,flat=Math.abs(ch)<0.005;dl=`<i class="dl ${flat||!good?'':(up?good>0:good<0)?'g':'r'}">${flat?'=':(up?'▲':'▼')+' '+n(Math.abs(ch),1)+'%'}</i>`;}else dl='<i class="dl">–</i>';}
     return `<div class="bc" data-b="${k}" title="${esc(tip)}"><label>${l}</label><b class="${cls}">${v==null?'–':f(v)}</b>${dl}${k==='pct'?`<button class="v981-tog${S.fin?' on':''}" id="fa9-finTog" title="Financial details" aria-label="Financial details" aria-expanded="${S.fin?'true':'false'}">${ico('chev')}</button>`:''}</div>`;}).join('')}</div><!--fin--></div>`;}
 const lastIn=d=>d.lines.map(x=>x.ts).sort().pop()||'';
@@ -1470,10 +1474,19 @@ function wipNote(d){const t=todayRT(),p=S.p,newest=PURCHASES.filter(x=>live(x)&&
   if(!d.lines.length)return '';const open=p.end>=t||!(newest>p.end);
   return open?`<div class="v980-wip" id="fa9-wip">${S.mode==='week'?'Week':'Period'} in progress — last purchase imported: ${esc(tsNice(lastIn(d)))} Eastern</div>`:'';}
 
+const pKey116=()=>S.mode+'|'+S.p.start+'|'+S.p.end;
+const emptyOn116=d=>!d.hasData&&!S.q&&S.filter==='all'&&!S.only&&S.showEmpty!==pKey116();
+function latest116(){let m='';for(const x of PURCHASES){if(!x.void&&x.date>m)m=x.date;}for(const x of MILEAGE){if(x.day&&!x.void&&x.date>m)m=x.date;}return m;}
+function emptyHtml116(d){const PW=S.mode==='week'?'week':S.mode==='month'?'month':'period',L=latest116(),lp=L?weekOf(L):null,here=lp&&lp.start===S.p.start&&lp.end===S.p.end;
+  return `<div class="v116-empty" id="fa9-empty"><b>Nothing imported for ${esc(label(S.p))}</b><span>No fuel purchases and no miles are on file for this ${PW}.</span><div class="v116-er"><button class="primary" id="fa9-bandImport" ${PERM.write?'':'disabled'}>Import a file</button>${lp&&!here?`<button id="fa9-emLatest" data-d="${esc(L)}">Go to latest data · ${esc(label(lp))}</button>`:''}<button id="fa9-emList">Show truck list</button></div></div>`;}
+ROOT.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const id=fid(b);
+  if(id==='emLatest'){S.mode='week';S.p=weekOf(b.dataset.d);render();return;}
+  if(id==='emList'){S.showEmpty=pKey116();render();return;}});
 function renderReport(d,c,cp,cOK){
   const z=d.dz,dif=z.difC,B=band(d),same=cp&&days(cp)===days(S.p),Bc=cOK&&same?band(c):null;
   let h=bandHtml(B,Bc,!!cp).replace('<!--fin-->',S.fin?finHtml(finData(d),false):'');
-  if(!B.has)h+=`<div class="v980-none" id="fa9-none"><span>No fuel purchases imported for this period</span><button id="fa9-bandImport" ${PERM.write?'':'disabled'}>Import</button></div>`;
+  const E116=emptyOn116(d);
+  if(!B.has&&!E116)h+=`<div class="v980-none" id="fa9-none"><span>No fuel purchases imported for this period</span><button id="fa9-bandImport" ${PERM.write?'':'disabled'}>Import</button></div>`;
   h+=chipsHtml(d);
   $('top').innerHTML=h; $('filters').innerHTML='';
   const prev=new Map(cOK?c.rows.map(r=>[r.key,r]):[]);
@@ -1495,6 +1508,7 @@ function renderReport(d,c,cp,cOK){
       (cp?`<td class="num mut">${r.delta==null?EN:(r.delta>=0?'+':'−')+n(Math.abs(r.delta),2)}</td>`:'')+
       `<td class="v980-cc">${condBtn(r)}</td><td title="${esc(full)}">${full?'<span class="f9lk" data-go="inv">':''}${v7finding(r)||EN}${full?'</span>':''}</td><td class="mut" title="${esc(r.rcond)}">${esc(r.rcond)}</td><td title="${esc(r.note)}">${esc(r.note)}</td></tr>`;}).join('')||`<tr><td colspan="${cols.length}" class="empty">${d.hasData?'No trucks match.':'No purchases or mileage recorded for '+label(S.p)+'.'}</td></tr>`}</tbody></table>`;
   S._rows=rows;S._band=B;
+  if(E116)$('gridwrap').innerHTML=emptyHtml116(d);
   const cn=c=>d.rows.filter(r=>r.cond===c).length;
   $('foot').textContent=`${rows.length===d.rows.length?d.rows.length:rows.length+' of '+d.rows.length} trucks · ${cn('Need to check')} need to check · ${cn('Normal')} normal${cn('No data')?' · '+cn('No data')+' no data':''} · ${cn('Inactive')} inactive`+(()=>{const pv=[...new Set(d.lines.map(x=>x.provider))].sort();return pv.length?' · cards: '+pv.join(' + '):'';})();$('foot').dataset.more=`All products recorded ${usdC(d.spendC).replace(/<[^>]+>/g,'')}`+(d.notListed?` · ${d.notListed} unit(s) not in truck list`:'');
 }
@@ -1756,6 +1770,16 @@ col.c1{width:${o==='portrait'?'21':'26'}mm}td.b{white-space:nowrap}col.c3{width:
 <table><colgroup><col class="c1"><col><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8"></colgroup><thead><tr><th>Unit</th><th>Driver</th><th class="n">Miles</th><th class="n">Fuel cost</th><th class="n">Gallons</th><th class="n">$/mi</th><th class="n">MPG</th><th>Condition</th></tr></thead><tbody>${body||'<tr><td colspan="8">No trucks in this view.</td></tr>'}</tbody></table>
 <div class="ft"><span>x</span><span>x</span></div></div></div></body></html>`;}
 /* split the measured rows into pages; every page gets the title line, the table header and the footer */
+/* "This view" and the spreadsheet layout: the same markup and style rules as before, on a Letter sheet that scrolls */
+function pvFlow(sheet,o){const st=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/<\/style/gi,'<\\/style'),W=o==='portrait'?[215.9,279.4]:[279.4,215.9];
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Fuel · ${esc(label(S.p))}, ${D(S.p.end).getUTCFullYear()}</title><style>${st}</style><style>@page{size:letter ${o};margin:9mm}
+html,body{overflow:visible!important;height:auto!important;background:#fff!important;user-select:text;padding:0;margin:0;color-scheme:light}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#v116pad .fa9,#v116pad .fa9 .win{height:auto!important;overflow:visible!important}#v116pad #fa9-pur{min-width:0!important}#v116pad .milegrid{font-size:10.5px!important}#v116pad .milegrid th,#v116pad .milegrid td{padding:1px 2px!important;min-width:0!important;width:auto!important;font-size:10.5px!important}#v116pad .gridwrap{overflow:visible!important}
+@media screen{html{background:#59626e!important;overflow:auto!important}body{background:transparent!important;zoom:var(--z,1)}#v116pad{width:${W[0]}mm;min-height:${W[1]}mm;background:#fff;margin:5mm auto;padding:9mm;box-shadow:0 2mm 8mm #0007;box-sizing:border-box}}
+</style></head><body><div id="v116pad">${printHtml116(sheet,o)}</div></body></html>`;}
+function pvFlowFit(doc){const pad=doc.getElementById('v116pad'),fa=pad&&pad.firstElementChild;if(!fa)return 1;fa.style.zoom='';
+  const cs=getComputedStyle(pad),avail=pad.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);let need=fa.scrollWidth;fa.querySelectorAll('table').forEach(t=>{need=Math.max(need,t.offsetWidth);});
+  const z=need>avail+1?Math.max(.25,avail/need):1;if(z<1)fa.style.zoom=String(z);PV.fz=z;return z;}
 function pvPaginate(doc){const b=doc.body,pg=b.querySelector('.pg.meas'),mm=pg.getBoundingClientRect().width/(+b.dataset.w),H=(+b.dataset.h)*mm,hh=e=>e.getBoundingClientRect().height;
   const tl=pg.querySelector('.tl'),bd=pg.querySelector('.band'),tb=pg.querySelector('table'),thead=tb.tHead,rows=[...tb.tBodies[0].rows],ft=pg.querySelector('.ft');
   const st=e=>{const c=getComputedStyle(e);return hh(e)+parseFloat(c.marginTop)+parseFloat(c.marginBottom);},fp=pg.querySelector('.v981-fin'),fix=st(tl)+hh(thead)+hh(ft)+2*mm,first=fix+st(bd)+(fp?st(fp):0);
@@ -1767,15 +1791,15 @@ function pvPaginate(doc){const b=doc.body,pg=b.querySelector('.pg.meas'),mm=pg.g
     const tbody=s.querySelector('tbody');rs.forEach(r=>tbody.appendChild(r));frag.appendChild(s);});
   b.querySelector('.sheet.meas').remove();b.appendChild(frag);return N;}
 function pvFit(){const el=ROOT.querySelector('.v980-pv');if(!el)return;const f=el.querySelector('iframe'),doc=f.contentDocument;if(!doc||!doc.body)return;
-  const land=PV.o==='landscape',wmm=(land?297:210)+12,hmm=(land?210:297)+12,pxmm=96/25.4,z=Math.min(f.clientWidth/(wmm*pxmm),f.clientHeight/(hmm*pxmm));
+  const land=PV.o==='landscape',wmm=(land?297:210)+12,hmm=(land?210:297)+12,pxmm=96/25.4,z=PV.kind==='report'?Math.min(f.clientWidth/(wmm*pxmm),f.clientHeight/(hmm*pxmm)):Math.min(1.15,f.clientWidth/(((land?279.4:215.9)+14)*pxmm));
   doc.documentElement.style.setProperty('--z',String(Math.max(.2,Math.min(1.6,z))));
   doc.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('on',+s.dataset.pg===PV.page));
   el.querySelector('.pn').textContent='Page '+PV.page+' of '+PV.n;el.querySelector('[data-pv=prev]').disabled=PV.page<=1;el.querySelector('[data-pv=next]').disabled=PV.page>=PV.n;
   el.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===PV.o));}
 function pvLoad(){const el=ROOT.querySelector('.v980-pv');if(!el)return Promise.resolve();const f=el.querySelector('iframe');PV.ready=false;
-  return new Promise(res=>{f.onload=()=>{try{PV.n=pvPaginate(f.contentDocument);PV.page=Math.min(PV.page,PV.n);PV.ready=true;pvFit();f.contentDocument.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();el.remove();}else if(ev.key==='ArrowRight'||ev.key==='PageDown'){if(PV.page<PV.n){PV.page++;pvFit();}}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'){if(PV.page>1){PV.page--;pvFit();}}});}catch(e){console.error(e);}res();};f.srcdoc=pvDoc(PV.o);});}
-function openPreview(){ROOT.querySelectorAll('.v980-pv').forEach(x=>x.remove());PV.o='portrait';PV.page=1;PV.fin=!!S.fin;
-  const el=document.createElement('div');el.className='v980-pv';el.innerHTML=`<header><b>Print preview</b><span class="pap">A4</span><span class="seg"><button data-o="portrait">Portrait</button><button data-o="landscape">Landscape</button></span><label class="pvf"><input type="checkbox" data-pv="fin"${PV.fin?' checked':''}> Include financial details</label><span class="sp"></span><button data-pv="prev" title="Previous page">◀</button><span class="pn">Page 1 of 1</span><button data-pv="next" title="Next page">▶</button><span class="sp"></span><button data-pv="sheet" title="The older weekly report in spreadsheet layout">Spreadsheet layout</button><button class="primary" data-pv="print">Print</button><button class="v980-x" data-pv="close" title="Close (Esc)">✕</button></header><div class="stage"><iframe title="Print preview"></iframe></div>`;
+  return new Promise(res=>{f.onload=()=>{try{PV.n=PV.kind==='report'?pvPaginate(f.contentDocument):(pvFlowFit(f.contentDocument),1);PV.page=Math.min(PV.page,PV.n);PV.ready=true;pvFit();f.contentDocument.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();el.remove();}else if(ev.key==='ArrowRight'||ev.key==='PageDown'){if(PV.page<PV.n){PV.page++;pvFit();}}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'){if(PV.page>1){PV.page--;pvFit();}}});}catch(e){console.error(e);}res();};f.srcdoc=PV.kind==='report'?pvDoc(PV.o):pvFlow(PV.kind==='sheet',PV.o);});}
+function openPreview(kind){PV.kind=['view','sheet'].includes(kind)?kind:'report';const RP=PV.kind==='report';ROOT.querySelectorAll('.v980-pv').forEach(x=>x.remove());PV.o=RP?'portrait':'landscape';PV.page=1;PV.fin=!!S.fin;
+  const el=document.createElement('div');el.className='v980-pv'+(RP?'':' flow');el.dataset.kind=PV.kind;el.innerHTML=`<header><b>Print preview</b><span class="pvt">${RP?'Report':PV.kind==='sheet'?'Spreadsheet layout':S.tab==='purchases'?'Purchases':S.tab==='mileage'?'State mileage':'This view'}</span><span class="pap">${RP?'A4':'Letter'}</span><span class="seg"><button data-o="portrait">Portrait</button><button data-o="landscape">Landscape</button></span>${RP?`<label class="pvf"><input type="checkbox" data-pv="fin"${PV.fin?' checked':''}> Include financial details</label>`:''}<span class="sp"></span><button data-pv="prev" title="Previous page">◀</button><span class="pn">Page 1 of 1</span><button data-pv="next" title="Next page">▶</button><span class="sp"></span>${RP?'<button data-pv="sheet" title="The older weekly report in spreadsheet layout">Spreadsheet layout</button>':''}<button class="primary" data-pv="print">Print</button><button class="v980-x" data-pv="close" title="Close (Esc)">✕</button></header><div class="stage"><iframe title="Print preview"></iframe></div>`;
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
     if(b.dataset.o){if(b.dataset.o!==PV.o){PV.o=b.dataset.o;PV.page=1;pvLoad();}return;}
     const a=b.dataset.pv;if(a==='close'){el.remove();return;}if(a==='sheet'){el.remove();printDoc(true);return;}if(a==='prev'&&PV.page>1){PV.page--;pvFit();}if(a==='next'&&PV.page<PV.n){PV.page++;pvFit();}
@@ -1984,7 +2008,7 @@ function chipsHtml(d){const c=[];
   const CV=cov(S.p),PW=S.mode==='week'?'week':S.mode==='month'?'month':'period',dn=x=>dow(x)+' '+md(x);
   const TC=truckCov(d),tcT=TC.n?'\n'+TC.full+' of '+TC.n+' trucks have a miles record for every uploaded day of this '+PW+'.'+(TC.part.length?'\nOnly some days: '+TC.part.join(', '):'')+(TC.none.length?'\nNo miles record: '+TC.none.join(', '):''):'';
   if(CV.mAny)c.push(`<span class="v982-chip ${TC.n&&TC.full<TC.n?'g':'ok'}" id="fa9-covM" title="${esc((CV.mAll?'A miles file covers every day of this '+PW+'.':'Miles are uploaded up to this day. MPG and cost-per-mile checks start when miles and fuel cover the whole '+PW+'.')+tcT)}">${ico('road')}Miles through ${esc(dn(CV.mLast))}${TC.n?' · '+TC.full+' of '+TC.n+' trucks':''}</span>`);
-  else c.push(`<button class="v982-chip a" id="fa9-noMiles" title="Drop the Samsara Truck Mileage file on this window, or click here to choose it.">${ico('warn')}No miles file for this ${PW} · Upload</button>`);
+  else c.push(`<button class="v982-chip a" id="fa9-noMiles" title="Miles, $/mi and MPG show “–” until the miles file is uploaded.&#10;Drop the Samsara Truck Mileage file on this window, or click here to choose it.">${ico('warn')}No miles file for this ${PW} · Upload</button>`);
   if(CV.fLast)c.push(`<span class="v982-chip ok" id="fa9-covF" title="${esc((CV.fAll?'Fuel is imported for every day of this '+PW+'.':'Fuel is imported up to this day.')+(CV.byFile?'\nBy the date range of the imported files: '+CV.prov.map(x=>x.k+(x.last?' through '+dn(x.last):' – nothing')).join(' · '):'\nBy the dates of the purchases (no file range is recorded).'))}">${ico('pump')}Fuel through ${esc(dn(CV.fLast))}</span>`);
   (CV.prov||[]).forEach(x=>{const t=todayRT(),ms=x.miss.filter(d2=>d2<t&&(!x.last||d2<x.last||S.p.end<t));if(!ms.length)return;c.push(`<span class="v982-chip r" data-covgap="${esc(x.k)}" title="${esc('No '+x.k+' file covers: '+ms.map(dn).join(', ')+'.\nPurchases of these days may be missing from every total of this '+PW+'.')}">${ico('warn')}${esc(x.k)}: ${ms.length===days(S.p)?'no file for this '+PW:ms.length+' day'+(ms.length>1?'s':'')+' not imported'}</span>`);});
   {const V=vinChanged();if(V.length)c.push(`<span class="v982-chip r" id="fa9-vinChip" title="${esc('The VIN in the truck list is not the one this truck number had when its fuel or miles were imported.\nRecords are kept under the truck number as printed on the statement. Check that the earlier records belong to this truck.\n'+V.map(x=>x.unit+' (first imported '+x.since+')').join(', '))}">${ico('warn')}Truck number reused: ${esc(V.slice(0,3).map(x=>x.unit).join(', '))}${V.length>3?' +'+(V.length-3):''}</span>`);}
@@ -1994,7 +2018,7 @@ function chipsHtml(d){const c=[];
   else if(S.only)S.only=null;
   if(d.flaggedLines.length)c.push(`<button class="v982-chip g" id="fa9-reviewBtn" title="These purchases stay in every total until someone verifies or corrects them.">${ico('rcpt')}${d.flaggedLines.length} purchase${d.flaggedLines.length>1?'s':''} to verify${ico('chevr')}</button>`);
   {const g=d.lines.filter(notOurs);if(g.length)c.push(`<span class="v982-chip g" id="fa9-notOurs" title="Bought on a unit marked “not ours”. These purchases are counted in the Report and in every total.">${g.length} line${g.length>1?'s':''} marked not ours · ${usdC(sum(g,x=>x.netC))} included</span>`);}
-  return (c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'')+(CV.mAny?'':`<div class="v994-note" id="fa9-noMilesNote">Miles, $/mi and MPG show “–” until the file is uploaded.</div>`);}
+  return (c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'');}
 
 /* ---- truck detail: a normal window ---- */
 const UW={key:null,tab:'ov',sel:null,note:null,dirty:false,saved:0,err:''};
@@ -2201,7 +2225,7 @@ function escStep(){        /* one Esc = one step back; returns true when somethi
   if(S.fin){S.fin=false;render();return true;}
   if(S.sel||S.selP){S.sel=null;S.selP=null;ROOT.querySelectorAll('tr.f9sel').forEach(t=>t.classList.remove('f9sel'));return true;}
   return false;}
-const API={LOADS115,PV115,purTable,purDraw,stRecs,stMonths,stPicks,stPartial,RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
+const API={LOADS115,PV115,PV,openPreview,emptyOn116,latest116,purTable,purDraw,stRecs,stMonths,stPicks,stPartial,RDRV,cov,covDays,condInfo,condOps,truckCov,vinChanged,vinOps,fuelScope,pickCond,WEEKLY_ON,milesKind,milesRead,periodMismatch,S,derive,PURCHASES,MILEAGE,VEHICLES,SUMMARIES,BATCHES,AUDIT,EXPLANATIONS,VERIFIED,CORRECTIONS,render,openChild,Store,IM,PERM,loadAll,reload,parseCSV,readXLSX,parseDate,decToInt,weeklyFromPdf,buildPreview,commitImport,undoBatch,readChosenFile,autoImport,MARKS,band,openPreview,PV,pvDoc,RULES,finData,finHtml,rowMenu,rmAsk,rmLines,wip,reviewItems,openReview,openUnit,UW,truckHint,driverHint,toast,relayPdfRows,truckFix,driverFix,drvKnown,condOf,drawImport,fromLivePurchase,summaryPlan,escStep,savePrefs,get d(){return __d;},root:ROOT,ready:false,
   show(tab){if(tab&&tab!==S.tab)switchTab(tab);},
   unmount(){CLEAN.splice(0).forEach(f=>{try{f();}catch(e){}});try{ROOT.querySelectorAll('dialog[open]').forEach(d=>d.close());}catch(e){}ROOT.replaceChildren();API.ready=false;}};
 if($('rulesTxt'))$('rulesTxt').textContent='A truck is marked Review when: purchase MPG is below '+RULES.mpgMin.toFixed(1)+' or above '+RULES.mpgMax.toFixed(1)+'; fuel cost is above $'+RULES.costPerMileMax.toFixed(2)+' per mile; it has '+RULES.noFuelMinMiles+' miles or more and no fuel; it has fuel and no mileage; it bought more than '+n(RULES.periodGallonsPerWeek,0)+' gallons in a week; one purchase is over '+RULES.singlePurchaseGallons+' gallons, looks like a duplicate or is not matched to a truck; the truck is inactive but has activity; or the weekly report itself says it needs checking.';
