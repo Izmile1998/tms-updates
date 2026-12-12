@@ -471,6 +471,12 @@ const YEARED={purchases:'led',mileage:'mil',summaries:'wk'}, FLAT={batches:'fbat
 const MARKS={};   /* 1.0.980: 'A|unit' typo -> real truck, 'X|unit' not ours, 'K|truck|start|end' condition chosen by hand */
 const nowIso=()=>new Date().toISOString();
 const yearOf=r=>String((r.period&&r.period.end)||r.date||(r.span&&r.span.end)||nowIso()).slice(0,4);
+const milMonth=r=>{const m=String((r.span&&r.span.start)||r.date||(r.span&&r.span.end)||nowIso()).slice(0,7);return /^\d{4}-\d\d$/.test(m)?m:yearOf(r);};
+/* source details that every record of one import shares are kept on the import (fbatches) only */
+const SHARED=[['batchName','name'],['at','at'],['by','by']];
+const slim=(rec,BM)=>{const b=rec&&rec.batch&&BM[rec.batch];if(b)SHARED.forEach(([f,g])=>{if(rec[f]!=null&&rec[f]===b[g])delete rec[f];});return rec;};
+const full=(rec,BM)=>{const b=rec&&rec.batch&&BM[rec.batch];if(b)SHARED.forEach(([f,g])=>{if(rec[f]==null&&b[g]!=null)rec[f]=b[g];});return rec;};
+const SIG=()=>{const r=HOST.rev?HOST.rev():null;return r!=null?r:HOST.raw();};
 let LASTRAW=null, LASTVEH='';
 const hostSig=()=>JSON.stringify(HOST.vehicles())+'|'+HOST.drivers().length;
 const Store={mode:'pcs',failNext:false,
@@ -480,18 +486,30 @@ const Store={mode:'pcs',failNext:false,
     const entry=auditEntry?{...auditEntry,...(auditEntry.id!=null?{ref:auditEntry.id}:{}),id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),by:S.demoBy,at:nowIso()}:null;
     try{
       if(Store.failNext){Store.failNext=false;throw new Error('The save did not go through – nothing was written.');}
-      const o=HOST.read(), arr=k=>Array.isArray(o[k])?o[k]:(o[k]=[]);
+      const todo=[], names=new Set(), BM={}; BATCHES.forEach(b=>{if(b&&b.id)BM[b.id]=b;});
       ops.forEach(op=>{
         if(!('put' in op)||op.s==='vehicles') return;                       /* nothing is deleted; trucks are never created here */
         const rec=op.s==='notes'?{id:op.put.k,v:op.put.v}:op.put;
         if(rec.batch==='pcs-live') return;                                  /* records entered in PCS are changed only in their own form */
-        const k=op.s==='miles'?'mdy'+weekOf(rec.date).start:op.s==='purchases'?'led'+weekOf(rec.date||nowIso().slice(0,10)).start:YEARED[op.s]?YEARED[op.s]+yearOf(rec):FLAT[op.s]; if(!k) throw new Error('Unknown fuel list: '+op.s);
-        const a=arr(k), i=a.findIndex(x=>x&&x.id===rec.id), clean=JSON.parse(JSON.stringify(rec));
-        if(i>=0)a[i]=clean; else a.push(clean);
+        if(op.s==='batches'&&rec&&rec.id)BM[rec.id]=rec;
+        const k=op.s==='miles'?'mdy'+weekOf(rec.date).start:op.s==='purchases'?'led'+weekOf(rec.date||nowIso().slice(0,10)).start:op.s==='mileage'?'mil'+milMonth(rec):YEARED[op.s]?YEARED[op.s]+yearOf(rec):FLAT[op.s]; if(!k) throw new Error('Unknown fuel list: '+op.s);
+        const alt=op.s==='mileage'?'mil'+yearOf(rec):null;                  /* older data: one state-mileage list per year */
+        names.add(k); if(alt)names.add(alt); todo.push([k,alt,rec]);
       });
-      if(entry) arr('flog').push(JSON.parse(JSON.stringify(entry)));
-      HOST.write(o);                                                        /* throws when this computer cannot store it */
-      LASTRAW=HOST.raw();
+      if(entry) names.add('flog');
+      const part=!!(HOST.lists&&HOST.writeLists&&HOST.rev&&HOST.rev()!=null);
+      const o=part?HOST.lists([...names]):HOST.read(), arr=k=>Array.isArray(o[k])?o[k]:(o[k]=[]), dirty=new Set();
+      todo.forEach(([k,alt,rec])=>{
+        let key=k, a=null, i=-1;
+        if(alt&&Array.isArray(o[alt])){i=o[alt].findIndex(x=>x&&x.id===rec.id);if(i>=0){key=alt;a=o[alt];}}
+        if(!a){a=arr(k);i=a.findIndex(x=>x&&x.id===rec.id);}
+        const clean=slim(JSON.parse(JSON.stringify(rec)),BM);
+        if(i>=0)a[i]=clean; else a.push(clean);
+        dirty.add(key);
+      });
+      if(entry){arr('flog').push(JSON.parse(JSON.stringify(entry)));dirty.add('flog');}
+      if(part)HOST.writeLists(o,[...dirty]); else HOST.write(o);            /* throws when this computer cannot store it */
+      LASTRAW=SIG();
     }catch(e){return Promise.reject(e);}
     if(entry)AUDIT.push(entry);
     const big=!!(entry&&/^(import|miles import|undo import)$/.test(String(entry.action||'')));
@@ -502,15 +520,18 @@ const Store={mode:'pcs',failNext:false,
   }};
 function clearMemory(){[VEHICLES,PURCHASES,MILEAGE,SUMMARIES,BATCHES,AUDIT].forEach(a=>a.length=0);[EXPLANATIONS,VERIFIED,CORRECTIONS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}
 function loadAll(){
-  clearMemory(); const o=HOST.read(); LASTRAW=HOST.raw();
+  clearMemory(); const o=HOST.read(); LASTRAW=SIG();
   VEHICLES.push(...HOST.vehicles()); LASTVEH=hostSig(); COVD=null;
   Object.keys(RDRV).forEach(k=>delete RDRV[k]); (Array.isArray(o.frdrv)?o.frdrv:[]).forEach(x=>{if(x&&x.id)RDRV[cid(x.id)]={...x,id:cid(x.id)};});
-  const ys=p=>Object.keys(o).filter(k=>k.indexOf(p)===0&&/^\d{4}(-\d\d-\d\d)?$/.test(k.slice(p.length))).sort().flatMap(k=>Array.isArray(o[k])?o[k]:[]);
+  const BM0={}; (Array.isArray(o.fbatches)?o.fbatches:[]).forEach(b=>{if(b&&b.id)BM0[b.id]=b;});
+  const ys=p=>{const L=Object.keys(o).filter(k=>k.indexOf(p)===0&&/^\d{4}(-\d\d(-\d\d)?)?$/.test(k.slice(p.length))).sort().flatMap(k=>Array.isArray(o[k])?o[k]:[]);
+    if(p!=='mil')return L;                                                   /* state mileage: a record filed per month replaces the same record in an older year list */
+    const seen=new Map();L.forEach((x,i)=>{seen.set(x&&x.id!=null?x.id:'#'+i,x);});return [...seen.values()];};
   Object.keys(MARKS).forEach(k=>delete MARKS[k]);(Array.isArray(o.fmarks)?o.fmarks:[]).forEach(x=>{if(x&&typeof x.id==='string'&&x.v!=null)MARKS[x.id]=x.v;});
-  const own=x=>{const y={...x},v=vehicleByUnit(y.unitRaw);y.vehicleId=v?v.id:null;if(y.tsOrig){const E=relayEt(y.tsOrig);if(E){y.date=E.date;y.ts=E.date+'T'+E.time;}}if(y.raw&&typeof y.raw==='object')y.raw=scrub(y.raw);if(y.drvId)y.drvId=cid(y.drvId);return y;};   /* truck identity always comes from the PCS truck list as it is now */
+  const own=x=>{const y=full({...x},BM0),v=vehicleByUnit(y.unitRaw);y.vehicleId=v?v.id:null;if(y.tsOrig){const E=relayEt(y.tsOrig);if(E){y.date=E.date;y.ts=E.date+'T'+E.time;}}if(y.raw&&typeof y.raw==='object')y.raw=scrub(y.raw);if(y.drvId)y.drvId=cid(y.drvId);return y;};   /* truck identity always comes from the PCS truck list as it is now */
   PURCHASES.push(...(Array.isArray(o.purchases)?o.purchases:[]).map(fromLivePurchase),...ys('led').map(own).sort((a,b)=>(a.seq||0)-(b.seq||0)));
   MILEAGE.push(...(Array.isArray(o.mileage)?o.mileage:[]).map(fromLiveMileage),...ys('mil').map(own),...ys('mdy').map(own));
-  SUMMARIES.push(...ys('wk').map(x=>({...x})).sort((a,b)=>a.at<b.at?-1:1));
+  SUMMARIES.push(...ys('wk').map(x=>full({...x},BM0)).sort((a,b)=>a.at<b.at?-1:1));
   BATCHES.push(...(Array.isArray(o.fbatches)?o.fbatches:[]).map(b=>({...b})).sort((a,b)=>a.at<b.at?-1:1));
   AUDIT.push(...(Array.isArray(o.flog)?o.flog:[]));
   (Array.isArray(o.fnotes)?o.fnotes:[]).forEach(x=>{if(!x||typeof x.id!=='string')return;const t=x.id[0],k=x.id.slice(2);(t==='E'?EXPLANATIONS:t==='V'?VERIFIED:CORRECTIONS)[k]=x.v;});
@@ -521,7 +542,7 @@ const latestWeek=()=>{const dates=[...PURCHASES.filter(live).map(x=>x.date),...M
    selection, open details, scroll position) is kept. Nothing is redrawn when nothing changed. */
 function reload(force){
   const veh=hostSig();
-  if(!force&&HOST.raw()===LASTRAW&&veh===LASTVEH) return false;
+  if(!force&&SIG()===LASTRAW&&veh===LASTVEH) return false;
   if(S.dirty&&!force) return false;                                         /* never redraw under an explanation that is being typed */
   S.demoBy=HOST.user(); loadAll(); render(); drawChild(); return true;
 }

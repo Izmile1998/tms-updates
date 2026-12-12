@@ -1,0 +1,1 @@
+{"b":"1.1.1","d":"Dec 12","h":"Fuel: faster saving and sign-in","noimg":1,"i":[{"t":"imp","x":"Fuel: a change now stores and uploads only the list it belongs to (one week, one month) instead of the whole fuel data. Saving, importing and signing in with a large fuel history are faster."},{"t":"imp","x":"Fuel: state mileage is now filed per month."}]}
