@@ -21,4 +21,8 @@ and a value set by hand stays until it is changed again.
 | Condition list | Normal, Need to check, Inactive, Reset to automatic | Normal, Need to check, Inactive |
 
 ## Checks (real runs, fixture data)
-See the session report for counts. Not run: full regression gate, Supabase test branch.
+- New Condition suite: 11 pass, 0 fail. On 1.0.992 the same miles import flips 3 inactive trucks to "Need to check" (reproduced).
+- Import suite 18/0, window/hover suite 11/0, 1.0.989 suite 39/0, 1.0.988 suite 23/0, Samsara re-read 7/0.
+- 1.0.990 multi-select suite 21/0 after its "Reset to automatic" steps were changed (removed by design).
+- Start-up smoke: no script errors.
+- Not run: full regression gate, Supabase test branch.
