@@ -1,4 +1,4 @@
-# 1.0.990 - Fuel: change Condition for all selected trucks (test build)
+# 1.0.990 - Fuel: change Condition for all selected trucks; header width (test build)
 
 ## What changed
 With several rows selected in Fuel > Report, choosing a Condition on one of the selected rows now changes all the
@@ -25,3 +25,18 @@ selected rows. Before, only the row whose box was clicked changed.
   read-only user, no script errors.
 - Start-up smoke check: clean.
 - Not run: full regression gate, Supabase test branch.
+
+## Header width (added to the same build)
+- With no rows ("No trucks match") the header stopped short of the window and showed the columns at their saved
+  widths. Cause: the empty line spanned one column more than the table shows (a hidden column was counted), which
+  created an extra invisible column that took the free space. The empty line now spans exactly the shown columns.
+- A column could be dragged down to 36 px, narrower than its header text. Now the limit is the header text plus room
+  for the sort arrow; widths saved earlier below that limit are widened to it when the table is drawn.
+
+| Owner's case (Condition saved at 50 px, Audit Finding at 60 px) | Before (1.0.989) | Now (1.0.990) |
+|---|---|---|
+| Header text cut | Condition, Audit Finding | none |
+| No rows: header ends at | 1011 of 1258 px | 1258 of 1258 px |
+| Narrowest "Fuel cost" can be dragged | 36 px (text is 51 px) | 86 px |
+
+Limit: the minimum protects the header text. Cell text in a column dragged to its minimum can still be shortened with "...".
