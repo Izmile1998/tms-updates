@@ -1017,3 +1017,6 @@ body.v14-dark .v982-toast.v994-toast .tx span.ln{color:#c2ccd7!important}
 /* 1.0.999: text in the Fuel window (and its pop-ups) cannot be highlighted; typing fields still can */
 .fa9,.fa9 *{-webkit-user-select:none!important;user-select:none!important}
 .fa9 input,.fa9 textarea,.fa9 [contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}
+/* 1.1.3 */
+.fa9 .v982-cd.c-nd,.v982-pop .c-nd{color:#6b7280}body.v14-dark .fa9 .v982-cd.c-nd,body.v14-dark .v982-pop .c-nd{color:#aab2bd!important}
+.v982-pop .o.v113-auto{border-top:1px solid rgba(128,128,128,.3);margin-top:3px;padding-top:6px;color:inherit;opacity:.85}
