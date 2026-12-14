@@ -1,0 +1,317 @@
+{
+ "build": "1.1.7",
+ "sha256": "cc76323580109bf2e9a8d38ee6ecbcf5bed200e2d92a63f68f679f0b58efd9c8",
+ "where": "real test app, isolated test database, signed-in test accounts",
+ "suites": {
+  "new work order (tW2)": {
+   "pass": 28,
+   "fail": 0,
+   "checks": [
+    {
+     "check": "new WO: services table columns",
+     "ok": true
+    },
+    {
+     "check": "panel opens empty: \"Select payment method\u2026\", 2 rows + header, no sideways scroll",
+     "ok": true
+    },
+    {
+     "check": "service menu: Custom pinned + 5 groups, rows 26-30px, height <= 280, drawn icons, no emoji",
+     "ok": true
+    },
+    {
+     "check": "submenu Engine & Systems: 7 services, inside the window",
+     "ok": true
+    },
+    {
+     "check": "every stored service appears once in a group, names unchanged (25)",
+     "ok": true
+    },
+    {
+     "check": "Esc closes the menu, panel stays open",
+     "ok": true
+    },
+    {
+     "check": "click outside closes the menu",
+     "ok": true
+    },
+    {
+     "check": "cost above $0: list is Comcheck, Zelle, Credit Card, Custom\u2026 (no N/A)",
+     "ok": true
+    },
+    {
+     "check": "paid line without a method is not added: red border, message, focus",
+     "ok": true
+    },
+    {
+     "check": "Custom with empty text is not accepted",
+     "ok": true
+    },
+    {
+     "check": "custom method saved on the line",
+     "ok": true
+    },
+    {
+     "check": "panel closes after adding and reopens empty",
+     "ok": true
+    },
+    {
+     "check": "reopened panel: nothing remembered",
+     "ok": true
+    },
+    {
+     "check": "closing the panel clears the choice",
+     "ok": true
+    },
+    {
+     "check": "cost $0: list also offers N/A",
+     "ok": true
+    },
+    {
+     "check": "$0 line added without a method, saved as N/A",
+     "ok": true
+    },
+    {
+     "check": "cost back to zero clears the chosen method",
+     "ok": true
+    },
+    {
+     "check": "line total uses Qty x Unit Cost (2 x 85.50 = $171.00, Zelle)",
+     "ok": true
+    },
+    {
+     "check": "typed unknown service is saved as a custom service",
+     "ok": true
+    },
+    {
+     "check": "table rows show payment text and icon",
+     "ok": true
+    },
+    {
+     "check": "total cost = 320 + 0 + 171 + 40 = $531.00",
+     "ok": true
+    },
+    {
+     "check": "payment method can be changed later from the table",
+     "ok": true
+    },
+    {
+     "check": "line edited to $0 becomes N/A",
+     "ok": true
+    },
+    {
+     "check": "line changed from $0 to paid shows red \"Choose\u2026\" and Save is held until chosen",
+     "ok": true
+    },
+    {
+     "check": "work order saved with marker and one extra field per line",
+     "ok": true
+    },
+    {
+     "check": "server copy carries the payment fields",
+     "ok": true
+    },
+    {
+     "check": "no existing work order was changed by creating the new one",
+     "ok": true
+    },
+    {
+     "check": "no script errors",
+     "ok": true
+    }
+   ]
+  },
+  "saved and older work orders, previous-build computer, Payments tab, sync (tW3)": {
+   "pass": 34,
+   "fail": 0,
+   "checks": [
+    {
+     "check": "older work order: window services table identical to 1.1.6",
+     "ok": true
+    },
+    {
+     "check": "older work order: printout of the window identical to 1.1.6",
+     "ok": true
+    },
+    {
+     "check": "older work order: printout of the editor identical to 1.1.6",
+     "ok": true
+    },
+    {
+     "check": "older work order: no Payment Method box or column in the editor",
+     "ok": true
+    },
+    {
+     "check": "older work order: record untouched by opening it",
+     "ok": true
+    },
+    {
+     "check": "older work order: no script errors",
+     "ok": true
+    },
+    {
+     "check": "work order window shows a Payment column on the new work order",
+     "ok": true
+    },
+    {
+     "check": "printout of the new work order: payment as text, icons not printed",
+     "ok": true
+    },
+    {
+     "check": "Add Service on a saved new work order has the Payment Method box, empty",
+     "ok": true
+    },
+    {
+     "check": "saved work order: paid service is not added without a method",
+     "ok": true
+    },
+    {
+     "check": "saved work order: service added with Comcheck",
+     "ok": true
+    },
+    {
+     "check": "previous build receives the new work order whole",
+     "ok": true
+    },
+    {
+     "check": "previous build saved its edit (text, quantity, one more line)",
+     "ok": true
+    },
+    {
+     "check": "previous build did not erase the payment fields",
+     "ok": true
+    },
+    {
+     "check": "previous build: no script errors",
+     "ok": true
+    },
+    {
+     "check": "new build receives the old build edit, payments intact",
+     "ok": true
+    },
+    {
+     "check": "paid line that came without a method shows red \"Choose\u2026\"",
+     "ok": true
+    },
+    {
+     "check": "method chosen and saved",
+     "ok": true
+    },
+    {
+     "check": "Maintenance Reports has four tabs; the first three unchanged",
+     "ok": true
+    },
+    {
+     "check": "Payments tab: one row per paid service line, read from the work orders",
+     "ok": true
+    },
+    {
+     "check": "Payments tab: boxes show the amount per method and add up",
+     "ok": true
+    },
+    {
+     "check": "Payments tab: $0 / N/A lines are not listed",
+     "ok": true
+    },
+    {
+     "check": "Payments tab: toolbar has period, copy table, copy picture, refresh, print; fits the window",
+     "ok": true
+    },
+    {
+     "check": "click Zelle: only Zelle rows, Zelle total",
+     "ok": true
+    },
+    {
+     "check": "click Other: custom methods with their typed text",
+     "ok": true
+    },
+    {
+     "check": "search filters rows and totals, keeps typing focus",
+     "ok": true
+    },
+    {
+     "check": "period: last month has no payments, message shown",
+     "ok": true
+    },
+    {
+     "check": "period: all dates shows every payment again",
+     "ok": true
+    },
+    {
+     "check": "copy table: header, every row and a total line",
+     "ok": true
+    },
+    {
+     "check": "print: the payments table prints, boxes and icons are left out",
+     "ok": true
+    },
+    {
+     "check": "Expenses tab unchanged after visiting Payments (same buttons, same columns)",
+     "ok": true
+    },
+    {
+     "check": "sync: payment added on another computer appears in the open Payments tab by itself",
+     "ok": true
+    },
+    {
+     "check": "second computer: no script errors",
+     "ok": true
+    },
+    {
+     "check": "no script errors",
+     "ok": true
+    }
+   ]
+  },
+  "looks, window sizes, view-only user (tW4)": {
+   "pass": 11,
+   "fail": 0,
+   "checks": [
+    {
+     "check": "Classic light: panel on two rows, menus inside the window",
+     "ok": true
+    },
+    {
+     "check": "Classic dark: panel fits, menus inside, dark colours",
+     "ok": true
+    },
+    {
+     "check": "Modern Compact dark: panel fits, menus inside",
+     "ok": true
+    },
+    {
+     "check": "Modern Compact light: panel fits, menus inside",
+     "ok": true
+    },
+    {
+     "check": "window 820x560: panel inside the window without sideways scroll, menus inside and usable",
+     "ok": true
+    },
+    {
+     "check": "window 700x460: panel inside the window without sideways scroll, menus inside and usable",
+     "ok": true
+    },
+    {
+     "check": "window 560x420: panel inside the window without sideways scroll, menus inside and usable",
+     "ok": true
+    },
+    {
+     "check": "Payments tab in a 640x420 window: boxes, Print button and total line all visible, nothing overlaps",
+     "ok": true
+    },
+    {
+     "check": "no script errors",
+     "ok": true
+    },
+    {
+     "check": "view-only user: sees the Payment column read-only, no way to change it",
+     "ok": true
+    },
+    {
+     "check": "view-only user: no script errors",
+     "ok": true
+    }
+   ]
+  }
+ }
+}

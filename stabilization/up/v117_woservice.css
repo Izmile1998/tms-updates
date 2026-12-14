@@ -1,0 +1,98 @@
+/* 1.1.7: Work Order > Add Service (grouped services, Payment Method) and Maintenance Reports > Payments */
+.v117-ic{width:17px;height:17px;flex:0 0 17px;display:block}
+.v117-ic.big{width:22px;height:22px;flex-basis:22px}
+.v117-ic.dn{transform:rotate(90deg);width:13px;height:13px;flex-basis:13px;margin-left:auto}
+.v117-menu{position:absolute;z-index:60;background:#fff;border:1px solid #9fb0c4;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.26);padding:3px;overflow:auto;font:12px Tahoma,Arial,sans-serif;color:#1d2733;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease;box-sizing:border-box}
+.v117-menu.on{opacity:1;transform:none}
+.v117-mi{display:flex;align-items:center;gap:8px;height:28px;padding:0 7px;border-radius:4px;cursor:pointer;white-space:nowrap;user-select:none}
+.v117-mi .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v117-mi.h,.v117-mi.open{background:#e6f0fd}
+.v117-mi.sel .t{font-weight:bold}
+.v117-mi.pinned .t{font-weight:bold}
+.v117-mi .pin .v117-ic,.v117-mi .arr .v117-ic{width:13px;height:13px;flex-basis:13px}
+.v117-mi.use .t{color:#5a3fc0}
+.v117-mi.cus .t{flex:0 0 auto}
+.v117-sep{height:1px;background:#dbe2ea;margin:3px 2px}
+.v117-ctext{flex:1 1 60px;min-width:60px;height:22px;border:1px solid #aab7c6;border-radius:4px;padding:0 6px;font:12px Tahoma,Arial,sans-serif;background:#fff;color:#1d2733;box-sizing:border-box}
+.v117-ctext:focus{outline:0;border-color:#2f7de1;box-shadow:0 0 0 2px rgba(47,125,225,.2)}
+/* service box */
+.v29-svcwrap.v117-svc{position:relative;display:flex;align-items:center}
+.v29-svcwrap.v117-svc .v117-lead{position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex}
+.v29-svcwrap.v117-svc input.v29-custom{padding-left:29px!important;padding-right:22px!important;width:100%;box-sizing:border-box}
+.v29-svcwrap.v117-svc .v117-chev{position:absolute;right:2px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:3px;cursor:pointer;display:flex}
+.v29-svcwrap.v117-svc .v117-chev .v117-ic{transform:rotate(90deg);width:13px;height:13px;flex-basis:13px}
+/* payment box */
+.v117-pay{position:relative;display:inline-flex;flex-direction:column;min-width:0}
+.v117-pbtn{display:flex;align-items:center;gap:7px;height:24px;width:208px;max-width:100%;padding:0 6px;border:1px solid #9a9a9a;border-radius:3px;background:#fff;font:12px Tahoma,Arial,sans-serif;color:#1d2733;cursor:pointer;text-align:left;box-sizing:border-box}
+.v117-pbtn .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v117-pbtn .t.ph{color:#7b8794}
+.v117-pbtn:focus{outline:0;border-color:#2f7de1;box-shadow:0 0 0 2px rgba(47,125,225,.2)}
+.v117-pay.bad .v117-pbtn{border-color:#d93a2f;box-shadow:0 0 0 2px rgba(217,58,47,.18)}
+.v117-msg{color:#c4281c;font:11px Tahoma,Arial,sans-serif;white-space:nowrap;position:absolute;left:0;top:100%;margin-top:1px}
+.v117-pay.compact .v117-pbtn{width:150px;height:22px}
+.v117-pay.compact .v117-msg{display:none}
+/* add-service panel, row 1 */
+form.wo-form.v117 .v29-addpop .v20-service-dates{display:flex!important;align-items:flex-end;gap:12px;flex-wrap:nowrap;overflow:visible}
+form.wo-form.v117 .v29-addpop .v20-service-dates>label{flex:0 0 auto}
+.v117-payf{display:flex;align-items:center;gap:7px;flex:0 0 auto;position:relative}
+.v117-pl{font:12px Tahoma,Arial,sans-serif;white-space:nowrap}
+.v117-hint{display:flex;align-items:center;gap:5px;color:#4a5868;font:11px Tahoma,Arial,sans-serif;min-width:17px;flex:0 1 auto;overflow:hidden;height:24px}
+.v117-hint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+form.wo-form.v117-new .v29-addpop .v20-date-explain{display:none}
+form.wo-form.v117-new .v29-addpop .v117-ex .v20-date-explain{display:block;flex:1 1 0;min-width:0;align-self:stretch;max-height:52px;overflow:hidden;font-size:10.5px!important;line-height:13px!important;margin:0!important;padding:0!important}
+form.wo-form.v117-new .v29-addpop .v117-tight .v117-hint span{display:none}
+form.wo-form.v117-new .v29-addpop .v117-tight .v117-pbtn{width:176px}
+form.wo-form.v117-new .v29-addpop .v117-tight{gap:9px}
+form.wo-form.v117-new .v29-addpop .v117-tight input[type=date]{width:128px!important;min-width:0!important}
+form.wo-form.v117-new .v29-addpop .v117-tight2 [data-v65-milesbox] input{width:104px!important;min-width:0!important}
+form.wo-form.v117-new .v29-addpop .v117-tight>label{min-width:0;white-space:nowrap}
+form.wo-form.v117-new .v29-addpop{padding-bottom:1px}
+.v117-addbtn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+/* services table */
+td.v117-td{cursor:pointer;white-space:nowrap}
+.v117-pc{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;max-width:100%}
+.v117-pc .v117-ic{width:15px;height:15px;flex-basis:15px}
+.v117-pc>span{overflow:hidden;text-overflow:ellipsis}
+.v117-pc.need{color:#c4281c;border:1px solid #d93a2f;border-radius:3px;padding:1px 6px;background:#fff5f4}
+.v117-linef .v117-pbtn{width:100%}
+.v117-linef .v117-pay{display:flex}
+.v117-linef .v117-msg{position:static}
+/* Maintenance Reports > Payments */
+.v117p{display:flex;flex-direction:column;min-height:0;height:100%}
+.v117-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.v117-wrap{flex:1 1 auto;min-height:0}
+.v117-tiles{display:flex;gap:8px;padding:7px 10px;background:#f4f6f8;border-bottom:1px solid #cfd6de;flex:0 0 auto}
+.v117-tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;background:#fff;border:1px solid #cfd6de;border-radius:6px;padding:5px 9px;cursor:pointer;font:12px Tahoma,Arial,sans-serif;color:#1d2733}
+.v117-tile .l{display:flex;align-items:center;gap:6px;color:#44546a;white-space:nowrap;max-width:100%;overflow:hidden}
+.v117-tile b{font-size:15px;font-variant-numeric:tabular-nums}
+.v117-tile small{color:#7b8794;font-size:11px}
+.v117-tile:hover{border-color:#8fb3e6}
+.v117-tile.on{border-color:#2f6fd0;box-shadow:0 0 0 2px rgba(47,111,208,.2);background:#f1f6fe}
+.v117-pbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 10px;background:#f7f8fa;border-bottom:1px solid #cfd6de;flex:0 0 auto}
+.v117-t{width:100%!important;min-width:760px;table-layout:fixed}
+.v117-t th[data-k=id]{width:7%}.v117-t th[data-k=date]{width:10%}.v117-t th[data-k=unit]{width:10%}.v117-t th[data-k=shop]{width:15%}.v117-t th[data-k=svc]{width:20%}.v117-t th[data-k=pm]{width:18%}.v117-t th[data-k=amt]{width:11%}.v117-t th[data-k=status]{width:9%}
+.v117-t th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v117-t td[data-k=pm]{text-align:left}
+.v117-t .v117-pc>span{white-space:nowrap}
+.v117p .v33tabs .v33tq{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
+.v117p .v33tabs .v33-qb{flex:0 1 150px;min-width:36px;display:flex;align-items:center;overflow:hidden}
+.v117p .v33tabs .v33-q{flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box}
+.v117p .v33tabs .v33e-kp{flex:0 0 auto;white-space:nowrap}
+.v117p .v33tabs .v33tl{flex:0 0 auto}
+.v117-foot{justify-content:space-between}
+/* dark */
+body.v14-dark .v117-menu{background:#253140;border-color:#65798a;color:#e8eef5}
+body.v14-dark .v117-mi.h,body.v14-dark .v117-mi.open{background:#34475c}
+body.v14-dark .v117-sep{background:#3a4a5c}
+body.v14-dark .v117-ctext,body.v14-dark .v117-pbtn{background:var(--v14-input,#1b2837);color:var(--v14-text,#e8eef5);border-color:var(--v14-border,#4a5c70)}
+body.v14-dark .v117-pbtn .t.ph{color:#9fb2c6}
+body.v14-dark .v117-hint{color:#aebdce}
+body.v14-dark .v117-pc.need{background:#3b2222;color:#ff9a90}
+body.v14-dark .v117-tiles,body.v14-dark .v117-pbar{background:#1f2b39;border-color:#34475c}
+body.v14-dark .v117-tile{background:#253140;border-color:#3f5166;color:#e8eef5}
+body.v14-dark .v117-tile .l,body.v14-dark .v117-tile small{color:#aebdce}
+body.v14-dark .v117-tile.on{background:#2c3f57;border-color:#6aa3ee}
+/* print: payment text without icons */
+#tmsPrintSheet .v117-ic,#tmsPrintSheet .v117-pay,#tmsPrintSheet .v117-tiles{display:none!important}
+#tmsPrintSheet .v117-pc.need{border:0;background:none;padding:0}
+@media print{.v117-menu{display:none!important}}
