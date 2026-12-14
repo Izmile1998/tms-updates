@@ -152,5 +152,128 @@
    "server_has_SAF-8_after_B_save": false
   },
   "result": "PASS"
+ },
+ {
+  "id": "G3f",
+  "review_item": "lock",
+  "test": "A and B open the same work order at the same moment (before either sees the other)",
+  "expected": "after a few seconds exactly one of them can edit",
+  "actual": {
+   "A_editable": true,
+   "B_editable": true
+  },
+  "result": "FAIL"
+ },
+ {
+  "id": "G5",
+  "review_item": "S-12",
+  "test": "Slow full re-check started just before a save",
+  "expected": "the re-check's older copy is not painted over the save",
+  "actual": {
+   "B_po_after": "R1",
+   "server_po": "R1"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S08",
+  "review_item": "S-08",
+  "test": "Status while changes are waiting and the file list fails to load",
+  "expected": "never says \"Synced\" while a change is waiting",
+  "actual": {
+   "status_offline": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "status_after_file_load_attempt": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "waiting_changes": 1
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09a",
+  "review_item": "S-09",
+  "test": "File entry removed offline, app restarted before it was sent",
+  "expected": "the removal is still sent after the restart",
+  "actual": {
+   "server_still_has_row": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09b",
+  "review_item": "S-09",
+  "test": "Wade's unsent change on a shared computer; Carl signs in there; later Wade signs in again",
+  "expected": "not sent under Carl's account, kept on disk, sent when Wade signs in",
+  "actual": {
+   "server_po_after_carl_signin": "",
+   "kept_on_disk_for_wade": true,
+   "server_po_after_wade_signin": "WADE-UNSENT"
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S09c",
+  "review_item": "S-09",
+  "test": "Computer storage full when a change is made",
+  "expected": "never lost silently: the change survives closing the app and reaches the server, or the user is told it is not kept",
+  "actual": {
+   "build": "1.1.7",
+   "fill": {
+    "fills": 9,
+    "full_before_trim": true
+   },
+   "edit": "ok",
+   "status": "\u2601 No internet connection \u2014 1 change kept on this computer, will upload",
+   "reason": "",
+   "layer": {
+    "ok": true,
+    "full": false,
+    "over": [
+     "tms_cloud_outbox_v1"
+    ]
+   },
+   "server_po_after_restart": "FULL",
+   "status_after_restart": "\u2601 All changes saved",
+   "errs": [],
+   "kept_and_uploaded": true,
+   "user_warned": false
+  },
+  "result": "PASS"
+ },
+ {
+  "id": "S10",
+  "review_item": "S-10",
+  "test": "Two computers review different rows of the same unit on one Penske contract invoice",
+  "expected": "both 588295 rows survive with both reviews; total rows unchanged",
+  "actual": {
+   "function_level_result": [
+    {
+     "unit": "588295",
+     "a": 1,
+     "stOv": "OK"
+    },
+    {
+     "unit": "588295",
+     "a": 2,
+     "note": "x"
+    }
+   ],
+   "server_rows_588295": [
+    {
+     "unit": "588295",
+     "type": "Rental",
+     "total": 1000,
+     "desc": "row 1",
+     "stOv": "Issue"
+    },
+    {
+     "unit": "588295",
+     "type": "Rental",
+     "total": 832.93,
+     "desc": "row 2 (continuation)",
+     "stOv": "OK"
+    }
+   ],
+   "server_rows": 3
+  },
+  "result": "PASS"
  }
 ]
