@@ -51,3 +51,14 @@ Payment Method box and no column, and print exactly as in 1.1.6.
 
 ## Test results (real test app and isolated test database)
 See `evidence/tW_1107.json`. Screenshots and the test work orders stay private.
+
+## Published
+Live on main as 1.1.7 (commit 827bcb9), Dec 14. This publish takes live from 1.0.999 to 1.1.7, so it also carries builds 1.1.0 – 1.1.6.
+Live file checked byte for byte against the built file; 42 of 42 protected lines restored; release notes 491 → 499. No database change.
+
+Regression run on 1.1.7 before the push: multi-PC 33/33, save 13/13, sync audit 15 pass, data-safety 16 of 17 (same known item as earlier
+builds), windows/notes/pickers/read-only/documents 25/25, 22/22, 10/10, 5/5, 15/15 in both looks, Fuel stand-in checks same as 1.1.6.
+Mileage suite: it was hard-wired to the 977 test page, so it was re-run against 1.1.6 and 1.1.7 directly: identical result on every check
+(28 pass, 6 fail, then the suite stops; it was written for the older mileage screen). Not run: the two Samsara stand-in suites (stand-in
+not available) and the three Fuel checks that need the test database emptied.
+Rollback: commit e943be4 on main holds 1.0.999.
