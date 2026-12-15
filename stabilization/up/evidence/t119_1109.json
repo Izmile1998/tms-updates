@@ -1,0 +1,226 @@
+{
+ "build": "1.1.9",
+ "suite": "t119 (edge cases, owner files + synthetic rows; figures kept private)",
+ "pass": 49,
+ "fail": 0,
+ "checks": [
+  [
+   "all 11 weeks: the six money categories add up to Total billed (every line in one category)",
+   true
+  ],
+  [
+   "all 11 weeks: fleet MPG = sum of miles / sum of diesel gallons and fleet all-in $/mi = sum of (diesel+DEF+fees) / sum of miles, over exactly the trucks with complete miles and diesel; each truck $/mi uses the same definition (recalculated here)",
+   true
+  ],
+  [
+   "partial-miles trucks exist in the real data and none of them is in the fleet figures",
+   true
+  ],
+  [
+   "merged trucks: purchases written under <unit> / <unit> / <unit> count on <unit> and <unit> on <unit>; no separate rows",
+   true
+  ],
+  [
+   "fee: billed +$102.50 = diesel +$100.00 and Fees +$2.50, counted once; gallons +20; truck cost for $/mi +$102.50",
+   true
+  ],
+  [
+   "refund with gallons: imported (not left out); billed −$100.00 under Refunds and credits; diesel gallons −20; Total saved −$10.00; diesel category untouched",
+   true
+  ],
+  [
+   "money-only credit: billed −$25.00 under Refunds and credits; gallons unchanged; Total saved unchanged",
+   true
+  ],
+  [
+   "adjustment with only a total (no product): billed −$7.25 under Refunds and credits; no gallons; counted once",
+   true
+  ],
+  [
+   "credit with a positive gallon figure: money −$75.00 counted, gallons NOT added, truck marked \"Credit to check\"",
+   true
+  ],
+  [
+   "pending and declined rows are left out and reported",
+   true
+  ],
+  [
+   "a pending row does not block the settled row with the same ID (same file, pending first): the settled one is imported",
+   true
+  ],
+  [
+   "reefer fuel: billed +$40.00 in its own Reefer category (not DEF); no diesel gallons; not in the truck cost used for $/mi; truck Total billed +$40.00",
+   true
+  ],
+  [
+   "purchase without a truck number: imported, in Total billed, shown in the row \"Unassigned\", not in fleet MPG / $/mi",
+   true
+  ],
+  [
+   "Unassigned row on screen has \"Assign truck…\"",
+   true
+  ],
+  [
+   "assign to truck <unit>: the purchase now counts on <unit> (+20 gal), Unassigned row gone, Total billed unchanged; the purchase record keeps its empty truck field; who/when stored; audit entry written",
+   true
+  ],
+  [
+   "assignment is stored in the backend (survives reload)",
+   true
+  ],
+  [
+   "corrected transaction (same ID, new amounts): replaced in place – no new line, billed −$5.00, gallons −1; the old amounts are kept in the history with who/when; reported as \"corrected by Relay\"",
+   true
+  ],
+  [
+   "the corrected file again: nothing changes, history stays at one entry",
+   true
+  ],
+  [
+   "correction that moves a purchase to another week: one record only (not duplicated), now counted in the other week",
+   true
+  ],
+  [
+   "undo of the correcting import: the amounts from before the correction are back (20 gal, $100.00); the purchase is not removed",
+   true
+  ],
+  [
+   "the real December file with its rows in a different order: 0 new, 0 corrected, every week identical",
+   true
+  ],
+  [
+   "the same real file again: 0 new, totals identical",
+   true
+  ],
+  [
+   "overlapping file (Nov 26 – Dec 5 from two real files): 0 new, totals identical",
+   true
+  ],
+  [
+   "the real file without the \"relay driver id\" column is still recognised (0 new, identical)",
+   true
+  ],
+  [
+   "line file: two Diesel lines under one transaction ID are both kept (4 lines, 82.5 diesel gal + 5 DEF gal)",
+   true
+  ],
+  [
+   "the same line file with its rows reordered: 0 new, 0 corrected, same four lines with the same IDs and amounts",
+   true
+  ],
+  [
+   "a fully identical row repeated inside a file is taken once (reported as repeated), not added",
+   true
+  ],
+  [
+   "unknown truck number: imported, in Total billed, own row, not in fleet MPG / $/mi",
+   true
+  ],
+  [
+   "marked \"Not ours\": still in Total billed; flagged not ours; not in fleet MPG / $/mi; raises no finding",
+   true
+  ],
+  [
+   "truck written \"<unit>\" and \" <unit> \" both count on truck <unit>",
+   true
+  ],
+  [
+   "typed purchase with the same truck, day and gallons as a Relay purchase: still counted (+$100.00, nothing removed automatically), truck gets the finding, chip shown",
+   true
+  ],
+  [
+   "\"Count Relay only\": Total billed −$100.00 and truck gallons −20; the typed purchase is NOT deleted (still in PCS and in the list), only marked with who/when; audit entry written",
+   true
+  ],
+  [
+   "\"Count again\" brings it back exactly",
+   true
+  ],
+  [
+   "\"Keep both\": both stay counted, the chip and the finding go away",
+   true
+  ],
+  [
+   "precision: 33.333 gal and $123.45 are stored exactly (thousandths of a gallon, whole cents); ratios are not rounded before display",
+   true
+  ],
+  [
+   "purchase on Sunday Dec 6, 11:30 pm Central: counted on Dec 6 (week Nov 30 – Dec 6), not in the next week; the original processing time stamp is kept",
+   true
+  ],
+  [
+   "every week: each truck with partial miles shows \"partial\" in place of its MPG and $/mi (count on screen = count in the calculation)",
+   true
+  ],
+  [
+   "missing is not zero: a truck with no miles record shows \"–\", a truck with a record of 0 shows 0",
+   true
+  ],
+  [
+   "Details \"Fleet efficiency\": \"which trucks?\" lists exactly the trucks used for fleet MPG and $/mi; a second click shows all trucks again",
+   true
+  ],
+  [
+   "after an import the message names the days the file covers and offers \"Check export dates…\"",
+   true
+  ],
+  [
+   "export dates confirmed as Dec 10 – Dec 13: \"Fuel through\" moves from <unit>-12-11 to Dec 13; the old dates are kept on the file record; who/when stored; audit entry",
+   true
+  ],
+  [
+   "save refused by the server during an import of a 3-line purchase: nothing of it is stored (no partial record) and the status bar does not say \"saved\"",
+   true
+  ],
+  [
+   "when the server answers again the whole purchase is stored once (3 lines, +$141.00)",
+   true
+  ],
+  [
+   "interrupted save (the answer of the server is lost): after the automatic retry the purchase is stored exactly once",
+   true
+  ],
+  [
+   "app closed while an import was still waiting to upload: after reopening the purchase is there exactly once (not lost, not doubled)",
+   true
+  ],
+  [
+   "two users import the SAME file at the same moment: each purchase exists once on both computers and once in the database",
+   true
+  ],
+  [
+   "two users import DIFFERENT files into the same week at the same moment: all purchases of both files are kept, none twice",
+   true
+  ],
+  [
+   "after all tests: categories still add up to Total billed in every week",
+   true
+  ],
+  [
+   "no script errors during the whole run",
+   true
+  ]
+ ],
+ "old_records": [
+  [
+   "records stored by 1.1.8, opened by 1.1.9: every week, month and truck row equals a fresh 1.1.9 import",
+   true
+  ],
+  [
+   "… and every purchase line has the same date, amount, gallons and truck (4,177 lines)",
+   true
+  ],
+  [
+   "opening the old records with 1.1.9 rewrites nothing in the database (all 26 fuel keys byte-identical)",
+   true
+  ],
+  [
+   "importing the same real file again over the 1.1.8 records: 0 new, none treated as \"corrected\", purchase lists untouched",
+   true
+  ],
+  [
+   "no script errors",
+   true
+  ]
+ ]
+}

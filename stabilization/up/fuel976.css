@@ -1129,3 +1129,27 @@ body.v14-dark .fa9 .v118-det .xr{border-top-color:var(--line)!important}
 body.v14-dark .fa9 .v118-det button.x{background:#3a2f1d!important;color:#f0c676!important;border-color:#b98a2a!important}
 body.v14-dark .fa9 .v982-chip.v118-idle{background:transparent!important;color:#c9d3de!important;border-color:var(--line)!important}
 body.v14-dark .fa9 .v982-chip.v118-idle .sw{background:#4a5868}body.v14-dark .fa9 .v982-chip.v118-idle.on .sw{background:#5f8fc9}
+/* 1.1.9 - Fuel: fleet efficiency line in Details, "partial" cells, small dialogs (assign truck, typed purchases) */
+.fa9 .v118-det .fl119{padding:6px 12px 7px;border-top:1px solid var(--line,#dde2e8)}
+.fa9 .v118-det .fl119 i{font-style:normal;color:#6b7785;font-size:11px}
+.fa9 .v118-det .fl119 .mut,.fa9 .v118-det .mut{color:#6b7785}
+.fa9 .v118-det button.lk,.fa9 button.lk.v119-asg{border:0;background:none;padding:0 2px;margin:0;min-height:0;box-shadow:none;color:#1456b8;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.fa9 .v119-part{color:#8a6100;background:#fff4d6;border-radius:4px;padding:0 5px;font-size:11px;font-weight:600;cursor:help}
+.fa9 small.v119-pt{display:block;color:#8a6100;font-size:10px;line-height:1.1;font-weight:500}
+.fa9 .v119-dlg{position:absolute;inset:0;z-index:60;background:rgba(20,30,45,.32);display:grid;place-items:center;padding:14px;box-sizing:border-box}
+.fa9 .v119-dlg .box{background:var(--surface,#fff);color:#1d2733;border:1px solid var(--line,#c5ccd5);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;font-size:12.5px}
+.fa9 .v119-dlg h4{margin:0;padding:9px 12px;font-size:13.5px;border-bottom:1px solid var(--line,#dde2e8);display:flex;align-items:center;gap:8px}
+.fa9 .v119-dlg h4 .cl{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#566373;min-height:0;padding:0 4px;box-shadow:none}
+.fa9 .v119-dlg .bd{padding:10px 12px;overflow:auto}
+.fa9 .v119-dlg .bd p{margin:0 0 8px}.fa9 .v119-dlg h5{margin:10px 0 4px;font-size:12.5px}
+.fa9 .v119-dlg table.mini{border-collapse:collapse;width:100%;font-size:12px}
+.fa9 .v119-dlg table.mini th,.fa9 .v119-dlg table.mini td{border:1px solid var(--line,#dde2e8);padding:3px 7px;text-align:left;white-space:nowrap}
+.fa9 .v119-dlg table.mini td.num{text-align:right;font-variant-numeric:tabular-nums}
+.fa9 .v119-dlg .pr{margin-bottom:10px}.fa9 .v119-dlg .pr>b{display:block;margin-bottom:3px}
+.fa9 .v119-dlg .ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}
+.fa9 .v119-dlg .mut{color:#6b7785;font-size:11.5px}
+body.v14-dark .fa9 .v119-dlg .box{background:var(--surface)!important;color:#dfe6ee!important}
+body.v14-dark .fa9 .v119-part{background:#3a2f1d;color:#f0c676}body.v14-dark .fa9 small.v119-pt{color:#f0c676}
+body.v14-dark .fa9 .v118-det .fl119 i,body.v14-dark .fa9 .v118-det .mut{color:#9aa7b5}
+body.v14-dark .fa9 .v118-det button.lk,body.v14-dark .fa9 button.lk.v119-asg{color:#8ab4ee}
+@media print{.fa9 .v119-dlg{display:none!important}}
