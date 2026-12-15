@@ -1,0 +1,236 @@
+{
+ "build": "1.1.8",
+ "suite": "t118 (Fuel header, idle trucks, wording, Metric guide) on the stand-in backend with the owner's private test files",
+ "passed": 57,
+ "failed": 0,
+ "checks": [
+  [
+   "first use: Details closed, idle trucks hidden",
+   true
+  ],
+  [
+   "every figure of every week equals build 1.1.7",
+   true
+  ],
+  [
+   "header: six figures in one row, in the agreed order",
+   true
+  ],
+  [
+   "header: an icon beside every label",
+   true
+  ],
+  [
+   "header: the six values are the figures of the calculation",
+   true
+  ],
+  [
+   "header: Details button present, Details closed, nothing cut off at 1500 px",
+   true
+  ],
+  [
+   "small line under Total billed = Diesel \u00b7 DEF \u00b7 Fees and they add up to Total billed",
+   true
+  ],
+  [
+   "small line under Total saved = \"NN.NN% diesel savings\"",
+   true
+  ],
+  [
+   "amber *: shown exactly when the two lists of truck numbers differ",
+   true
+  ],
+  [
+   "amber *: tooltip gives the three counts worked out from the truck numbers",
+   true
+  ],
+  [
+   "miles line = this week \u2212 last week, plain subtraction of the recorded totals",
+   true
+  ],
+  [
+   "price line = change in cents per gallon against last week",
+   true
+  ],
+  [
+   "same count but different trucks \u2192 mark; same trucks \u2192 no mark",
+   true
+  ],
+  [
+   "Details opens smoothly: the list moves down step by step and never jumps back",
+   true
+  ],
+  [
+   "Details: Billed breakdown \u00b7 Diesel savings \u00b7 Compared to last week",
+   true
+  ],
+  [
+   "Details: breakdown shows exact cents and shares that add up",
+   true
+  ],
+  [
+   "Details: diesel savings = before discount, diesel cost, saved %",
+   true
+  ],
+  [
+   "Details: comparison lists Total billed, Miles and Price side by side and names no cause",
+   true
+  ],
+  [
+   "Details closes smoothly: the list moves up step by step and never jumps back",
+   true
+  ],
+  [
+   "Details choice is remembered after closing and reopening Fuel; idle switch starts off again",
+   true
+  ],
+  [
+   "week 2026-11-30: only trucks with no fuel, exactly 0 recorded miles and nothing to check are hidden",
+   true
+  ],
+  [
+   "week 2026-11-30: switch text, list counts and footer follow what is listed",
+   true
+  ],
+  [
+   "week 2026-11-23: only trucks with no fuel, exactly 0 recorded miles and nothing to check are hidden",
+   true
+  ],
+  [
+   "week 2026-11-23: switch text, list counts and footer follow what is listed",
+   true
+  ],
+  [
+   "week 2026-11-02: only trucks with no fuel, exactly 0 recorded miles and nothing to check are hidden",
+   true
+  ],
+  [
+   "week 2026-11-02: switch text, list counts and footer follow what is listed",
+   true
+  ],
+  [
+   "week 2026-10-05: only trucks with no fuel, exactly 0 recorded miles and nothing to check are hidden",
+   true
+  ],
+  [
+   "week 2026-10-05: switch text, list counts and footer follow what is listed",
+   true
+  ],
+  [
+   "switch on: every truck is listed again",
+   true
+  ],
+  [
+   "searching for an idle truck by number still finds it",
+   true
+  ],
+  [
+   "hiding idle trucks changes no total",
+   true
+  ],
+  [
+   "Report on screen: none of the old terms left",
+   true
+  ],
+  [
+   "printed Report: new terms, none of the old ones, no cause named",
+   true
+  ],
+  [
+   "Metric guide: seven tables in screen order",
+   true
+  ],
+  [
+   "Metric guide: uses the words of the screen, none of the old ones",
+   true
+  ],
+  [
+   "Metric guide: lists every audit finding the Report can show",
+   true
+  ],
+  [
+   "copy icon: hidden until the mouse is over a table",
+   true
+  ],
+  [
+   "copy icon: fades in on the table under the mouse only, icon only (no text)",
+   true
+  ],
+  [
+   "copy: the clipboard holds that one table as rows and columns",
+   true
+  ],
+  [
+   "copy: the green tick goes back to the copy icon",
+   true
+  ],
+  [
+   "Metric guide search still works",
+   true
+  ],
+  [
+   "Metric guide print: copy icons are not printed",
+   true
+  ],
+  [
+   "window 1500\u00d7860: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "window 1100\u00d7700: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "window 900\u00d7600: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "window 760\u00d7560: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "window 600\u00d7520: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "window 460\u00d7480: header inside the window, no figure or label cut, list visible",
+   true
+  ],
+  [
+   "look classic_dark: header readable, one row, nothing cut",
+   true
+  ],
+  [
+   "look mc_dark: header readable, one row, nothing cut",
+   true
+  ],
+  [
+   "look mc_light: header readable, one row, nothing cut",
+   true
+  ],
+  [
+   "look classic_light: header readable, one row, nothing cut",
+   true
+  ],
+  [
+   "idle switch: nothing is sent to the backend",
+   true
+  ],
+  [
+   "Details button: only the user preference save, no fuel record written",
+   true
+  ],
+  [
+   "tab purchases: no header change, no idle switch, same rows as 1.1.7",
+   true
+  ],
+  [
+   "tab mileage: no header change, no idle switch, same rows as 1.1.7",
+   true
+  ],
+  [
+   "no script errors",
+   true
+  ]
+ ]
+}
