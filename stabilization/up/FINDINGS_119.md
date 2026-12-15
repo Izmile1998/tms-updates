@@ -1,4 +1,4 @@
-# 1.1.9 – Fuel: refunds, corrected and no-truck purchases, one $/mi definition (TEST BUILD – not published)
+# 1.1.9 – Fuel: refunds, corrected and no-truck purchases, one $/mi definition (published Dec 15)
 
 Built on 1.1.8. The Fuel module source (`fuel976.js`, `fuel976.css`) is edited in place; one new patch,
 `p45_fuel119.py`, updates the text of the Metric guide. No database migration, no new table, column or function.
@@ -63,3 +63,8 @@ row with "Assign truck…", one chip for typed purchases, three small dialogs in
 * A run against the real test database (stand-in backend only).
 
 Nothing is published. Production was not touched.
+
+## Published
+Published Dec 15 on the owner's instruction: live `main` commit 06dbeb6, `live/version.json` build 1.1.9,
+sha256 7aca648c085221098a7e4e2ac10bb5e663e2fd6d9a6b70368acdd224af016461 (served file verified byte-identical).
+Rollback: restore `live/` from f0ddc1e (1.1.8). No database change. The "Not verified" items above were still open.
