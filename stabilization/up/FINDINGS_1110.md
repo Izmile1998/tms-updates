@@ -22,7 +22,7 @@ fuel guard. The stand-in now enforces the same rule (`fuel_guard` option: `old` 
 | 4 | Fuel notice after an import says the database refused the save when that is the case | `fuel976.js` (`Store.commit`) |
 | 5 | Undo of an import that corrected lines is itself a logged correction: the undone version joins the line's history | `fuel976.js` (`undoBatch`) |
 | 6 | Relay's one-row-per-product report is labelled "Relay" | `fuel976.js` (`buildPreview` wrapper) |
-| 7 | Proposed database change (NOT applied to production): the guard accepts an amount change only when the line's earlier history is untouched and exactly one history entry is added that holds the replaced amounts, the import they came from, who and when. Everything else in the guard is unchanged | private SQL + rollback, shown to the owner |
+| 7 | Database change (applied to production on Dec 15 after the owner's approval; changes no data): the guard accepts an amount change only when the line's earlier history is untouched and exactly one history entry is added that holds the replaced amounts, the import they came from, who and when. Everything else in the guard is unchanged | private SQL + rollback, shown to the owner |
 
 A real connection failure behaves as before (kept on the computer, retried by itself, shown as "Cannot reach the database").
 
@@ -38,4 +38,13 @@ Results are in the report to the owner and in `evidence/t1110_1110.json` (check 
 
 - The full regression gate was not run.
 - The exact 51 production lines with their local values: the local copy exists only on the owner's PC.
-- No production change of any kind was made.
+
+## Applied on production (Dec 15, owner approved)
+
+| | Before | After |
+|---|---|---|
+| Fuel guard function | refuses every amount change of an existing line | accepts a logged correction; otherwise identical (same definition as on the test database, compared by checksum) |
+| The stuck week | 355 lines on the server, save refused | saved by the owner's own PC: 446 lines, 51 corrected lines each with one history entry |
+| Week totals on the server against the owner's Relay figures | – | gallons, retail, discount, billed, DEF and total all equal to the cent |
+
+No record was edited by hand. A rollback script for the function is kept privately.
