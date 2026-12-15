@@ -1,4 +1,4 @@
-# 1.1.8 – Fuel: simpler header, idle trucks hidden, Metric guide updated (test build, not published)
+# 1.1.8 – Fuel: simpler header, idle trucks hidden, Metric guide updated (published Dec 15)
 
 Built on 1.1.7. The Fuel module source (`fuel976.js`, `fuel976.css`) is edited in place and one new patch,
 `p44_fuel118.py`, rewrites the content of the Metric guide window. No database change. No formula, stored record,
@@ -78,3 +78,10 @@ Found and fixed during testing: the first build hid trucks with 0 miles that 1.1
 - The old mileage suite is tied to an older build and does not test this build.
 - The regression suites ran on the build before the last release-note wording change; the two builds differ in
   that one line. The Fuel suite and the smoke ran on the final file.
+
+## Published
+Dec 15: published to live `main` as commit f0ddc1e. `live/version.json` = build 1.1.8, sha256 3020a708…a4d85a.
+The live file is the tested build with the 42 production lines restored from the previous live file (43 lines differ
+from the tested file, each identical to a line of the previous live file). Sign-in smoke clean, no test settings in
+the file, release notes 499 → 500. The file served from `main` was downloaded and is byte-identical.
+No database change. Rollback: restore `live/` from commit 827bcb9 (1.1.7).
