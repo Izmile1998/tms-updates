@@ -1503,7 +1503,7 @@ function det118(d,B,H,print,anim){if(!B.has)return `<div class="v118-det" id="fa
   return `<div class="v118-det${anim?' anim':''}" id="fa9-fin"><div class="row3">${h}</div>${ex?`<div class="xr">${ex}</div>`:''}</div>`;}
 /* idle = nothing bought and a miles record of exactly 0. A truck with fuel, with any miles, without a miles record,
    or with something a person wrote for the period is never idle. */
-const idle118=r=>!!(r.unitLevel&&!r.L.length&&!r.S.some(x=>x.fuel)&&!(r.gK>0)&&!((r.costC||0)+(r.otherC||0))&&r.mi===0&&!r.ex&&!r.note&&!r.rcond&&!(r.ci&&(r.ci.src==='period'||r.ci.src==='truck')&&r.ci.c==='Need to check'));
+const idle118=r=>!!(r.unitLevel&&!r.L.length&&!r.S.some(x=>x.fuel)&&!(r.gK>0)&&!((r.costC||0)+(r.otherC||0))&&r.mi===0&&!r.ex&&!r.note&&!r.rcond&&(r.cond||(r.ci&&r.ci.c))!=='Need to check');
 const vis118=r=>!!(S.idle||S.q||S.only||!idle118(r));
 const lastIn=d=>d.lines.map(x=>x.ts).sort().pop()||'';
 const tsNice=ts=>ts?md(ts.slice(0,10))+(ts.length>10?', '+(()=>{const h=+ts.slice(11,13),m=ts.slice(14,16);return ((h+11)%12+1)+':'+m+' '+(h<12?'AM':'PM');})():''):'';
@@ -2055,7 +2055,7 @@ function chipsHtml(d,nI){const c=[];
   else if(S.only)S.only=null;
   if(d.flaggedLines.length)c.push(`<button class="v982-chip g" id="fa9-reviewBtn" title="These purchases stay in every total until someone verifies or corrects them.">${ico('rcpt')}${d.flaggedLines.length} purchase${d.flaggedLines.length>1?'s':''} to verify${ico('chevr')}</button>`);
   {const g=d.lines.filter(notOurs);if(g.length)c.push(`<span class="v982-chip g" id="fa9-notOurs" title="Bought on a unit marked “not ours”. These purchases are counted in the Report and in every total.">${g.length} line${g.length>1?'s':''} marked not ours · ${usdC(sum(g,x=>x.netC))} included</span>`);}
-  if(nI)c.push(`<button class="v982-chip v118-idle${S.idle?' on':''}" id="fa9-idleTog" role="switch" aria-checked="${S.idle?'true':'false'}" title="${esc('Idle = nothing bought on a card and a miles record of exactly 0 in this period.\nA truck that bought fuel, drove any miles, or has no miles record is always shown.')}"><i class="sw"></i>${S.idle?'Idle trucks shown · '+nI:'Show idle trucks · '+nI+' hidden'}</button>`);
+  if(nI)c.push(`<button class="v982-chip v118-idle${S.idle?' on':''}" id="fa9-idleTog" role="switch" aria-checked="${S.idle?'true':'false'}" title="${esc('Idle = nothing bought on a card, a miles record of exactly 0 in this period and nothing to check.\nA truck that bought fuel, drove any miles, has no miles record or needs checking is always shown.')}"><i class="sw"></i>${S.idle?'Idle trucks shown · '+nI:'Show idle trucks · '+nI+' hidden'}</button>`);
   return (c.length?`<div class="v982-chips" id="fa9-chips">${c.join('')}</div>`:'');}
 
 /* ---- truck detail: a normal window ---- */
