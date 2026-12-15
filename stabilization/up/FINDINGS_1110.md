@@ -1,4 +1,4 @@
-# 1.1.10 – a fuel save refused by the database (test build, not published)
+# 1.1.10 – a fuel save refused by the database
 
 ## What happened on production (read-only investigation, nothing changed)
 
@@ -48,3 +48,7 @@ Results are in the report to the owner and in `evidence/t1110_1110.json` (check 
 | Week totals on the server against the owner's Relay figures | – | gallons, retail, discount, billed, DEF and total all equal to the cent |
 
 No record was edited by hand. A rollback script for the function is kept privately.
+
+## Published
+
+1.1.10 was published to live on Dec 15 after the owner's "publish". The served file matches the tested build's live file (checksum in `live/version.json`). Rollback: restore `live/` from the 1.1.9 publish commit.
