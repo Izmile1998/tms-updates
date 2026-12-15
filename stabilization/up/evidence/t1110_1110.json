@@ -1,0 +1,102 @@
+[
+ [
+  "one-row-per-product Relay report: its lines are labelled \"Relay\", not \"Other card\"",
+  true
+ ],
+ [
+  "the report is stored on the server with 2-decimal gallons (95.68)",
+  true
+ ],
+ [
+  "All Transactions file for the same purchases: 5 lines corrected (3-decimal gallons), 1 unchanged, 0 new purchases",
+  true
+ ],
+ [
+  "this computer shows the corrected gallons",
+  true
+ ],
+ [
+  "the Fuel notice after the import says the database refused the save (not \"uploads automatically\")",
+  true
+ ],
+ [
+  "the server guard (as on production today) refused the save: server still holds 95.68, nothing overwritten",
+  true
+ ],
+ [
+  "a refused save is tried once and not again by itself (0 further attempts in 40 seconds)",
+  true
+ ],
+ [
+  "status line says the change was refused; it does not say offline or \"Cannot reach the database\"",
+  true
+ ],
+ [
+  "Sync details: connection row is Live, not Offline",
+  true
+ ],
+ [
+  "Sync details: the refused list is under \"Changes that need you\" with its plain name, the reason and the line count",
+  true
+ ],
+ [
+  "other changes still save while one list is refused, and they do not restart the refused save",
+  true
+ ],
+ [
+  "the unsent week is written to this computer's storage (survives closing the app)",
+  true
+ ],
+ [
+  "\"Try again\" makes exactly one more attempt; still refused, shown as tried 2 times",
+  true
+ ],
+ [
+  "after closing and reopening PCS the local version is still shown (corrected gallons), still waiting",
+  true
+ ],
+ [
+  "after reopening, the refused save is tried once (not in a loop) and shown as refused again",
+  true
+ ],
+ [
+  "with the proposed guard rule, \"Try again\" saves the week: server now holds 95.683 gal",
+  true
+ ],
+ [
+  "the old server values are kept in the line's history (95.68 gal, the original import, who and when)",
+  true
+ ],
+ [
+  "the unchanged purchase was left exactly as it was (no history entry)",
+  true
+ ],
+ [
+  "after the save: nothing waiting, nothing under \"Changes that need you\", status \"All changes saved\"",
+  true
+ ],
+ [
+  "proposed rule stays strict: an amount change without history, or with a history entry that does not hold the replaced amounts, is still refused",
+  true
+ ],
+ [
+  "undo of the correcting import is saved too: server back to 95.68 gal from the first import, the undone version (95.683) joins the history; nothing refused",
+  true
+ ],
+ [
+  "the full file again after the undo: corrected again and saved, history has all three earlier versions",
+  true
+ ],
+ [
+  "a real connection failure is still shown as \"Cannot reach the database\", kept and retried",
+  true
+ ],
+ [
+  "when the connection returns it uploads by itself",
+  true
+ ],
+ [
+  "no script errors",
+  true
+ ]
+]
