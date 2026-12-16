@@ -27,3 +27,6 @@ case, Truck -> Trailer, Trailer -> Truck, answering No, closing without saving, 
 save-then-complete flow, new work orders, no script errors. Smoke load of the build: no errors.
 
 Not run: the full regression gate (owner's instruction). Not published.
+
+## Published
+1.1.11 published to live (main 325cc35); served file checksum equals `live/version.json`. Rollback: restore `live/` from de248e5 (1.1.10).
