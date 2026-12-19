@@ -22,3 +22,5 @@ Long regression not run (owner's request). Not published.
 **Separate finding, not fixed here.** On live the AI button answers "The AI did not return a filter". That sentence is
 not in the app; it comes from the AI helper (Cloudflare worker), also when the request is sent the old way. The worker
 source is not in this repository.
+
+**Published** as 1.1.15 (main 2acdf09, sha256 22e6f7b3…c4b3). Publish checks: 42/42 production lines restored, build marker correct, 0 test strings, only the production database host, smoke clean, served checksum matches version.json.
