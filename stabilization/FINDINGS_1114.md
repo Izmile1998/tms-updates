@@ -22,3 +22,5 @@
 | Email for 2nd charge on the same unit | named the 1st charge | names the right charge |
 
 **Not verified.** Whether the Cloudflare AI helper actually follows the examples (its code is not in this repo; the app sends them inside the question text, which it most likely passes on). Long regression not run (owner's request). Not published.
+
+**Published** as 1.1.14 on Dec 19 (live checksum verified). Rollback: restore `live/` from commit 1f3483b.
