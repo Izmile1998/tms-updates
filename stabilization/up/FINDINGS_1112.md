@@ -21,3 +21,6 @@ A row that starts with a date and follows a unit row is read as a further charge
 - Smoke load of the build: no errors.
 
 Not run: the full regression gate; no other real Penske special invoices were available to compare. Not published.
+
+## Published
+1.1.12 published to live (main 577efe0); served file checksum equals `live/version.json`. Rollback: restore `live/` from 325cc35 (1.1.11).
