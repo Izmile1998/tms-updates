@@ -21,3 +21,5 @@ opened one more "New Dispute" window.
 
 Result: 9 pass / 0 fail. Smoke test: no errors. Long regression not run (owner's request).
 Not published.
+
+**Published** as 1.1.13 on Dec 19 (live checksum verified). Rollback: restore `live/` from commit 577efe0.
