@@ -1,0 +1,1 @@
+{"b": "1.1.12", "d": "Dec 19", "h": "Invoices: Penske special invoices with several charges on one unit are read in full", "noimg": 1, "i": [{"t": "fix", "x": "Invoices: on a Penske Special Invoice, a unit with more than one charge (for example a violation plus a processing fee) is now read in full. Before, only the first charge was read and the invoice came in short."}]}
