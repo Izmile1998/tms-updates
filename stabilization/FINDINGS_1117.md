@@ -79,3 +79,15 @@ lists a disagreeing truck with both numbers (Dismiss is remembered and logged); 
 
 Checks: server logic 30/0 on the real data of both weeks; real write function on a local database (391 records with source
 stored, file day untouched, other lists unchanged); app 19/0; earlier automatic-miles app test 48/0 on the new build.
+
+## Dec 21 - function version 6 and app 1.1.19 live (switch still off)
+
+- `samsara-mileage` version 6 deployed from `stabilization/up/samsara_v6/` (index.ts, core.js, miles.js, trips.js). The server's copy
+  was read back and every file has the same SHA-256 as the repo file. Rollback: `stabilization/up/samsara_v5/`.
+- App 1.1.19 published. Rollback: the 1.1.18 files of the previous commit on main.
+- Renamed vehicle: the database write function compares the vehicle name text, so version 6 itself now finds a file day of the
+  same truck under another name (PCS truck holding the Samsara vehicle ID, or the same single number in the names; a "Sub" unit
+  stays its own truck) and writes nothing for that day. If an automatic record is written all the same (name changed beyond
+  recognition and no Samsara ID in PCS), the app does not count it: it resolves to no truck and waits in Needs review, and once
+  matched to a truck the file day wins. Tests: 7 server cases on real data (37 pass in all), 11 browser checks on 1.1.19 and on 1.1.18.
+- Builds older than 1.1.17 do not have this by-truck rule (1.1.16: by truck ID only; older: none).
