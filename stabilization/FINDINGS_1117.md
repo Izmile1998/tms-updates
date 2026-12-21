@@ -32,3 +32,6 @@ Status: prepared and tested off production. Nothing below is live. Waiting for t
 ## Not testable before turn-on
 The real pg_net call from the database to the function, the vault on production, the cron firing at 5 AM Eastern,
 and the service-role path on the deployed function. Each is checked right after turn-on, with the switch still off.
+
+## Published
+1.1.18 published to live (main 37df202, sha256 14f1eacd...14ea), together with the 1.1.17 groundwork. Checks: 42/42 lines restored, build marker 1.1.18, 0 test strings, production host only, start-up clean, served checksum = version.json. Server saving, web-call add-on and schedule remain OFF.
