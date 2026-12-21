@@ -92,7 +92,7 @@ stored, file day untouched, other lists unchanged); app 19/0; earlier automatic-
   matched to a truck the file day wins. Tests: 7 server cases on real data (37 pass in all), 11 browser checks on 1.1.19 and on 1.1.18.
 - Builds older than 1.1.17 do not have this by-truck rule (1.1.16: by truck ID only; older: none).
 
-## Dec 21 - "Replace file miles" (test build 1.1.20, function version 7, database change 03_replace.sql) - prepared, NOT live
+## Dec 21 - "Replace file miles" (test build 1.1.20, function version 7, database change 03_replace.sql) - prepared (now live, see the last section)
 
 - Master-only action in Fuel settings, under a Preview that shows truck-days kept from a file. The server retires each file day
   Samsara has a figure for (marked void, kept) and puts the Samsara odometer record in its place; Undo restores the file days exactly.
@@ -104,3 +104,21 @@ stored, file day untouched, other lists unchanged); app 19/0; earlier automatic-
   earlier Fuel tests on 1.1.20: 19/19, 48/48, 11/11. Long regression not run.
 - Known limit: a PC still on a build older than 1.1.20 that presses Undo on the replacement row in History uses the old undo,
   which would retire the Samsara days without bringing the file days back. Run Undo from 1.1.20.
+
+## Dec 21 - "Replace file miles" is LIVE (app 1.1.20, function version 7, two database functions)
+
+Owner's condition before publishing: a two-PC test on the test build. Result: 20 checks pass, 0 fail (run twice).
+
+| Case | What was done | Result |
+|---|---|---|
+| 1 | PC A presses Replace; PC B still holds the older copy, saves an unrelated change into the same week | days stay replaced; 208,296.3 on both PCs and the server; nothing counted twice |
+| 2 | PC B offline before the Replace (with an unsent change), back online after it, syncs | days stay replaced; PC B's change saved; 208,296.3 on both |
+| 3 | PC A presses Undo while PC B is open (from History, with PC B on the replaced copy saving a change, and the 10-second Undo) | 206,312.7 on both; every file record exactly as before; nothing counted twice |
+
+Published:
+- Database: `fuel_file_miles_replace` and `fuel_file_miles_restore` (from `up/samsara_v7/03_replace.sql`), server role only. Their stored bodies are identical to the tested ones. Applying them changed no data. Rollback: `up/samsara_v7/04_replace_rollback.sql`.
+- Function `samsara-mileage` version 7, deployed from `up/samsara_v7/`; all four deployed files match the repo files by SHA-256. Rollback: version 6 (`up/samsara_v6/`).
+- App 1.1.20 on `main` (commits 46ecef0 + 25d9284). Rollback: 1.1.19 (commit 7be9a93).
+- Note: the first publish commit carried only the app file; the version file and the notes followed about two minutes later (25d9284).
+
+Checked after publishing (read-only): the automatic switch is still on, the schedule `fuel-auto-miles` is unchanged (`0 9,10 * * *`, active), and the stored miles are byte-for-byte the same as before (same fingerprint over all weekly lists, same last-change time, 0 automatic records, 0 replacements done).
