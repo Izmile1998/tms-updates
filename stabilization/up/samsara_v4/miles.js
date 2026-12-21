@@ -29,7 +29,7 @@ const bad = (why) => ({ status: 400, body: { ok: false, reason: 'bad-request', w
 export async function milesPlan(body, token, fetchFn, readKv, nowMs, batchId) {
   if (!isD(body.from) || !isD(body.to) || body.to < body.from) return bad('from/to');
   const today = etDate(nowMs); let to = body.to; if (to >= today) to = plus(today, -1);
-  if (to < body.from) return bad('only finished days can be fetched');
+  if (to < body.from) return bad('No finished day in that range yet. Days are counted to midnight US Eastern, so the first one can be fetched tomorrow.');
   const dates = []; for (let d = body.from; d <= to; d = plus(d, 1)) dates.push(d);
   if (dates.length > 31) return bad('up to 31 days');
   /* trips: start up to two days before the first day, so a trip that ends inside the range is not missed */

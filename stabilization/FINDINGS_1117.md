@@ -35,3 +35,8 @@ and the service-role path on the deployed function. Each is checked right after 
 
 ## Published
 1.1.18 published to live (main 37df202, sha256 14f1eacd...14ea), together with the 1.1.17 groundwork. Checks: 42/42 lines restored, build marker 1.1.18, 0 test strings, production host only, start-up clean, served checksum = version.json. Server saving, web-call add-on and schedule remain OFF.
+
+## Tightened before turn-on (still nothing applied)
+The function's server role no longer reads any table directly. It calls three database functions only:
+`fuel_auto_key_ok`, `fuel_auto_miles_read` (Fuel day lists asked for, the two marks "switch" and "last run", unit + Samsara ID
+of each truck; every other key is refused) and `fuel_auto_miles_apply`. Tests after the change: SQL 21/0, plan 20/0, saving 18/0, entry file 16/0.

@@ -5,8 +5,9 @@ const S={marks:[],applied:[],user:null,master:false,mode:'none',rows:{}};
 globalThis.__mk=(url,key,opt)=>{const svc=key==='svc';return {
  auth:{getUser:async()=>S.user?{data:{user:S.user}}:{error:{message:'no'},data:{}}},
  rpc:async(fn,a)=>{if(fn==='fuel_auto_key_ok')return svc?{data:a.k==='GOODKEY'}:{error:{message:'denied'}};if(fn==='fuel_auto_miles_apply'){if(!svc)return {error:{message:'denied'}};S.applied.push(a);(a.marks||[]).forEach(m=>{S.marks=S.marks.filter(x=>x.id!==m.id).concat(m);});return {data:{wrote:a.puts.length,kept:0}};}
+  if(fn==='fuel_auto_miles_read'){if(!svc)return {error:{message:'denied'}};S.reads.push('svc-fn');const o={};a.keys.forEach(k=>{if(k==='fuel:fmarks')o[k]=S.marks;else if(k!=='trucks'&&!/^fuel:mdy\d{4}-\d\d-\d\d$/.test(k))S.badKey=k;});return {data:o};}
   if(fn==='is_active')return {data:!!S.user};if(fn==='is_master')return {data:S.master};if(fn==='fuel_mode')return {data:S.mode};return {error:{message:'?'}};},
- from:()=>({select:()=>({eq:()=>({in:async(_k,keys)=>{S.reads.push(svc?'svc':'user');return {data:keys.filter(k=>k==='fuel:fmarks').map(k=>({key:k,value:S.marks}))};}})})})};};
+ from:()=>({select:()=>({eq:()=>({in:async(_k,keys)=>{S.reads.push(svc?'svc-table':'user');if(svc)S.svcTable=true;return {data:keys.filter(k=>k==='fuel:fmarks').map(k=>({key:k,value:S.marks}))};}})})})};};
 const day=Date.parse('2026-12-18T15:00:00Z');
 globalThis.fetch=async(u)=>{S.sam++;const U=new URL(u);if(U.pathname==='/fleet/vehicles')return {ok:true,status:200,json:async()=>({data:[{id:'v1',name:'Unit 1001'}],pagination:{}})};
  return {ok:true,status:200,json:async()=>({data:[{asset:{id:'v1'},tripStartTime:new Date(day).toISOString(),tripEndTime:new Date(day+3600e3).toISOString(),finalDistanceMeters:160934.4,completionStatus:'completed'}],pagination:{}})};};
@@ -28,4 +29,5 @@ S.master=true;S.mode='view';r=await call({},{op:'miles',company:'westmore',from:
 S.mode='edit';r=await call({},{op:'miles',company:'westmore',from:'2026-12-14',to:'2026-12-20',preview:true});ok('Preview: nothing saved, stored miles read with the signed-in user\'s permissions only',r.b.ok&&r.b.preview===true&&r.saved===0&&r.reads==='user',r.reads);
 r=await call({},{op:'miles',company:'westmore',from:'2026-12-14',to:'2026-12-20'});ok('Fetch now by the Master: saves (works with the automatic switch off)',r.b.ok&&r.b.saved===true&&r.saved===1&&S.applied.at(-1).logrow.by==='Samsara auto (Fetch now)');
 r=await call({},{op:'miles',company:'../x',from:'2026-12-14',to:'2026-12-20'});ok('bad company name refused',r.s===400);
+ok('in all of the above the server role never read or wrote a table directly, and asked only for Fuel day lists, the Fuel marks and the truck list',!S.svcTable&&!S.badKey,String(S.badKey||''));
 console.log(P+' pass / '+F+' fail');

@@ -21,6 +21,34 @@ $$;
 revoke all on function public.fuel_auto_key_ok(text) from public, anon, authenticated;
 grant execute on function public.fuel_auto_key_ok(text) to service_role;
 
+-- 3b) the only way the server reads for a saving run (server role only). It returns nothing but:
+--     the Fuel day-record lists asked for (fuel:mdy<Monday>), the two Fuel marks "switch" and "last run",
+--     and for each truck its unit number and Samsara ID (no other truck field, no other list).
+create or replace function public.fuel_auto_miles_read(co text, keys text[]) returns jsonb
+ language plpgsql stable security definer set search_path = public as $$
+declare o jsonb := '{}'::jsonb; k text; v jsonb;
+begin
+  if co is null or co !~ '^[a-z0-9_-]{1,40}$' then raise exception 'company'; end if;
+  if keys is null or coalesce(array_length(keys, 1), 0) > 40 then raise exception 'keys'; end if;
+  foreach k in array keys loop
+    v := null;
+    if k ~ '^fuel:mdy[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+      select s.value into v from kv_store s where s.company = co and s.key = k;
+    elsif k = 'fuel:fmarks' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into v from kv_store s, jsonb_array_elements(case when jsonb_typeof(s.value) = 'array' then s.value else '[]'::jsonb end) x
+       where s.company = co and s.key = k and x->>'id' in ('Z|autoMiles', 'Z|autoRun');
+    elsif k = 'trucks' then
+      select coalesce(jsonb_agg(jsonb_build_object('truck', x->'truck', 'samsaraId', x->'samsaraId')), '[]'::jsonb) into v
+        from kv_store s, jsonb_array_elements(case when jsonb_typeof(s.value) = 'array' then s.value else '[]'::jsonb end) x where s.company = co and s.key = k;
+    else raise exception 'key';
+    end if;
+    if v is not null then o := o || jsonb_build_object(k, v); end if;
+  end loop;
+  return o;
+end $$;
+revoke all on function public.fuel_auto_miles_read(text, text[]) from public, anon, authenticated;
+grant execute on function public.fuel_auto_miles_read(text, text[]) to service_role;
+
 -- 4) the only way the server saves: one atomic merge into the Fuel lists of one company.
 --    Automatic day records (id 'MA|unit|day') are merged by id. A truck-day that has a record from an uploaded file
 --    (same unit and day, not 'Samsara auto', not void) is never written - checked here again, inside the lock, whatever the caller sends.

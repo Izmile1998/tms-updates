@@ -17,8 +17,15 @@ async function serverKeyOk(k: string) {
   return x === 0;
 }
 
-/* The service role is used only for saving runs: to read the Fuel day lists and to call the one saving function. */
+/* The service role is used only for saving runs, and only to call three database functions (it never touches a table directly):
+   fuel_auto_key_ok (is this the scheduler's key), fuel_auto_miles_read (Fuel day lists, two Fuel marks, unit + Samsara ID of the trucks),
+   fuel_auto_miles_apply (save automatic day records, one history row, one log row, the two status marks). */
 const admin = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const adminReader = (co: string) => async (keys: string[]) => {
+  const r = await admin().rpc("fuel_auto_miles_read", { co, keys });
+  if (r.error) throw new Error("kv"); return (r.data || {}) as Record<string, unknown>;
+};
+/* preview only: reads with the signed-in user's own client and permissions */
 const kvReader = (c: any, co: string) => async (keys: string[]) => {
   const q = await c.from("kv_store").select("key,value").eq("company", co).in("key", keys);
   if (q.error) throw new Error("kv");
@@ -30,7 +37,7 @@ const applier = (co: string) => async (puts: unknown[], batch: unknown, logrow: 
 };
 /* a run goes on only while the Master's switch is on; a run that succeeded less than 10 minutes ago is not repeated */
 async function gate(co: string, scheduled = false) {
-  const kv = await kvReader(admin(), co)(["fuel:fmarks"]), L = Array.isArray(kv["fuel:fmarks"]) ? (kv["fuel:fmarks"] as any[]) : [];
+  const kv = await adminReader(co)(["fuel:fmarks"]), L = Array.isArray(kv["fuel:fmarks"]) ? (kv["fuel:fmarks"] as any[]) : [];
   const mk = (id: string) => { const x = L.find((e) => e && e.id === id); return x && x.v ? x.v : null; };
   const on = mk("Z|autoMiles"), run = mk("Z|autoRun");
   if (!on || on.on !== true) return { ok: false, reason: "switched-off", why: "Automatic Samsara miles are switched off in Fuel settings." };
@@ -53,7 +60,7 @@ Deno.serve(async (req: Request) => {
       const co = String((b && b.company) || "").toLowerCase();
       if (!b || b.op !== "run" || !/^[a-z0-9_-]{1,40}$/.test(co)) return out(400, { ok: false, reason: "bad-request", why: "op" });
       const g = await gate(co, true); if (g) return out(200, g);
-      const r = await milesRun({}, tokenFor(co, (k: string) => Deno.env.get(k) || ""), fetch, kvReader(admin(), co), applier(co), Date.now(), "Samsara auto");
+      const r = await milesRun({}, tokenFor(co, (k: string) => Deno.env.get(k) || ""), fetch, adminReader(co), applier(co), Date.now(), "Samsara auto");
       return out(r.status, r.body);
     }
     if (sk) {
@@ -81,14 +88,14 @@ Deno.serve(async (req: Request) => {
         if (body.preview === true) { const p = await milesPlan(body, token, fetch, kvReader(sb, co), Date.now()); return out(p.status, p.body); }   /* preview: the signed-in user's own permissions */
         const fm = await sb.rpc("fuel_mode", { co });   /* saving: the Master must also be allowed to edit this company's Fuel */
         if (fm.error || fm.data !== "edit") return out(403, { ok: false, reason: "forbidden", why: "This account may not change Fuel data of this company." });
-        const r = await milesRun(body, token, fetch, kvReader(admin(), co), applier(co), Date.now(), "Samsara auto (Fetch now)");
+        const r = await milesRun(body, token, fetch, adminReader(co), applier(co), Date.now(), "Samsara auto (Fetch now)");
         return out(r.status, r.body);
       }
       /* op "run" = Retry from the Fuel window: any account that may see Fuel, only while the Master's switch is on */
       const f = await sb.rpc("fuel_mode", { co });
       if (f.error || (f.data !== "edit" && f.data !== "view")) return out(403, { ok: false, reason: "forbidden", why: "This account may not see Fuel." });
       const g = await gate(co); if (g) return out(200, g);
-      const r = await milesRun({}, token, fetch, kvReader(admin(), co), applier(co), Date.now(), "Samsara auto (Retry)");
+      const r = await milesRun({}, token, fetch, adminReader(co), applier(co), Date.now(), "Samsara auto (Retry)");
       return out(r.status, r.body);
     }
     const r = await handle(body, tokenFor(body && body.company, (k: string) => Deno.env.get(k) || ""), fetch);
