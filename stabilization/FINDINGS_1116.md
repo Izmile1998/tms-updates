@@ -31,3 +31,5 @@ schedule are a later, separately approved step.
 all 392 truck-days "kept from file", total equal to the file). Browser test on the stand-in: 43 pass / 0 fail.
 Dispute email test 24/0, dispute window test 9/0, smoke clean. Long regression not run (owner's request).
 Not published; function version 3 not deployed.
+
+**Deployed and published.** `samsara-mileage` version 3 is live (preview only; without sign-in 401, server key cannot ask for miles, the trips question still works). App published as 1.1.16: 42/42 production lines restored, build marker correct, 0 test strings, only the production database host, smoke clean, served checksum matches version.json. Version 2 source stays in `up/samsara_v2/` for rollback. Saving, pg_net and the schedule are not enabled.
