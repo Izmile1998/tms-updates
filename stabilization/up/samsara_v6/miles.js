@@ -64,11 +64,18 @@ export async function milesPlan(body, token, fetchFn, readKv, nowMs, batchId) {
   const weeks = [...new Set(dates.map(monday))], look = []; for (let i = 1; i <= 8; i++) look.push(plus(weeks[0], -7 * i));
   const kv = await readKv([...look.reverse(), ...weeks].map((w) => 'fuel:mdy' + w).concat(['trucks']));
   const have = new Map(), byName = new Map(), bySid = new Map();
+  /* the same truck under another name: a vehicle renamed in Samsara after a file was uploaded must still find its file day.
+     A truck is the same when PCS holds its Samsara vehicle ID, or when the one number in the names is the same (a "Sub" unit is its own truck). */
+  const TR = Array.isArray(kv.trucks) ? kv.trucks.filter((t) => t && t.truck != null) : [], one = (s) => { const g = [...new Set(String(s || '').match(/\d{3,7}/g) || [])]; return g.length === 1 ? g[0] : ''; };
+  const ukey = (s) => { const o = one(s); return o ? o + (/sub/i.test(String(s)) ? ' SUB' : '') : normUnit(s); };
+  const truckOf = (unit, sid) => { const t = (sid && TR.find((q) => q.samsaraId && String(q.samsaraId) === String(sid))) || TR.find((q) => ukey(q.truck) === ukey(unit)); return t ? 'T:' + normUnit(t.truck) : ''; };
+  const fileBy = new Map();
   for (const w of [...look, ...weeks]) for (const x of (Array.isArray(kv['fuel:mdy' + w]) ? kv['fuel:mdy' + w] : [])) {
     if (!x || !x.day || !x.unitRaw) continue;
     if (x.sid) bySid.set(String(x.sid), x.unitRaw);
     if (x.provider !== AUTO) for (const n of String(x.name || '').split(' + ')) if (nm(n)) byName.set(nm(n), x.unitRaw);
     if (!x.void && x.date >= body.from && x.date <= to) { const k = normUnit(x.unitRaw) + '|' + x.date, o = have.get(k); if (!o || (o.provider === AUTO && x.provider !== AUTO)) have.set(k, x); }   /* a file record counts before an automatic one */
+    if (!x.void && x.provider !== AUTO && x.date >= body.from && x.date <= to) for (const k of [truckOf(x.unitRaw, ''), 'U:' + ukey(x.unitRaw), ...String(x.name || '').split(' + ').filter((n) => nm(n)).map((n) => 'U:' + ukey(nm(n)))]) if (k) fileBy.set(k + '|' + x.date, x);
   }
   /* miles per vehicle and day: odometer difference between two midnights; trips (split at midnight) as the last source and as the check */
   const U = new Map(), bySrc = { engine: 0, gps: 0, trips: 0 };
@@ -95,12 +102,13 @@ export async function milesPlan(body, token, fetchFn, readKv, nowMs, batchId) {
     u.names.push(name); mi.forEach((x, i) => { u.m[i] += x; u.tm[i] += tm[i]; if (RANK[src[i]] > RANK[u.src[i]]) u.src[i] = src[i]; });
   }
   /* the server's own view of "matches a PCS truck" (for the run log; the app's Needs review stays the judge) */
-  const TR = Array.isArray(kv.trucks) ? kv.trucks.filter((t) => t && t.truck != null) : [], one = (s) => { const g = [...new Set(String(s || '').match(/\d{3,7}/g) || [])]; return g.length === 1 ? g[0] : ''; };
   const known = (u) => TR.some((t) => (t.samsaraId && String(t.samsaraId) === String(u.sid)) || normUnit(t.truck) === u.key || (one(t.truck) && one(t.truck) === one(u.unitRaw)));
   const puts = [], notMatched = [], flags = [], count = { add: 0, change: 0, same: 0, file: 0 }, perDay = dates.map(() => 0); let total = 0, fetched = 0;
   const units = [...U.values()].sort((a, b) => a.key < b.key ? -1 : 1).map((u) => {
+    const alias = [truckOf(u.unitRaw, u.sid), 'U:' + ukey(u.unitRaw), ...u.names.map((n) => 'U:' + ukey(n))].filter(Boolean);
     const days = u.m.map((m, i) => {
-      const miles = r1(m / MI), tmi = r1(u.tm[i] / MI), sc = u.src[i], old = have.get(u.key + '|' + dates[i]);
+      const miles = r1(m / MI), tmi = r1(u.tm[i] / MI), sc = u.src[i]; let old = have.get(u.key + '|' + dates[i]);
+      if (!old || old.provider === AUTO) { const f = alias.map((k) => fileBy.get(k + '|' + dates[i])).find(Boolean); if (f) old = f; }   /* the same truck has a file day under another name */
       const st = !old ? 'add' : old.provider !== AUTO ? 'file' : (old.miles === miles && old.src === sc) ? 'same' : 'change';
       count[st]++; bySrc[sc]++; fetched += miles; const eff = st === 'file' ? old.miles : miles; perDay[i] += eff; total += eff;
       if (st === 'add' || st === 'change') { const rec = { id: old ? old.id : 'MA|' + u.key + '|' + dates[i], day: 1, date: dates[i], unitRaw: u.unitRaw, sid: u.sid, vehicleId: null, miles, src: sc, tm: tmi, name: u.names.join(' + '), provider: AUTO, batch: batchId || '' };
