@@ -53,9 +53,9 @@ of each truck; every other key is refused) and `fuel_auto_miles_apply`. Tests af
   0 automatic records, 0 run-log rows, switch mark absent (off).
 - Note: `fuel_auto_miles_tick` is callable by the server role too (default grant); it only starts the same run and only while the switch is on.
 
-## Function version 5 (prepared, NOT deployed)
+## Function version 5 (deployed with the owner's approval)
 
 `up/samsara_v5/` = version 4 with one change in `index.ts`: the server key may also ask the existing read-only
 question "odo" (odometers at given moments), next to "trips". That branch opens no database connection and
 sends only GET requests to Samsara. `core.js`, `miles.js`, `trips.js` are identical to version 4.
-Live is still version 4. Purpose: test "odometer at Eastern midnight" as the day-miles method.
+Live is version 5 (version 4 kept in `up/samsara_v4/` for rollback). Checked after deploy: wrong key 403, no sign-in 401, server key asking run/miles/ifta 400. Purpose: test "odometer at Eastern midnight" as the day-miles method.
