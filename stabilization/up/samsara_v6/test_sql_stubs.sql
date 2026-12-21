@@ -1,0 +1,11 @@
+create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+create schema extensions; create function extensions.gen_random_bytes(n int) returns bytea language sql as $$ select decode(string_agg(lpad(to_hex((random()*255)::int),2,'0'),''),'hex') from generate_series(1,n) $$;
+create schema vault; create table vault.secrets(id serial, name text unique, secret text, description text);
+create view vault.decrypted_secrets as select name, secret decrypted_secret from vault.secrets;
+create function vault.create_secret(s text, n text, d text) returns int language sql as $$ insert into vault.secrets(name,secret,description) values (n,s,d) returning id $$;
+create schema net; create table net.calls(id serial, url text, headers jsonb, body jsonb, t int);
+create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls(url,headers,body,t) values (url,headers,body,timeout_milliseconds) returning id::bigint $$;
+create schema cron; create table cron.job(jobid serial, jobname text unique, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns int language sql as $$ insert into cron.job(jobname,schedule,command) values (n,s,c) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command returning jobid $$;
+create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname=n returning true $$;
+create table public.kv_store(company text, key text, value jsonb, updated_at timestamptz default now(), updated_by uuid, primary key(company,key));

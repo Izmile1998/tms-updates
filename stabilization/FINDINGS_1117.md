@@ -59,3 +59,23 @@ of each truck; every other key is refused) and `fuel_auto_miles_apply`. Tests af
 question "odo" (odometers at given moments), next to "trips". That branch opens no database connection and
 sends only GET requests to Samsara. `core.js`, `miles.js`, `trips.js` are identical to version 4.
 Live is version 5 (version 4 kept in `up/samsara_v4/` for rollback). Checked after deploy: wrong key 403, no sign-in 401, server key asking run/miles/ifta 400. Purpose: test "odometer at Eastern midnight" as the day-miles method.
+
+## Odometer method (function version 6 + app 1.1.19) - prepared, not live
+
+Why: Samsara's Activity Report cuts days at midnight US Eastern and its distance follows the odometer. Checked with real
+readings: Dec 7 - 13 +0.04% against the report (58 of 61 vehicles within 10 miles), Dec 14 - 20 +0.08% on the report's window.
+
+`up/samsara_v6/` (version 5 + `miles.js` rewritten, `odoAt()` added to `core.js`; `index.ts` and `trips.js` unchanged):
+- a day's miles = odometer at 00:00 Eastern minus odometer at the previous 00:00 Eastern;
+- source per truck and day: engine odometer, then GPS odometer, then trips split at midnight; a source is skipped when a
+  reading is missing, the difference is negative or above 1,600 miles a day, or it has no reading inside a day with driving;
+- each record stores `src` and `tm` (trip miles of the day); the answer lists trucks whose odometer and trips differ by more
+  than 10% and more than 50 miles (day or Monday-Sunday week);
+- a range with no finished day answers with reason `no-day`.
+The database functions are unchanged (the write function stores the two new fields as part of the record).
+
+`up/p55_odo1119.py`, `up/v1119_odo.js`, `h/v1119.html`: Preview shows Samsara miles and the source per truck; Needs review
+lists a disagreeing truck with both numbers (Dismiss is remembered and logged); plain "No finished day" message.
+
+Checks: server logic 30/0 on the real data of both weeks; real write function on a local database (391 records with source
+stored, file day untouched, other lists unchanged); app 19/0; earlier automatic-miles app test 48/0 on the new build.
