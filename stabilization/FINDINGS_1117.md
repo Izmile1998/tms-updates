@@ -40,3 +40,15 @@ and the service-role path on the deployed function. Each is checked right after 
 The function's server role no longer reads any table directly. It calls three database functions only:
 `fuel_auto_key_ok`, `fuel_auto_miles_read` (Fuel day lists asked for, the two marks "switch" and "last run", unit + Samsara ID
 of each truck; every other key is refused) and `fuel_auto_miles_apply`. Tests after the change: SQL 21/0, plan 20/0, saving 18/0, entry file 16/0.
+
+## Turned on (production), Dec 21 2026 - owner-approved
+- Database: migration `fuel_auto_miles_turn_on` applied (pg_net 0.20.4, two vault entries, four functions, job `fuel-auto-miles` 0 9,10 * * *, mark Z|autoSrv on).
+- Function `samsara-mileage` version 4 deployed (rollback: version 3 source in `up/samsara_v3/`, then `02_turn_off.sql`).
+- Two-browser sync tests before applying (stand-in server with the guard's "records never disappear" rule): current build 11/12 (the one miss was a
+  miscount in the test), with a 1.1.16 PC 12/12, with a 1.1.15 PC 12/12. Automatic records intact in every scenario.
+  Known side effect: a PC that created miles offline for a week the server had no list for, was closed, and reopens after the server filled that week,
+  has its own file refused ("1 change was refused by the database"); needs an app fix (merge instead of push for a brand-new list).
+- Checks on production with the switch OFF: wrong scheduler key 403; run / fetch without sign-in 401; server key cannot run (400); read-only trips still 200;
+  forced tick makes 0 calls; a real database web call with the real key reached the function and was answered "switched-off";
+  0 automatic records, 0 run-log rows, switch mark absent (off).
+- Note: `fuel_auto_miles_tick` is callable by the server role too (default grant); it only starts the same run and only while the switch is on.
