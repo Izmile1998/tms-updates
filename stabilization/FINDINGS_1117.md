@@ -91,3 +91,16 @@ stored, file day untouched, other lists unchanged); app 19/0; earlier automatic-
   recognition and no Samsara ID in PCS), the app does not count it: it resolves to no truck and waits in Needs review, and once
   matched to a truck the file day wins. Tests: 7 server cases on real data (37 pass in all), 11 browser checks on 1.1.19 and on 1.1.18.
 - Builds older than 1.1.17 do not have this by-truck rule (1.1.16: by truck ID only; older: none).
+
+## Dec 21 - "Replace file miles" (test build 1.1.20, function version 7, database change 03_replace.sql) - prepared, NOT live
+
+- Master-only action in Fuel settings, under a Preview that shows truck-days kept from a file. The server retires each file day
+  Samsara has a figure for (marked void, kept) and puts the Samsara odometer record in its place; Undo restores the file days exactly.
+- Server: `stabilization/up/samsara_v7/` (index.ts and miles.js changed; core.js and trips.js identical to version 6).
+  Database: `03_replace.sql` adds `fuel_file_miles_replace` and `fuel_file_miles_restore` (server role only); rollback `04_replace_rollback.sql`.
+- The everyday rule is unchanged: the run and "Fetch now" still go through `fuel_auto_miles_apply`, which never writes a file day.
+- A 0-mile day record is no longer activity for "Inactive truck has activity".
+- Tests (private data, results only): server + real database functions on the real week 37/37; browser on 1.1.20 28/28;
+  earlier Fuel tests on 1.1.20: 19/19, 48/48, 11/11. Long regression not run.
+- Known limit: a PC still on a build older than 1.1.20 that presses Undo on the replacement row in History uses the old undo,
+  which would retire the Samsara days without bringing the file days back. Run Undo from 1.1.20.
