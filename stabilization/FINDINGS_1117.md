@@ -122,3 +122,20 @@ Published:
 - Note: the first publish commit carried only the app file; the version file and the notes followed about two minutes later (25d9284).
 
 Checked after publishing (read-only): the automatic switch is still on, the schedule `fuel-auto-miles` is unchanged (`0 9,10 * * *`, active), and the stored miles are byte-for-byte the same as before (same fingerprint over all weekly lists, same last-change time, 0 automatic records, 0 replacements done).
+
+## Samsara separate per company (test build 1.1.21 + samsara-mileage version 8) - NOT live
+
+Prepared, not deployed, not published. Files: `up/samsara_v8/` (route.js, live.js, index.ts; core.js, miles.js, trips.js are
+byte-identical to version 7; `05_company_keys.sql`, rollback `06_company_keys_rollback.sql`), `up/p57_samsara1121.py`,
+`up/v1121_sam.js`.
+
+- One key per company, chosen by the server from the company named in the request; no default, no fallback.
+- A signed-in account gets Samsara data only for a company it belongs to (Master excepted); anything else is 403.
+- The scheduler skips a company without a key; the function also answers "not connected" without writing anything.
+- Management > Samsara (Master only): Add key / Replace key / Disconnect. Keys live in the database vault.
+- Order of going live: SQL, then function version 8, then the app (version 7 does not know the `status` request).
+- Open: the gateway route `/samsara/<company>/live` is outside this repo and still answers direct calls until the
+  gateway itself is changed.
+
+Checks run: server routing + database functions on the stand-in database 38/38; browser test 18/18;
+rollback script applied and re-applied on the stand-in database.
