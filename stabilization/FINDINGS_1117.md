@@ -139,3 +139,13 @@ byte-identical to version 7; `05_company_keys.sql`, rollback `06_company_keys_ro
 
 Checks run: server routing + database functions on the stand-in database 38/38; browser test 18/18;
 rollback script applied and re-applied on the stand-in database.
+
+## Company separation (test build 1.1.21 + `up/company_sep/07_company_separation.sql`) - NOT live
+
+- Cause in the app: two built-in lists of the first company (old dispute spreadsheet, truck aliases) were applied in
+  every company. Now first-company only (`up/p58_company1121.py`). Training title follows the open company;
+  browser-remembered training progress / hidden cards / mileage titles / hidden CSA boxes are per company.
+- Cause in the database: row rules were "any active account". `07_company_separation.sql` limits kv_store,
+  work_orders, locks, file storage, work-order locks and work-order numbers to companies the account belongs to
+  (Master: all). Rollback `08_company_separation_rollback.sql`. Tested on the stand-in database.
+- Still shared by design of the present structure: the `_global` user list and company list, and `profiles`.
