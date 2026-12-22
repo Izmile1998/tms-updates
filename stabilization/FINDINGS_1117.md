@@ -149,3 +149,11 @@ rollback script applied and re-applied on the stand-in database.
   work_orders, locks, file storage, work-order locks and work-order numbers to companies the account belongs to
   (Master: all). Rollback `08_company_separation_rollback.sql`. Tested on the stand-in database.
 - Still shared by design of the present structure: the `_global` user list and company list, and `profiles`.
+
+## 1.1.21 published (2026-12-22)
+- Database: `05_company_keys.sql` and `07_company_separation.sql` applied. Rollback: `06_...` and `08_...`.
+- Function `samsara-mileage` version 8 deployed; all 6 files match `stabilization/up/samsara_v8/` by SHA-256. Rollback: version 7.
+- App 1.1.21 on main, commit b9018d2, sha256 4f1d666f5cb78c5aefac3f0fee99f1a814e6ee64948bce97204e0169e4132117. Rollback: 1.1.20 (25d9284).
+- After publish: stored Fuel miles fingerprint, row counts, automatic switch (on) and the 5:00 AM schedule are identical to before.
+- Live checks: Westmore odometers and live positions answer as before; companies without a key get "not connected"; wrong key 403; not signed in 401.
+- Per company, a signed-in account now sees only its own company's rows (checked with one account per company); Master sees all.
